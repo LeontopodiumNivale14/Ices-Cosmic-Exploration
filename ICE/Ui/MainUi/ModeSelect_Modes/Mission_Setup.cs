@@ -97,6 +97,11 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                     modeType = "Cosmic Agenda";
                     modeIcon = FontAwesomeIcon.ClipboardList;
                 }
+                else if (C.SelectedMode == ModeSelect.DailiesMode)
+                {
+                    modeType = "Dailies";
+                    modeIcon = FontAwesomeIcon.CalendarCheck;
+                }
 
                 ImGuiEx.IconWithText(modeIcon, $"{modeType} Mode");
 

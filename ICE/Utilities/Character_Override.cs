@@ -38,5 +38,9 @@ namespace ICE.Utilities
         // Relic
         public static bool Relic_SwapJob => Ov?.Relic_SwapJob ?? G.Relic_SwapJob;
         public static uint Relic_BattleJob => Ov?.Relic_BattleJob ?? G.Relic_BattleJob;
+
+        // Dailies
+        public static string Dailies_Perks => Ov?.Dailies_Perks ?? G.Dailies_Perks;
+        public static string Dailies_HardMissions => Ov?.Dailies_HardMissions ?? G.Dailies_HardMissions;
     }
 }

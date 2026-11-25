@@ -125,6 +125,11 @@ namespace ICE.Scheduler.Tasks
                                 IceLogging.Debug("We're in Leveling Mode, and we only need a bronze. So we're setting turnin to true");
                                 shouldTurnin = true;
                             }
+                            else if (Mission_Settings.Mode == ModeSelect.DailiesMode)
+                            {
+                                // Dailies picks its own target (gold, with a time limit for leveling classes)
+                                shouldTurnin = rank >= Task_Dailies.TargetRank(CosmicHelper.CurrentLunarMission);
+                            }
                             else
                             {
                                 var config = C.MissionConfig[currentMission];
@@ -257,6 +262,11 @@ namespace ICE.Scheduler.Tasks
                         {
                             IceLogging.Debug("We're in Leveling Mode, and we only need a bronze. So we're setting turnin to true");
                             shouldTurnin = true;
+                        }
+                        else if (Mission_Settings.Mode == ModeSelect.DailiesMode)
+                        {
+                            // Dailies picks its own target (gold, with a time limit for leveling classes)
+                            shouldTurnin = rank >= Task_Dailies.TargetRank(CosmicHelper.CurrentLunarMission);
                         }
                         else
                         {
@@ -400,6 +410,11 @@ namespace ICE.Scheduler.Tasks
                                 IceLogging.Debug("We might of not reached our turnin point, but we've ran out of nodes to gather at. So we're just going to just turnin", tag);
                             }
                         }
+                        else if (Mission_Settings.Mode == ModeSelect.DailiesMode)
+                        {
+                            // Dailies picks its own target (gold, with a time limit for leveling classes)
+                            shouldTurnin = rank >= Task_Dailies.TargetRank(CosmicHelper.CurrentLunarMission);
+                        }
                         else
                         {
                             var config = C.MissionConfig[id];
@@ -487,6 +502,8 @@ namespace ICE.Scheduler.Tasks
                 bool shouldTurnin = (config.TurninGoal is TurninState.Gold && rank >= MissionRank.Gold) ||
                                (config.TurninGoal is TurninState.Silver && rank >= MissionRank.Silver) ||
                                (config.TurninGoal is TurninState.Bronze && rank >= MissionRank.Bronze);
+                if (Mission_Settings.Mode == ModeSelect.DailiesMode)
+                    shouldTurnin = rank >= Task_Dailies.TargetRank(Id);
 
                 if (shouldTurnin)
                 {

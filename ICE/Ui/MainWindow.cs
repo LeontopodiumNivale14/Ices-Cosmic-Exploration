@@ -107,6 +107,7 @@ namespace ICE.Ui
             bool xpLeveling = C.SelectedMode == ModeSelect.LevelMode;
             bool goldMode = C.SelectedMode == ModeSelect.MissionGoldMode;
             bool agendaMode = C.SelectedMode == ModeSelect.AgendaMode;
+            bool dailiesMode = C.SelectedMode == ModeSelect.DailiesMode;
 
             ImGui.Text("Select Mode");
             ImGui.Separator();
@@ -142,6 +143,17 @@ namespace ICE.Ui
                 C.Save();
             }
             ImGuiEx.HelpMarker(HelpInfoText(ModeSelect.AgendaMode));
+            if (ImGui.RadioButton("Dailies", dailiesMode))
+            {
+                C.SelectedMode = ModeSelect.DailiesMode;
+                C.Save();
+            }
+            ImGuiEx.HelpMarker(HelpInfoText(ModeSelect.DailiesMode));
+            if (C.SelectedMode == ModeSelect.DailiesMode)
+            {
+                ImGui.Separator();
+                Dailies_Settings.Draw();
+            }
         }
         public static string HelpInfoText(ModeSelect mode)
         {
@@ -176,6 +188,13 @@ namespace ICE.Ui
                     "-> If it is apart of a sequence chain, it will grab the mission that are needed previously to help complete it, and the missions post if necessary\n" +
                     "-> If it runs out of missions to reroll, it will just continually swap tabs until the mission is available (via provisional or critical)\n" +
                     "**This will respect the want to grind off class provisionals, and criticals if you have those enabled",
+                ModeSelect.DailiesMode =>
+                    "Dailies\n" +
+                    "-> Does today's Stellar Successes for you: picks each mission (class and mission) and stops when the daily target is met\n" +
+                    "-> Picks follow this character's priorities (Relic, Credit, Gold, Tokens, Leveling, Dronebits); the top one decides, the rest break ties\n" +
+                    "-> Goes for gold; a class still leveling takes what it has if gold is slow, once today's gold is in\n" +
+                    "-> Uses the moon you're on. A mission started today (or failed) isn't picked again\n" +
+                    "-> Debug window → Ui → Dailies (dry run) shows the next pick and why",
                 _ => "???? For some reason we're missing this. Please Report this to I"
             };
         }

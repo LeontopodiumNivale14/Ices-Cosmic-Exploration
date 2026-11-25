@@ -144,6 +144,7 @@ public sealed partial class ICE : IDalamudPlugin
             if (SchedulerMain.State != IceState.Idle)
                 SchedulerMain.Tick();
             WeatherForecastHandler.Tick();
+            Utilities.Dailies.DailiesDoneTracker.Tick();
 
             if (C.FakeIncreaseFisher)
             {

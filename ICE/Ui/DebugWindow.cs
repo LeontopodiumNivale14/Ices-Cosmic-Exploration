@@ -80,6 +80,7 @@ internal class DebugWindow : Window
             ["Player Info"] = () => Ui_PlayerInfo.Draw(),
             ["Relic Info"] = () => Ui_RelicInfo.Draw(),
             ["Relic Info V2"] = () => Ui_ClassInfo.Draw(),
+            ["Dailies (dry run)"] = () => Ui_Dailies.Draw(),
             ["NPC Box Viewer"] = () => Ui_NpcViewer.Draw(),
             ["Oizyr Map Stuff"] = () => Ui_OyzinMap.Draw(),
             ["Aethernet Test"] = () => Ui_Aethernet.Draw(),

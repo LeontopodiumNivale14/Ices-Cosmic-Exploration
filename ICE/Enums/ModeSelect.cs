@@ -14,5 +14,6 @@ namespace ICE.Enums
         MissionGoldMode = 4,
 
         AgendaMode = 10,
+        DailiesMode = 20,
     }
 }

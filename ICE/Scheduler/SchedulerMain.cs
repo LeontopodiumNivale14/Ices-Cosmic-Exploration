@@ -13,6 +13,7 @@ namespace ICE.Scheduler
             Mission_Settings.SelectedJob = (uint)Player.Job;
             IceLogging.Info($"Player starting job upon pressing the start: {Mission_Settings.SelectedJob}");
             GenericManager.StorePandoraStates();
+            Task_Dailies.ResetRun();
             return true;
         }
         internal static bool DisablePlugin()

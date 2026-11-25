@@ -84,6 +84,11 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         modeType = "Cosmic Agenda";
                         modeIcon = FontAwesomeIcon.ClipboardList;
                     }
+                    else if (C.SelectedMode == ModeSelect.DailiesMode)
+                    {
+                        modeType = "Dailies";
+                        modeIcon = FontAwesomeIcon.CalendarCheck;
+                    }
 
                     ImGuiEx.IconWithText(modeIcon, $"{modeType} Mode");
 
@@ -424,6 +429,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 // ModeSelect.ScoreMode => "Scoring Mode",
                 ModeSelect.MissionGoldMode => "Gold Completion Mode",
                 ModeSelect.AgendaMode => "Cosmic Agenda Mode",
+                ModeSelect.DailiesMode => "Dailies Mode",
                 _ => $"??? {mode}"
             };
         }
@@ -637,7 +643,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         {
                             foreach (ModeSelect option in Enum.GetValues(typeof(ModeSelect)))
                             {
-                                if (option == ModeSelect.AgendaMode || option == ModeSelect.MissionGoldMode)
+                                if (option == ModeSelect.AgendaMode || option == ModeSelect.MissionGoldMode || option == ModeSelect.DailiesMode)
                                     continue;
                                 else
                                 {

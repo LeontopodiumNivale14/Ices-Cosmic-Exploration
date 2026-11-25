@@ -197,8 +197,15 @@ namespace ICE.Scheduler.Tasks
                     $"Main job for basic missions: {jobId}", tag);
                 IceLogging.Info("We're going to do our standard check of [If we need to stop] and [What we need to do before a mission]", tag);
 
+                // Dailies picks a class per mission and stops when today's Stellar Successes are done, so the
+                // per-class stop goals (level, score, credits, relic level, mastery, all golded) don't apply.
+                // The relic turn-in check does: with relic turn-in off, a relic ready to report stops as usual.
+                bool dailies = currentMode == ModeSelect.DailiesMode;
+                if (dailies)
+                    IceLogging.Info("Dailies mode: skipping per-class stop goals (relic turn-in check still applies)", tag);
+
                 var cosmicClassInfo = CosmicHelper.Cosmic_ClassInfo();
-                if (C.StopWhenLevel)
+                if (C.StopWhenLevel && !dailies)
                 {
                     var level = Player.GetLevel((Job)jobId);
                     if (level >= C.TargetLevel)
@@ -211,7 +218,7 @@ namespace ICE.Scheduler.Tasks
                         return true;
                     }
                 }
-                if (C.StopOnceHitCosmicScore)
+                if (C.StopOnceHitCosmicScore && !dailies)
                 {
                     var currentScore = cosmicClassInfo[jobId].Score;
                     if (currentScore >= C.CosmicScoreCap)
@@ -223,7 +230,7 @@ namespace ICE.Scheduler.Tasks
                         return true;
                     }
                 }
-                if (C.StopOnceHitLunarCredits)
+                if (C.StopOnceHitLunarCredits && !dailies)
                 {
                     var territory = Player.Territory.RowId;
                     if (!CosmicMoonRegistry.TryGetPlanetCreditItemId(territory, out var itemId))
@@ -239,7 +246,7 @@ namespace ICE.Scheduler.Tasks
                         return true;
                     }
                 }
-                if (C.StopOnceHitCosmoCredits && !C.BuyItems)
+                if (C.StopOnceHitCosmoCredits && !C.BuyItems && !dailies)
                 {
                     if (PlayerHelper.GetItemCount(CosmicHelper.CosmoCreditItemId, out var amount) && amount >= C.CosmoCreditsCap)
                     {
@@ -311,7 +318,7 @@ namespace ICE.Scheduler.Tasks
                                 isCapped &= exp.Value.Current == exp.Value.Max;
                             }
 
-                            if (isCapped)
+                            if (isCapped && !dailies)
                             {
                                 Notification("We've reached the completed relic level wooo! Stopping for now");
                                 SchedulerMain.State = IceState.Idle;
@@ -330,7 +337,7 @@ namespace ICE.Scheduler.Tasks
                         }
                     }
                 }
-                if (C.StopAtRelicLv)
+                if (C.StopAtRelicLv && !dailies)
                 {
                     var relicInfo = cosmicClassInfo[(uint)jobId];
                     // if 15 <= 20
@@ -341,7 +348,7 @@ namespace ICE.Scheduler.Tasks
                         return true;
                     }
                 }
-                if (C.StopWhenMasteryComplete)
+                if (C.StopWhenMasteryComplete && !dailies)
                 {
                     var mastery = cosmicClassInfo[jobId];
                     if (C.MasteryCap <= mastery.Mastery)
@@ -352,7 +359,7 @@ namespace ICE.Scheduler.Tasks
                     }
                 }
 
-                if (TryStopWhenStandardMissionsGolded(tag) == true)
+                if (!dailies && TryStopWhenStandardMissionsGolded(tag) == true)
                     return true;
 
                 IceLogging.Info("We have passed all stop when checks. So going to just do a general check on what we need to do", tag);
@@ -582,36 +589,48 @@ namespace ICE.Scheduler.Tasks
             }
             if (C.TurninRelic)
             {
-                var jobId = Mission_Settings.SelectedJob;
-                var relicInfo = relicProgress[jobId];
-
-                bool isUpgradable = relicInfo.Stage_Current < relicInfo.Stage_Next;
-                IceLogging.Verbose("Reporting Relic Info Progress", tag);
-                IceLogging.Verbose($"Job: [{CosmicHelper.GetJobName(jobId)} | {jobId}]", tag);
-                IceLogging.Verbose($"Current Stage: [{relicInfo.Stage_Current}] | Next Stage [{relicInfo.Stage_Next}]");
-
-                if (isUpgradable)
+                // Dailies switches class every mission, and may defer a report while staying put: report any class
+                // whose relic is ready, not just the one played last.
+                if (Mission_Settings.Mode == ModeSelect.DailiesMode)
                 {
-                    var totalExpCount = relicInfo.CurrentExp.Count();
-                    IceLogging.Verbose($"Total Exp Types: {relicInfo.CurrentExp.Count()}");
-                    if (totalExpCount != 0)
+                    var readyJob = Task_Dailies.ReadyRelicJob();
+                    if (readyJob != 0)
+                        Mission_Settings.SelectedJob = readyJob;
+                }
+                var jobId = Mission_Settings.SelectedJob;
+                // Not a crafter/gatherer (Dailies can be started on a combat job, and picks the class itself): no relic.
+                if (relicProgress.TryGetValue(jobId, out var relicInfo))
+                {
+                    bool isUpgradable = relicInfo.Stage_Current < relicInfo.Stage_Next;
+                    IceLogging.Verbose("Reporting Relic Info Progress", tag);
+                    IceLogging.Verbose($"Job: [{CosmicHelper.GetJobName(jobId)} | {jobId}]", tag);
+                    IceLogging.Verbose($"Current Stage: [{relicInfo.Stage_Current}] | Next Stage [{relicInfo.Stage_Next}]");
+
+                    if (isUpgradable)
                     {
-                        bool canTurnin = true;
-                        foreach (var exp in relicInfo.CurrentExp)
+                        var totalExpCount = relicInfo.CurrentExp.Count();
+                        IceLogging.Verbose($"Total Exp Types: {relicInfo.CurrentExp.Count()}");
+                        if (totalExpCount != 0)
                         {
-                            IceLogging.Verbose($"Kind [{exp.Key}] | Current: [{exp.Value.Current}] / Needed: [{exp.Value.Needed}] | Max: [{exp.Value.Max}]", tag);
-                            canTurnin &= exp.Value.Current >= exp.Value.Needed;
+                            bool canTurnin = true;
+                            foreach (var exp in relicInfo.CurrentExp)
+                            {
+                                IceLogging.Verbose($"Kind [{exp.Key}] | Current: [{exp.Value.Current}] / Needed: [{exp.Value.Needed}] | Max: [{exp.Value.Max}]", tag);
+                                canTurnin &= exp.Value.Current >= exp.Value.Needed;
+                            }
+                            TurninRelic = isUpgradable && canTurnin;
+                            if (TurninRelic && Mission_Settings.Mode == ModeSelect.DailiesMode && Task_Dailies.DeferRelicTurnin())
+                                TurninRelic = false;
+                            IceLogging.Verbose($"Are we expecting to turnin the relic? | [{TurninRelic}]", tag);
                         }
-                        TurninRelic = isUpgradable && canTurnin;
-                        IceLogging.Verbose($"Are we expecting to turnin the relic? | [{TurninRelic}]", tag);
-                    }
-                    else
-                    {
-                        if (EzThrottler.Throttle("Force update exp"))
+                        else
                         {
-                            IceLogging.Verbose("We seem... to be missing the exp? Which is odd. So going to force an update?", tag);
+                            if (EzThrottler.Throttle("Force update exp"))
+                            {
+                                IceLogging.Verbose("We seem... to be missing the exp? Which is odd. So going to force an update?", tag);
+                            }
+                            return false;
                         }
-                        return false;
                     }
                 }
             }

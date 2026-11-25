@@ -159,6 +159,7 @@ namespace ICE.Ui
                 ModeSelect.LevelMode => "Leveling Grind",
                 ModeSelect.AgendaMode => "Cosmic Agenda",
                 ModeSelect.MissionGoldMode => "Gold Completion Grind",
+                ModeSelect.DailiesMode => "Dailies",
                 _ => C.SelectedMode.ToString(),
             };
             ImGui.Text($"{modeName} - {SchedulerMain.State}");

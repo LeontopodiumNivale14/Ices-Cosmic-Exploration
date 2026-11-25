@@ -47,6 +47,12 @@ namespace ICE.Scheduler.Tasks
 
         public static void Enqueue()
         {
+            if (Mission_Settings.Mode == ModeSelect.DailiesMode)
+            {
+                Task_Dailies.Enqueue();
+                return;
+            }
+
             P.TaskManager.EnqueueMulti
                 (
                     new(() => RefreshMissionLibrary(), "Refreshing the mission library"),
@@ -927,6 +933,12 @@ namespace ICE.Scheduler.Tasks
             }
 
             return false;
+        }
+        /// <summary>Dailies mode: show the mission's class tab, then ICE's usual move / job change / grab.</summary>
+        internal static void Dailies_Grab(uint missionId, uint job)
+        {
+            P.TaskManager.Enqueue(() => (bool?)CorrectJobTab(job), "Dailies: selecting the class tab");
+            P.TaskManager.Enqueue(() => { Insert_GrabMissionTask(missionId); return (bool?)true; }, "Dailies: queueing the grab");
         }
         private static void Insert_GrabMissionTask(uint missionId)
         {
