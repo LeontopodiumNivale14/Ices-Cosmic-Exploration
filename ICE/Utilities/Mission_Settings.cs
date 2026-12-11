@@ -11,6 +11,18 @@ namespace ICE.Utilities
         internal static ModeSelect Mode = ModeSelect.Standard;
         internal static uint SelectedJob = 8;
 
+        // Relic run started over IPC: one class to one tool stage, with the Researchingway turn-in and job swap.
+        // Kept in memory only, so the user's agenda and settings are never touched or saved.
+        internal static RelicRunInfo? RelicRun = null;
+        internal static string RelicRunResult = "Idle";
+
+        internal sealed record RelicRunInfo(uint Job, int TargetStage, uint BattleJob);
+
+        // The agenda ICE works through: the relic run's single goal while one is active, else the user's own.
+        internal static List<ConfigFiles.Config.AgendaInfo> Agenda => RelicRun is { } run
+            ? [new() { SelectedJob = run.Job, SelectedMode = ModeSelect.RelicMode, SelectedOption = PlaylistOptions.SelectedRelicLv, SelectedRelicLevel = run.TargetStage }]
+            : C.Cosmic_Agenda;
+
         // Gather Specifics
         internal static Vector2 previousMap = Vector2.Zero;
         internal static uint previousRouteId = 0;

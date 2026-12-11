@@ -134,6 +134,7 @@ public sealed partial class ICE : IDalamudPlugin
 
     private void Tick(object _)
     {
+        IceCosmicExplorationIPC.CheckRelicRunEnded();
         if (Player.Available && PlayerHelper.IsInCosmicZone())
         {
             if (EzThrottler.Throttle("Update Character Stats"))

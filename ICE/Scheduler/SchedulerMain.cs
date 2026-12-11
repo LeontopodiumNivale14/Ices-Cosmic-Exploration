@@ -6,8 +6,14 @@ namespace ICE.Scheduler
 {
     internal static unsafe class SchedulerMain
     {
-        internal static bool EnablePlugin()
+        internal static bool EnablePlugin(bool relicRun = false)
         {
+            // Any other start (UI, command, StartUponEnterMoon, other IPC) is the user's own run.
+            if (!relicRun)
+            {
+                Mission_Settings.RelicRun = null;
+            }
+
             State = Start;
             IceLogging.Info($"Setting State to: {State} / Enabling Plugin");
             Mission_Settings.SelectedJob = (uint)Player.Job;
