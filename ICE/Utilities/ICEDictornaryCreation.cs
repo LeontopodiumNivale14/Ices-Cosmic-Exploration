@@ -227,10 +227,9 @@ public sealed partial class ICE
                     // Second item -> Value takes it to Item [Actual sheet we want]
                     var itemSheet = item.Value.Item.Value;
                     var itemId = item.Value.Item.RowId;
-                    Svc.Texture.TryGetFromGameIcon((int)itemSheet.Icon, out var itemIcon);
                     SupplyInfo supplyInfo = new()
                     {
-                        Icon = itemIcon,
+                        Icon = Svc.Texture.GetFromGameIcon((int)itemSheet.Icon),
                         Name = itemSheet.Name.ToString(),
                         Count = count,
                         ItemId = itemId

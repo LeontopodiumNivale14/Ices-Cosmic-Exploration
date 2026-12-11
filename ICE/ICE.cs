@@ -150,10 +150,6 @@ public sealed partial class ICE : IDalamudPlugin
             {
                 GlamourIpc.SetClownHead();
             }
-            else
-            {
-                GlamourIpc.ResetClownHead();
-            }
         }
         else if (!Player.Available)
         {

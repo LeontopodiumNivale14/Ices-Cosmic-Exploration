@@ -16,9 +16,9 @@
       },
       "ECommons": {
         "type": "Direct",
-        "requested": "[3.2.1.15, )",
-        "resolved": "3.2.1.15",
-        "contentHash": "2BowPSMoVC1v8E/jivCnbqbDLaNMN2uy2lih/hrEIANoh2B7PfydUb7zT/EOl86fEK6Hw88k1Vzvmoe/cHb3EA=="
+        "requested": "[3.2.1.28, )",
+        "resolved": "3.2.1.28",
+        "contentHash": "BV1+/KxqomEGtqiG7HK8u7S5YTalsYtrGn5eA34tW3Eo8yf7TQUPLqr0tKO9UVracfASDHNT5RU6hEa0QF5v2Q=="
       },
       "NAudio": {
         "type": "Direct",
@@ -36,9 +36,9 @@
       },
       "Pictomancy": {
         "type": "Direct",
-        "requested": "[1.0.9, )",
-        "resolved": "1.0.9",
-        "contentHash": "pstT42Q08Q8189TFj2ettIWr+0MDKd9FQZcGunhycW1xrWC3ZnOcitsmJGxM2w+x6Ueghcfe95NudkKwJTsfuA==",
+        "requested": "[1.0.10, )",
+        "resolved": "1.0.10",
+        "contentHash": "xHRbKtdyT15T58oZH4QSHdsnjlRMc3Vi4DbrnnIWeeZfDX3yyBu0CiVYUR37ALIGcOd1sl0bpX/9GpLl+PEMTg==",
         "dependencies": {
           "KamiToolKit": "1.1.2",
           "SharpDX.D3DCompiler": "4.2.0",
@@ -49,9 +49,9 @@
       },
       "TerraFX.Interop.Windows": {
         "type": "Direct",
-        "requested": "[10.0.26100.6, )",
-        "resolved": "10.0.26100.6",
-        "contentHash": "QjL9vliSWmscUv6A7bjvsryHjYnY0norqvCNcLXSdEy1VIIzMF6FiS7BuvLTBuGUeN9FY4zJbU65OsHEv7jG9A=="
+        "requested": "[10.0.28000, )",
+        "resolved": "10.0.28000",
+        "contentHash": "ugOxRTlKp6VaJq9Wv5tr/d9kZhAO/s7HA8eyhmxIlOmeymuCiEBZrn0n8muu9KWDcD7ksgu1oxsjseX6q0ZYHQ=="
       },
       "JetBrains.Annotations": {
         "type": "Transitive",
