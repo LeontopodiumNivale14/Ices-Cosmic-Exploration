@@ -1,4 +1,6 @@
 ﻿using ECommons.EzIpcManager;
+using ECommons.GameHelpers;
+using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using ICE.Utilities.Cosmic_Helper;
 using System;
 using System.Collections.Generic;
@@ -185,5 +187,109 @@ public class IceCosmicExplorationIPC
     [EzIPC] public uint CurrentMission()
     {
         return CosmicHelper.CurrentLunarMission;
+    }
+
+    // Bumped when the relic-run calls below change shape.
+    [EzIPC] public int ApiVersion() => 1;
+
+    /// <summary>
+    /// Runs relic mode for one class up to a tool stage, including the Researchingway turn-in with a swap to
+    /// <paramref name="battleJob"/> (the tool can't be handed in while equipped). Nothing is saved: the user's
+    /// agenda and settings are untouched. Call on the framework thread. Returns false (with the reason in
+    /// <see cref="RelicRunStatus"/>) when the run can't start.
+    /// </summary>
+    [EzIPC] public bool StartRelicRun(uint job, int targetStage, uint battleJob)
+    {
+        var refusal = RelicRunRefusal(job, targetStage, battleJob);
+        if (refusal != null)
+        {
+            Mission_Settings.RelicRunResult = $"Stopped: {refusal}";
+            IceLogging.Info($"Relic run refused over IPC: {refusal}");
+            return false;
+        }
+
+        Mission_Settings.RelicRun = new(job, targetStage, battleJob);
+        Mission_Settings.RelicRunResult = "Running";
+        IceLogging.Info($"Relic run started over IPC: job {job} to stage {targetStage}, turn-in swap to job {battleJob}");
+        SchedulerMain.EnablePlugin(relicRun: true);
+        return true;
+    }
+
+    /// <summary>
+    /// "Idle", "Running", "Done" (the target stage was reached) or "Stopped: reason".
+    /// </summary>
+    [EzIPC] public string RelicRunStatus()
+    {
+        CheckRelicRunEnded();
+        return Mission_Settings.RelicRunResult;
+    }
+
+    /// <summary>
+    /// Stops ICE only if the current run was started by <see cref="StartRelicRun"/>.
+    /// </summary>
+    [EzIPC] public void StopRelicRun()
+    {
+        if (Mission_Settings.RelicRun == null)
+        {
+            return;
+        }
+
+        IceLogging.Info("Relic run stopped over IPC");
+        SchedulerMain.DisablePlugin();
+        EndRelicRun("Stopped: stopped by the caller");
+    }
+
+    // ICE goes idle from many places, so the end of a run is read here, from the always-running tick and the status call.
+    internal static void CheckRelicRunEnded()
+    {
+        if (Mission_Settings.RelicRun is not { } run || SchedulerMain.State != IceState.Idle)
+        {
+            return;
+        }
+
+        var stage = CosmicHelper.Cosmic_ClassInfo().TryGetValue(run.Job, out var info) ? info.Stage_Current : 0;
+        EndRelicRun(stage >= run.TargetStage ? "Done" : $"Stopped: ICE stopped at stage {stage} (see ICE's log)");
+    }
+
+    private static void EndRelicRun(string result)
+    {
+        Mission_Settings.RelicRun = null;
+        Mission_Settings.RelicRunResult = result;
+    }
+
+    // Everything that would otherwise make the run loop forever is refused up front.
+    private static unsafe string? RelicRunRefusal(uint job, int targetStage, uint battleJob)
+    {
+        if (SchedulerMain.State != IceState.Idle)
+            return "ICE is already running";
+        if (job is < 8 or > 18)
+            return "not a crafter or gatherer";
+        if (!Player.Available || (uint)Player.Job != job)
+            return "the player must be on that class";
+        if (!PlayerHelper.IsInCosmicZone())
+            return "not in a Cosmic Exploration zone";
+        if (battleJob is 0 or (>= 8 and <= 18))
+            return "the turn-in needs a battle job to take the tool off";
+
+        var gearsets = RaptureGearsetModule.Instance();
+        var hasGearset = false;
+        foreach (ref var gearset in gearsets->Entries)
+        {
+            if (gearsets->IsValidGearset(gearset.Id) && gearset.ClassJob == battleJob)
+            {
+                hasGearset = true;
+                break;
+            }
+        }
+
+        if (!hasGearset)
+            return "no gearset for the battle job";
+        if (!CosmicHelper.Cosmic_ClassInfo().TryGetValue(job, out var info) || info.Stage_Current < 1 || info.CurrentExp.Count == 0)
+            return "the class has no cosmic tool yet, or its research hasn't loaded";
+        if (targetStage <= info.Stage_Current)
+            return "the class is already at that stage";
+        if (targetStage > CosmicMoonRegistry.GetMaxRelicStage((uint)Svc.ClientState.TerritoryType))
+            return "this zone can't take the tool that far";
+        return null;
     }
 }

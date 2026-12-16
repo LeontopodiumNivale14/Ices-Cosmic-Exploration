@@ -209,7 +209,8 @@ namespace ICE.Scheduler.Tasks
                 IceLogging.Info("No longer busy talking to researchingway, to we're done");
                 if (Char_Info.Relic_SwapJob)
                 {
-                    if (C.Relic_Stylist)
+                    // A relic run only swaps to take the tool off; Stylist stays the user's choice for their own runs.
+                    if (C.Relic_Stylist && Mission_Settings.RelicRun == null)
                     {
                         P.TaskManager.Enqueue(() => StylistCheck(), "Doing a stylist check", Utils.TaskConfig);
                     }

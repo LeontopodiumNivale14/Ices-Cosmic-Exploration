@@ -57,10 +57,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="ECommons" Version="3.2.1.15" />
+		<PackageReference Include="ECommons" Version="3.2.1.28" />
 		<PackageReference Include="NAudio" Version="2.3.0" />
-		<PackageReference Include="Pictomancy" Version="1.0.9" />
-		<PackageReference Include="TerraFX.Interop.Windows" Version="10.0.26100.6" />
+		<PackageReference Include="Pictomancy" Version="1.0.10" />
+		<PackageReference Include="TerraFX.Interop.Windows" Version="10.0.28000" />
 	</ItemGroup>
 
 	<ItemGroup>
