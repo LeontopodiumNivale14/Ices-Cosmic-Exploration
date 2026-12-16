@@ -11,6 +11,8 @@ using Dalamud.IoC;
 using Dalamud.Plugin.Services;
 using ICE.Scheduler.Handlers.PictoStuff;
 using ICE.Utilities.GatheringHelper.RouteLoader;
+using System.Diagnostics;
+using System.Threading.Tasks;
 
 namespace ICE;
 
@@ -57,21 +59,98 @@ public sealed partial class ICE : IDalamudPlugin
         new ECommons.Schedulers.TickScheduler(Load);
         PictoService = PctService.Initialize(pi);
     }
+    /// <summary>
+    /// False until the sheet data and routes have finished loading in the background.<br></br>
+    /// Nothing that reads that data (Tick, Draw, windows, commands, IPC) runs before this is true.
+    /// </summary>
+    internal static bool IsReady { get; private set; }
+    private volatile bool disposed;
+
     public void Load()
     {
+        var timer = Stopwatch.StartNew();
+
         EzConfig.Migrate<Config>();
         config = EzConfig.Init<Config>();
 
-        //IPC's that are used
+        //IPC's that are used (subscribers only, cheap to set up)
         Lifestream = new();
         Navmesh = new();
         Pandora = new();
         Artisan = new();
         Visland = new();
         AutoHook = new();
-        IceIpc = new();
         GlamourIpc = new(Svc.PluginInterface);
         NotificationIPC = new();
+
+        TaskManager = new(new(showDebug: false, timeLimitMS: 10 * 60 * 3000));
+
+        // timer stuff
+        MissionTimer = new MissionTimer();
+
+        Svc.Framework.Update += Tick;
+        Svc.PluginInterface.UiBuilder.Draw += OnDraw;
+
+        // Audio device probe has nothing to do with the rest of the data, so it gets its own thread.
+        _ = Task.Run(async () =>
+        {
+            try { await Sounds.SoundPlayer.InitializeAsync().ConfigureAwait(false); }
+            catch (Exception ex) { PluginLog.Warning($"Sound player failed to initialize: {ex.Message}"); }
+        });
+
+        // The heavy part of startup (Lumina sheets, embedded CSV/JSON, route files on disk) runs off the game thread,
+        // so loading the plugin no longer freezes a frame. Anything that reads the config is resolved here first.
+        var routeBasePath = GatheringRouteLoader.GetBasePath();
+        IceLogging.Info($"Game-thread setup took {timer.ElapsedMilliseconds}ms, starting background load");
+
+        _ = Task.Run(() =>
+        {
+            var bgTimer = Stopwatch.StartNew();
+
+            ExcelHelper.Init();
+            ConsumableInfo.Init();
+            BuildSheetData();
+            GatheringRouteLoader.LoadAllRoutes(routeBasePath);
+            UpdateMissingGathering();
+
+            IceLogging.Info($"Background data load took {bgTimer.ElapsedMilliseconds}ms");
+        }).ContinueWith(t =>
+        {
+            if (t.IsFaulted)
+            {
+                PluginLog.Error($"ICE failed to load its data:\n{t.Exception}");
+                return;
+            }
+
+            // Back on the game thread for config writes, windows, commands and IPC registration
+            Svc.Framework.RunOnFrameworkThread(() =>
+            {
+                if (disposed)
+                    return;
+
+                try
+                {
+                    FinishLoad();
+                }
+                catch (Exception ex)
+                {
+                    PluginLog.Error($"ICE failed to finish loading:\n{ex}");
+                }
+            });
+        });
+    }
+
+    private void FinishLoad()
+    {
+        var timer = Stopwatch.StartNew();
+
+        ApplySheetDataToConfig();
+        Task_Gamba.EnsureGambaWeightsInitialized();
+        MigrateConfigSettings();
+        CosmicHelper.Task_UpdateRelicMissionInfo();
+
+        // After the sheets load, so AddMissions / etc. see every mission
+        IceIpc = new();
 
         // all the windows
         windowSystem = new();
@@ -92,48 +171,29 @@ public sealed partial class ICE : IDalamudPlugin
             """);
         EzCmd.Add("/ice", OnCommand);
         EzCmd.Add("/IceCosmic", OnCommand);
-        Init();
-        Svc.Framework.Update += Tick;
-        Svc.PluginInterface.UiBuilder.Draw += OnDraw;
 
-        TaskManager = new(new(showDebug: false, timeLimitMS: 10 * 60 * 3000));
         Svc.PluginInterface.UiBuilder.Draw += windowSystem.Draw;
-        Svc.PluginInterface.UiBuilder.OpenMainUi += () =>
-        {
-            mainWindow.IsOpen = true;
-        };
-        Svc.PluginInterface.UiBuilder.OpenConfigUi += () =>
-        {
-            mainWindow.IsOpen = true;
-            C.SelectedTab = WindowSelection.MiscSettings;
-        };
-
+        Svc.PluginInterface.UiBuilder.OpenMainUi += OpenMainUi;
+        Svc.PluginInterface.UiBuilder.OpenConfigUi += OpenConfigUi;
         Svc.ClientState.TerritoryChanged += OnTerritoryChange;
 
-        // timer stuff
-        MissionTimer = new MissionTimer();
-
-        DictionaryCreation();
-        Task_Gamba.EnsureGambaWeightsInitialized();
-        CosmicHelper.UpdateCriticalWeather();
-        TestLoadRoutes();
-        CosmicHelper.Task_UpdateRelicMissionInfo();
-        GatheringRouteLoader.LoadAllRoutes();
-
-        MigrateConfigSettings();
-        _ = Sounds.SoundPlayer.InitializeAsync();
-
-        UpdateMissingGathering();
+        IsReady = true;
+        IceLogging.Info($"Game-thread finish took {timer.ElapsedMilliseconds}ms");
     }
 
-    private static void Init()
+    private void OpenMainUi() => mainWindow.IsOpen = true;
+
+    private void OpenConfigUi()
     {
-        ExcelHelper.Init();
-        ConsumableInfo.Init();
+        mainWindow.IsOpen = true;
+        C.SelectedTab = WindowSelection.MiscSettings;
     }
 
     private void Tick(object _)
     {
+        if (!IsReady)
+            return;
+            
         IceCosmicExplorationIPC.CheckRelicRunEnded();
         if (Player.Available && PlayerHelper.IsInCosmicZone())
         {
@@ -189,7 +249,7 @@ public sealed partial class ICE : IDalamudPlugin
 
     private void OnDraw()
     {
-        if (PlayerHelper.IsInCosmicZone() && Player.Available)
+        if (IsReady && PlayerHelper.IsInCosmicZone() && Player.Available)
         {
             PictoManager.DrawPicto();
         }
@@ -197,15 +257,21 @@ public sealed partial class ICE : IDalamudPlugin
 
     public void Dispose()
     {
+        disposed = true;
+        IsReady = false;
         GenericHelpers.Safe(() => Svc.Framework.Update -= Tick);
         GenericHelpers.Safe(() => Svc.PluginInterface.UiBuilder.Draw -= OnDraw);
-        GenericHelpers.Safe(() => Svc.PluginInterface.UiBuilder.Draw -= windowSystem.Draw);
+        if (windowSystem != null)
+        {
+            GenericHelpers.Safe(() => Svc.PluginInterface.UiBuilder.Draw -= windowSystem.Draw);
+            GenericHelpers.Safe(() => Svc.PluginInterface.UiBuilder.OpenMainUi -= OpenMainUi);
+            GenericHelpers.Safe(() => Svc.PluginInterface.UiBuilder.OpenConfigUi -= OpenConfigUi);
+        }
         GenericHelpers.Safe(() => Svc.ClientState.TerritoryChanged -= OnTerritoryChange);
         GenericHelpers.Safe(TextAdvancedManager.UnlockTA);
         GenericHelpers.Safe(YesAlreadyManager.Unlock);
         GenericHelpers.Safe(PictoService.Dispose);
         ECommonsMain.Dispose();
-        PictoService.Dispose();
     }
 
     private void OnCommand(string command, string args)
@@ -352,8 +418,4 @@ public sealed partial class ICE : IDalamudPlugin
         }
     }
 
-    public void TestLoadRoutes()
-    {
-
-    }
 }

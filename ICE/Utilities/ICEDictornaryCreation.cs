@@ -15,7 +15,22 @@ namespace ICE;
 
 public sealed partial class ICE
 {
+    /// <summary>
+    /// Builds every sheet-driven dictionary and then applies it to the config. Runs on the calling thread.<br></br>
+    /// Startup uses <see cref="BuildSheetData"/> (background) + <see cref="ApplySheetDataToConfig"/> (game thread) instead.
+    /// </summary>
     public static void DictionaryCreation()
+    {
+        BuildSheetData();
+        ApplySheetDataToConfig();
+    }
+
+    /// <summary>
+    /// Lumina/embedded-resource side of the dictionary build. Never touches <c>C</c> or game memory,
+    /// so it is safe to run off the game thread, as long as nothing reads these dictionaries until it's done
+    /// (the plugin waits on <see cref="IsReady"/>).
+    /// </summary>
+    public static void BuildSheetData()
     {
         var MainMoonSheet = Svc.Data.GetExcelSheet<WKSMissionUnit>();
 
@@ -752,31 +767,8 @@ public sealed partial class ICE
 
         #region Score Loading
 
+        // Embedded CSV only. The user's ScoreKeeper is layered on top in ApplySheetDataToConfig.
         CosmicHelper.LoadMissionScores();
-
-        foreach (var entry in C.ScoreKeeper)
-        {
-            if (CosmicHelper.SheetMissionDict.TryGetValue(entry.Key, out var missionEntry) && missionEntry.ClassScore == 0)
-                missionEntry.ClassScore = entry.Value;
-        }
-
-        foreach (var entry in CosmicHelper.SheetMissionDict)
-        {
-            var missionId = entry.Key;
-
-            if (CosmicHelper.MissionScoreDict.TryGetValue(missionId, out var score) && score != 0)
-            {
-                entry.Value.ClassScore = score;
-            }
-            else if (C.ScoreKeeper.TryGetValue(missionId, out var storedScore) && storedScore != 0)
-            {
-                entry.Value.ClassScore = storedScore;
-            }
-            else
-            {
-                entry.Value.ClassScore = 0;
-            }
-        }
 
         #endregion
 
@@ -917,10 +909,55 @@ public sealed partial class ICE
 
         }
 
-        EnsureAllMission();
         GatheringUtil.RegisterPresets();
         UpdateCriticalWeather();
         CosmicMoonContent.LogContentSummary();
+
+        // This is here, merely for the reason of I want a random joke to show up every time they boot up the plugin. I even added some more!
+        Window_ExternalDetails.jokeId = Random.Shared.Next(0, Window_ExternalDetails.JokeList.Count - 1);
+
+        foreach (var fishPreset in GatheringUtil.FishingPreset)
+        {
+            if (CosmicHelper.SheetMissionDict.TryGetValue(fishPreset.Key, out var mission))
+            {
+                mission.Fish_Presets = fishPreset.Value;
+            }
+            else
+            {
+                IceLogging.Error($"Coulnd't find ID: {fishPreset.Key}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Config side of the dictionary build. Reads and writes <c>C</c>, so it must run on the game thread,
+    /// after <see cref="BuildSheetData"/> has finished.
+    /// </summary>
+    public static void ApplySheetDataToConfig()
+    {
+        #region Score Loading
+
+        foreach (var entry in CosmicHelper.SheetMissionDict)
+        {
+            var missionId = entry.Key;
+
+            if (CosmicHelper.MissionScoreDict.TryGetValue(missionId, out var score) && score != 0)
+            {
+                entry.Value.ClassScore = score;
+            }
+            else if (C.ScoreKeeper.TryGetValue(missionId, out var storedScore) && storedScore != 0)
+            {
+                entry.Value.ClassScore = storedScore;
+            }
+            else
+            {
+                entry.Value.ClassScore = 0;
+            }
+        }
+
+        #endregion
+
+        EnsureAllMission();
 
         #region Config Stuff
 
@@ -935,22 +972,6 @@ public sealed partial class ICE
             if (!C.GatherProfiles.ContainsKey(mission.Value.GProfileId))
             {
                 mission.Value.GProfileId = 0;
-            }
-        }
-
-        // This is here, merely for the reason of I want a random joke to show up every time they boot up the plugin. I even added some more!
-        var random = new Random();
-        Window_ExternalDetails.jokeId = random.Next(0, Window_ExternalDetails.JokeList.Count-1);
-
-        foreach (var fishPreset in GatheringUtil.FishingPreset)
-        {
-            if (CosmicHelper.SheetMissionDict.TryGetValue(fishPreset.Key, out var mission))
-            {
-                mission.Fish_Presets = fishPreset.Value;
-            }
-            else
-            {
-                IceLogging.Error($"Coulnd't find ID: {fishPreset.Key}");
             }
         }
 

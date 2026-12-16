@@ -28,13 +28,19 @@ public static class GatheringRouteLoader
 
     // ── Loading ──────────────────────────────────────────────────────────────
 
-    public static void LoadAllRoutes()
-    {
+    public static void LoadAllRoutes() => LoadAllRoutes(GetBasePath());
 
+    /// <summary>
+    /// Loads the embedded routes plus any on disk under <paramref name="basePath"/>.<br></br>
+    /// Safe to call off the game thread: it doesn't read the config (resolve the path on the game thread first)
+    /// and it swaps <see cref="LoadedRoutes"/> in one assignment, so readers never see a half-built dictionary.
+    /// </summary>
+    public static void LoadAllRoutes(string basePath)
+    {
         var _cache = new Dictionary<uint, GatheringRoute>();
 
         LoadEmbeddedRoutes(_cache);
-        LoadDiskRoutes(_cache);
+        LoadDiskRoutes(_cache, basePath);
 
         PluginLog.Information($"Loaded {_cache.Count} gathering routes");
         LoadedRoutes = _cache;
@@ -72,9 +78,8 @@ public static class GatheringRouteLoader
         }
     }
 
-    private static void LoadDiskRoutes(Dictionary<uint, GatheringRoute> target)
+    private static void LoadDiskRoutes(Dictionary<uint, GatheringRoute> target, string basePath)
     {
-        var basePath = GetBasePath();
         if (!Directory.Exists(basePath))
             return;
 
@@ -211,7 +216,7 @@ public static class GatheringRouteLoader
 
     // ── Internals ────────────────────────────────────────────────────────────
 
-    private static string GetBasePath() =>
+    internal static string GetBasePath() =>
         !string.IsNullOrEmpty(C.CustomRoutePath)
             ? C.CustomRoutePath
             : Path.Combine(Svc.PluginInterface.ConfigDirectory.FullName, "GatheringRoutes");

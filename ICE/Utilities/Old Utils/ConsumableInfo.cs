@@ -18,11 +18,27 @@ namespace ICE.Utilities
 
         internal static void Init()
         {
-            GatherFood = Svc.Data.GetExcelSheet<Item>().Where(IsGatherFood).Select(x => (x.RowId, x.Name.ToString())).ToArray();
-            CrafterFood = Svc.Data.GetExcelSheet<Item>().Where(IsCraftersFood).Select(x => (x.RowId, x.Name.ToString())).ToArray();
-            Pots = Svc.Data.GetExcelSheet<Item>().Where(IsCraftersPot).Select(x => (x.RowId, x.Name.ToString())).ToArray();
-            Manuals = Svc.Data.GetExcelSheet<Item>().Where(IsManual).Select(x => (x.RowId, x.Name.ToString())).ToArray();
-            SquadronManuals = Svc.Data.GetExcelSheet<Item>().Where(IsSquadronManual).Select(x => (x.RowId, x.Name.ToString())).ToArray();
+            // One pass over the Item sheet instead of five. Lumina-only, so this runs on the background loader.
+            var gatherFood = new List<(uint, string)>();
+            var crafterFood = new List<(uint, string)>();
+            var pots = new List<(uint, string)>();
+            var manuals = new List<(uint, string)>();
+            var squadronManuals = new List<(uint, string)>();
+
+            foreach (var item in Svc.Data.GetExcelSheet<Item>())
+            {
+                if (IsGatherFood(item)) gatherFood.Add((item.RowId, item.Name.ToString()));
+                if (IsCraftersFood(item)) crafterFood.Add((item.RowId, item.Name.ToString()));
+                if (IsCraftersPot(item)) pots.Add((item.RowId, item.Name.ToString()));
+                if (IsManual(item)) manuals.Add((item.RowId, item.Name.ToString()));
+                if (IsSquadronManual(item)) squadronManuals.Add((item.RowId, item.Name.ToString()));
+            }
+
+            GatherFood = gatherFood.ToArray();
+            CrafterFood = crafterFood.ToArray();
+            Pots = pots.ToArray();
+            Manuals = manuals.ToArray();
+            SquadronManuals = squadronManuals.ToArray();
         }
 
         internal static ItemFood? GetItemConsumableProperties(Item item, bool hq)
