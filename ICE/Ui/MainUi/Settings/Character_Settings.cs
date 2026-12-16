@@ -14,10 +14,10 @@ namespace ICE.Ui.MainUi.Settings
         public static void Draw()
         {
             // Register current character whenever this panel is open
-            if (Player.Available)
+            if (Player.Available && Player.Name is { } playerName)
             {
                 var cid = (ulong)Player.CID;
-                C.KnownCharacters[cid] = Player.Name;
+                C.KnownCharacters[cid] = playerName;
             }
 
             if (ImGui.BeginTabBar("CharacterSettingsTabs"))

@@ -193,7 +193,8 @@ public sealed partial class ICE : IDalamudPlugin
     {
         if (!IsReady)
             return;
-
+            
+        IceCosmicExplorationIPC.CheckRelicRunEnded();
         if (Player.Available && PlayerHelper.IsInCosmicZone())
         {
             if (EzThrottler.Throttle("Update Character Stats"))
@@ -208,10 +209,6 @@ public sealed partial class ICE : IDalamudPlugin
             if (C.FakeIncreaseFisher)
             {
                 GlamourIpc.SetClownHead();
-            }
-            else
-            {
-                GlamourIpc.ResetClownHead();
             }
         }
         else if (!Player.Available)

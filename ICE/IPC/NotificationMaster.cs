@@ -15,16 +15,16 @@ namespace ICE.IPC
         public bool Installed => Utils.HasPlugin(Name);
 
         [EzIPC(NMAPINames.BringGameForeground, false)]
-        private readonly Func<string, bool> BringGameForegroundIpc;
+        private readonly Func<string, bool> BringGameForegroundIpc = null!;
 
         [EzIPC(NMAPINames.FlashTaskbarIcon, false)]
-        private readonly Func<string, bool> FlashTaskbarIconIpc;
+        private readonly Func<string, bool> FlashTaskbarIconIpc = null!;
 
         [EzIPC(NMAPINames.DisplayToastNotification, false)]
-        private readonly Func<string, string, string, bool> DisplayToastNotificationIpc;
+        private readonly Func<string, string, string, bool> DisplayToastNotificationIpc = null!;
 
         [EzIPC(NMAPINames.IsGameWindowActivated, false)]
-        private readonly Func<bool> IsGameWindowActivatedIpc;
+        private readonly Func<bool> IsGameWindowActivatedIpc = null!;
 
         public bool BringGameForeground()
         {

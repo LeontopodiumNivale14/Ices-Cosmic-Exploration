@@ -28,11 +28,8 @@ namespace ICE.IPC
             return true;
         }
 
-        [EzIPC] private readonly Func<bool> GetPluginState;
-        [EzIPC] private Action<bool> SetPluginState;
-
-        [EzIPC] private readonly Func<bool> GetAutoStartFishing;
-        [EzIPC] private Action<bool> SetAutoStartFishing;
+        [EzIPC] private readonly Func<bool> GetPluginState = null!;
+        [EzIPC] private Action<bool> SetPluginState = null!;
 
         [EzIPC] public Action<bool> SetAutoGigState;
         [EzIPC] public Action<string> SetPreset;

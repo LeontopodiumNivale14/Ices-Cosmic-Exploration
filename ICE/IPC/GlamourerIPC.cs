@@ -33,8 +33,6 @@ public class GlamourerIPC
         return true;
     }
 
-    private bool _clownHeadApplied = false;
-
     public void SetClownHead()
     {
         if (!IsAvailable()) return;
@@ -76,10 +74,6 @@ public class GlamourerIPC
         return false;
     }
 
-    public void ResetClownHead()
-    {
-        _clownHeadApplied = false;
-    }
     public bool SetHat()
     {
         if (!IsAvailable()) return true;

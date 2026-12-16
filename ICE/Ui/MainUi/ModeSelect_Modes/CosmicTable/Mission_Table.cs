@@ -1570,7 +1570,6 @@ public static class CosmicTables
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight()
         );
-        private readonly Mission_Table _table;
         public EnabledColumn_NF()
         {
             Flags = ImGuiTableColumnFlags.NoHide;

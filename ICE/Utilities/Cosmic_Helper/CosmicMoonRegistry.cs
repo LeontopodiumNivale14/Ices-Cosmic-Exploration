@@ -247,7 +247,7 @@ public static class CosmicMoonRegistry
         HubCenters.TryGetValue(territoryId, out hubCenter);
 
     public static bool TryGetDronebit(uint territoryId, out CosmicHelper.Dronebit dronebit) =>
-        Dronebits.TryGetValue(territoryId, out dronebit);
+        Dronebits.TryGetValue(territoryId, out dronebit!);
 
     // Per-moon relic caps (Sinus 9 → Auxesia 20). UI/agenda should use these, not a flat 17.
     public static int HighestMaxRelicStage => All.Max(m => m.MaxRelicStage);
