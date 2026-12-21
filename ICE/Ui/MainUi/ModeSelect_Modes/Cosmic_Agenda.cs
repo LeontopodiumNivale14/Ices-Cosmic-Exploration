@@ -704,7 +704,9 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                 var ScoreInfo = CosmicHelper.Cosmic_ClassInfo();
 
                                 var jobInfo = ScoreInfo[job];
-                                current = MaxToolProgress(job);
+                                current = selectedOption is PlaylistOptions.ToolMaxExp
+                                    ? MaxToolProgress(job)
+                                    : jobInfo.Stage_Current;
                                 goal = selectedOption switch
                                 {
                                     PlaylistOptions.ToolMaxExp => MaxToolProgress(job, false),
@@ -783,31 +785,22 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
 
             _dragDrop.End(); // Step 4: Process drag/drop outside the table
         }
+        // Progress toward ToolMaxExp: the relic stage, plus one per full research bar once the
+        // stage reaches the current moon's cap (Stage_Next is capped there by Cosmic_ClassInfo).
         private static int MaxToolProgress(uint job, bool getCurrent = true)
         {
-            var max = 17;
-
-            var ScoreInfo = CosmicHelper.Cosmic_ClassInfo();
-            var jobInfo = ScoreInfo[job];
-            if (jobInfo.Stage_Current != jobInfo.Stage_Next && getCurrent)
-                return jobInfo.Stage_Current;
+            var jobInfo = CosmicHelper.Cosmic_ClassInfo()[job];
 
             if (getCurrent)
             {
-                foreach (var exp in jobInfo.CurrentExp)
-                {
-                    if (exp.Value.Current == exp.Value.Max)
-                        max += 1;
-                }
-                return max;
-            }
-            else
-            {
-                foreach (var exp in CosmicHelper.ExpDictionary)
-                    max += 1;
+                if (jobInfo.Stage_Current < jobInfo.Stage_Next)
+                    return jobInfo.Stage_Current;
 
-                return max;
+                return jobInfo.Stage_Current + jobInfo.CurrentExp.Count(x => x.Value.Current == x.Value.Max);
             }
+
+            var cap = CosmicMoonRegistry.GetMaxRelicStage(Player.Territory.RowId);
+            return Math.Max(cap, jobInfo.Stage_Current) + jobInfo.CurrentExp.Count;
         }
         public static string ExportProfile(AgendaProfileInfo profile)
         {
