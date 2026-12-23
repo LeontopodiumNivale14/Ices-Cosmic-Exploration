@@ -19,6 +19,8 @@ namespace ICE.Scheduler.Tasks
         private static int TickRate = 0;
         private static DateTime? eventFiredAt = null;
         private const int EventGraceMs = 1000;
+        private const float CriticalTurninNpcThreshold = 75f;
+        private const float CriticalTurninApproachDistance = 35f;
 
         public static void Enqueue()
         {
@@ -44,17 +46,28 @@ namespace ICE.Scheduler.Tasks
                 {
                     IceLogging.Verbose("Critical mission was found, checking for location info", tag);
 
+                    if (Utils.TryGetObjectCollectionPoint() != null)
+                    {
+                        IceLogging.Verbose("Collection point is already loaded, pathing directly to turn-in", tag);
+                        P.TaskManager.Insert(() => RedAlert_CloseToTurnin(), "Checking to make sure we're close enough");
+                        return true;
+                    }
+
                     if (GatheringUtil.CriticalSpots.TryGetValue(sheetInfo.Critical_MapKey, out var criticalInfo) && criticalInfo.WorldCords != Vector3.Zero)
                     {
-                        if (Player.DistanceTo(criticalInfo.WorldCords) < 75)
+                        if (Player.DistanceTo(criticalInfo.WorldCords) < CriticalTurninNpcThreshold)
                         {
                             IceLogging.Verbose("We're close enough to the base location that we don't need to do any fancy traveling, going to check if we need to interact", tag);
                             P.TaskManager.Insert(() => RedAlert_CloseToTurnin(), "Checking to make sure we're close enough");
                         }
                         else
                         {
-                            IceLogging.Verbose("We're far enough away that we need to consider taking the npc for getting there, so going to do so");
-                            P.TaskManager.Insert(() => Task_NavmeshMove.Enqueue_RedAlertNavmesh(criticalInfo.WorldCords, distance: 75, missionId: id), "Checking to make sure we're close enough");
+                            IceLogging.Verbose("We're far enough away that we need to consider taking the npc for getting there, so going to do so", tag);
+                            P.TaskManager.InsertMulti
+                            (
+                                new(() => Task_NavmeshMove.Enqueue_RedAlertNavmesh(criticalInfo.WorldCords, distance: CriticalTurninApproachDistance, missionId: id), "Pathing to red alert turn-in area"),
+                                new(() => RedAlert_CloseToTurnin(), "Checking to make sure we're close enough")
+                            );
                         }
                     }
                     else
@@ -81,9 +94,12 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "Red Alert: Traveling to turnin";
 
+            if (CloseGatheringWindowIfOpen())
+                return false;
+
             if (Utils.TryGetObjectCollectionPoint() is { } collectionPoint)
             {
-                if (!Task_NavmeshMove.Task_NavTo(collectionPoint.Position, false, 4).Value)
+                if (!Task_NavmeshMove.Task_NavTo(collectionPoint.Position, false, 4).GetValueOrDefault())
                 {
                     return false;
                 }
@@ -103,14 +119,49 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
+                var id = CosmicHelper.CurrentLunarMission;
+                if (CosmicHelper.SheetMissionDict.TryGetValue(id, out var sheetInfo)
+                    && GatheringUtil.CriticalSpots.TryGetValue(sheetInfo.Critical_MapKey, out var criticalInfo)
+                    && criticalInfo.WorldCords != Vector3.Zero)
+                {
+                    if (EzThrottler.Throttle("Pathing to critical turnin fallback", 2000))
+                        IceLogging.Verbose($"Collection point not loaded yet; pathing toward critical turn-in coords {criticalInfo.WorldCords} (dist={Player.DistanceTo(criticalInfo.WorldCords):F1})", tag);
+
+                    if (Task_NavmeshMove.Task_NavTo(criticalInfo.WorldCords, false, 4).GetValueOrDefault())
+                    {
+                        if (EzThrottler.Throttle("Collection point still missing at coords", 2000))
+                            IceLogging.Warning($"Reached critical turn-in coords {criticalInfo.WorldCords} but collection point is still not loaded.", tag);
+                    }
+                    return false;
+                }
+
                 if (EzThrottler.Throttle("Null collection point found"))
                     IceLogging.Verbose("You're not close to the collection point, we need to get closer", tag);
             }
 
             return false;
         }
+        private static bool CloseGatheringWindowIfOpen()
+        {
+            if (GenericHelpers.TryGetAddonMaster<Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+            {
+                if (EzThrottler.Throttle("Closing the gathering window"))
+                    GenericHandlers.FireCallback("Gathering", true, -1);
+
+                return true;
+            }
+            if (GenericHelpers.TryGetAddonMaster<GatheringMasterpiece>("GatheringMasterpiece", out var gathMasterpiece) && gathMasterpiece.IsAddonReady)
+            {
+                if (EzThrottler.Throttle("Closing the collectable menu"))
+                    GenericHandlers.FireCallback("GatheringMasterpiece", true, -1);
+
+                return true;
+            }
+            return false;
+        }
         public static bool? Mission_TurninV2()
         {
+            string tag = "[Mission Turnin]";
             var id = CosmicHelper.CurrentLunarMission;
 
             if (id == 0)
@@ -156,6 +207,10 @@ namespace ICE.Scheduler.Tasks
                     if (sheetInfo.IsCritical)
                     {
                         Mission_Settings.TurninState = TurninState.Critical;
+
+                        if (CloseGatheringWindowIfOpen())
+                            return false;
+
                         if (!PathfoundToRed)
                         {
                             PathfoundToRed = true;
@@ -163,7 +218,24 @@ namespace ICE.Scheduler.Tasks
                         }
 
                         var collectionPoint = Utils.TryGetObjectCollectionPoint();
-                        if (!Task_NavmeshMove.Task_NavTo(collectionPoint.Position, false, 4).Value)
+                        if (collectionPoint == null)
+                        {
+                            if (GatheringUtil.CriticalSpots.TryGetValue(sheetInfo.Critical_MapKey, out var criticalInfo)
+                                && criticalInfo.WorldCords != Vector3.Zero)
+                            {
+                                if (EzThrottler.Throttle("Turnin fallback nav", 2000))
+                                    IceLogging.Verbose($"Collection point not loaded during turn-in; pathing toward {criticalInfo.WorldCords} (dist={Player.DistanceTo(criticalInfo.WorldCords):F1})", tag);
+
+                                Task_NavmeshMove.Task_NavTo(criticalInfo.WorldCords, false, 4);
+                            }
+                            else if (EzThrottler.Throttle("Turnin null collection point", 2000))
+                            {
+                                IceLogging.Warning("Collection point not found and no critical turn-in coordinates are recorded.", tag);
+                            }
+                            return false;
+                        }
+
+                        if (!Task_NavmeshMove.Task_NavTo(collectionPoint.Position, false, 4).GetValueOrDefault())
                         {
                             return false;
                         }
@@ -218,18 +290,8 @@ namespace ICE.Scheduler.Tasks
 
                             return false;
                         }
-                        if (GenericHelpers.TryGetAddonMaster<Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+                        if (CloseGatheringWindowIfOpen())
                         {
-                            if (EzThrottler.Throttle("Closing the gathering window"))
-                                GenericHandlers.FireCallback("Gathering", true, -1);
-
-                            return false;
-                        }
-                        else if (GenericHelpers.TryGetAddonMaster<GatheringMasterpiece>("GatheringMasterpiece", out var gathMasterpiece) && gathMasterpiece.IsAddonReady)
-                        {
-                            if (EzThrottler.Throttle("Closing the collectable menu"))
-                                GenericHandlers.FireCallback("GatheringMasterpiece", true, -1);
-
                             return false;
                         }
                         else if (GenericHelpers.TryGetAddonMaster<WKSRecipeNotebook>("WKSRecipeNotebook", out var WksRecipe) && WksRecipe.IsAddonReady)

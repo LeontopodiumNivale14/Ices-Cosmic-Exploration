@@ -91,6 +91,17 @@ namespace ICE.Utilities
             return wks;
         }
 
+        // Reuse a single StdVector<MissionEntry> across queries (matching AgentWKSMission's own
+        // Data->MissionList pattern of resetting Last = First before each call).
+        // Do NOT call StdVector<MissionEntry>.Dispose(): ffxiv_dx11's vector push_back allocates
+        // buffers <= 4096 B from its internal slab pool and expects its slab-aware free, whereas
+        // FFXIVClientStructs' StdVector.Dispose() calls IMemorySpace.Free() directly, bypassing the
+        // slab pool and crashing in ntdll!RtlFreeHeap (0xc0000374 STATUS_HEAP_CORRUPTION).
+        // Reusing one vector keeps steady-state native allocations at 0 bytes/call while letting
+        // push_back itself handle any capacity growth with its matching allocator/deallocator.
+        private static readonly object _missionVectorLock = new();
+        private static StdVector<MissionEntry> _missionVectorScratch;
+
         internal unsafe static List<uint> All_AvailableMissions()
         {
             List<uint> allMissions = new();
@@ -120,11 +131,17 @@ namespace ICE.Utilities
             if (wks is null)
                 return allMissions;
 
-            StdVector<MissionEntry> basicList = default;
-            if (wks->GetBasicMissions(&basicList))
+            lock (_missionVectorLock)
             {
-                foreach (var mission in basicList)
-                    allMissions.Add(mission.MissionUnitId);
+                fixed (StdVector<MissionEntry>* list = &_missionVectorScratch)
+                {
+                    list->Last = list->First;
+                    if (wks->GetBasicMissions(list) && list->First != null)
+                    {
+                        for (var p = list->First; p < list->Last; p++)
+                            allMissions.Add(p->MissionUnitId);
+                    }
+                }
             }
 
             return allMissions;
@@ -137,11 +154,17 @@ namespace ICE.Utilities
             if (wks is null)
                 return allMissions;
 
-            StdVector<MissionEntry> provisionalList = default;
-            if (wks->GetProvisionalMissions(&provisionalList))
+            lock (_missionVectorLock)
             {
-                foreach (var mission in provisionalList)
-                    allMissions.Add(mission.MissionUnitId);
+                fixed (StdVector<MissionEntry>* list = &_missionVectorScratch)
+                {
+                    list->Last = list->First;
+                    if (wks->GetProvisionalMissions(list) && list->First != null)
+                    {
+                        for (var p = list->First; p < list->Last; p++)
+                            allMissions.Add(p->MissionUnitId);
+                    }
+                }
             }
 
             return allMissions;
@@ -154,11 +177,17 @@ namespace ICE.Utilities
             if (wks is null)
                 return allMissions;
 
-            StdVector<MissionEntry> criticalList = default;
-            if (AgentWKSMissionEx.GetCriticalMissions(wks, &criticalList))
+            lock (_missionVectorLock)
             {
-                foreach (var mission in criticalList)
-                    allMissions.Add(mission.MissionUnitId);
+                fixed (StdVector<MissionEntry>* list = &_missionVectorScratch)
+                {
+                    list->Last = list->First;
+                    if (AgentWKSMissionEx.GetCriticalMissions(wks, list) && list->First != null)
+                    {
+                        for (var p = list->First; p < list->Last; p++)
+                            allMissions.Add(p->MissionUnitId);
+                    }
+                }
             }
 
             return allMissions;
@@ -178,15 +207,53 @@ namespace ICE.Utilities
                 if (Player.Territory.RowId != CosmicMoonRegistry.Auxesia.TerritoryId)
                     return allMissions;
 
-                StdVector<MissionEntry> masterList = default;
-                if (AgentWKSMissionEx.GetMasterMissions(wks, &masterList))
+                lock (_missionVectorLock)
                 {
-                    foreach (var mission in masterList)
-                        allMissions.Add(mission.MissionUnitId);
+                    fixed (StdVector<MissionEntry>* list = &_missionVectorScratch)
+                    {
+                        list->Last = list->First;
+                        if (AgentWKSMissionEx.GetMasterMissions(wks, list) && list->First != null)
+                        {
+                            for (var p = list->First; p < list->Last; p++)
+                                allMissions.Add(p->MissionUnitId);
+                        }
+                    }
                 }
             }
 
             return allMissions;
+        }
+
+        internal unsafe static void AppendBasicMissionEntries(AgentWKSMission* wks, List<MissionEntry> target)
+        {
+            lock (_missionVectorLock)
+            {
+                fixed (StdVector<MissionEntry>* list = &_missionVectorScratch)
+                {
+                    list->Last = list->First;
+                    if (wks->GetBasicMissions(list) && list->First != null)
+                    {
+                        for (var p = list->First; p < list->Last; p++)
+                            target.Add(*p);
+                    }
+                }
+            }
+        }
+
+        internal unsafe static void AppendProvisionalMissionEntries(AgentWKSMission* wks, List<MissionEntry> target)
+        {
+            lock (_missionVectorLock)
+            {
+                fixed (StdVector<MissionEntry>* list = &_missionVectorScratch)
+                {
+                    list->Last = list->First;
+                    if (wks->GetProvisionalMissions(list) && list->First != null)
+                    {
+                        for (var p = list->First; p < list->Last; p++)
+                            target.Add(*p);
+                    }
+                }
+            }
         }
 
         // Tool Mastery (tab 3) has no getter, so we must actually switch the UI to it (by clicking the
