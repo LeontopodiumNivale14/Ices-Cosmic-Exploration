@@ -13,6 +13,22 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes.CosmicTable;
 
 public static class CosmicTables
 {
+    private static long _availableMissionsLastRefreshMs;
+    private static readonly HashSet<uint> _availableMissionsCache = new();
+
+    private static bool IsMissionAvailableCached(uint missionId)
+    {
+        var now = Environment.TickCount64;
+        if (now - _availableMissionsLastRefreshMs >= 250)
+        {
+            _availableMissionsLastRefreshMs = now;
+            _availableMissionsCache.Clear();
+            foreach (var id in CosmicHandler.All_AvailableMissions())
+                _availableMissionsCache.Add(id);
+        }
+        return _availableMissionsCache.Contains(missionId);
+    }
+
     private class VerticalCenterColumnString : ColumnString<MissionInfo>
     {
         public override void PreDraw()
@@ -260,7 +276,7 @@ public static class CosmicTables
             {
                 ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, ImGui.GetColorU32(new Vector4(0.0f, 1.0f, 0.2f, 0.25f)));
             }
-            else if (CosmicHandler.All_AvailableMissions().Contains(item.Id))
+            else if (IsMissionAvailableCached(item.Id))
             {
                 ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, ImGui.GetColorU32(new Vector4(0.0f, 1.0f, 0.2f, 0.25f)));
             }
@@ -1588,7 +1604,7 @@ public static class CosmicTables
             {
                 ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, ImGui.GetColorU32(new Vector4(0.0f, 1.0f, 0.2f, 0.25f)));
             }
-            else if (CosmicHandler.All_AvailableMissions().Contains(item.Id))
+            else if (IsMissionAvailableCached(item.Id))
             {
                 ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg1, ImGui.GetColorU32(new Vector4(0.0f, 1.0f, 0.2f, 0.25f)));
             }

@@ -81,19 +81,8 @@ namespace ICE.Ui.Debug_Tabs.Debug_CS
             if (!wks->IsAgentActive())
                 return allMissions;
 
-            StdVector<MissionEntry> basicList = default;
-            if (wks->GetBasicMissions(&basicList))
-            {
-                foreach (var mission in basicList)
-                    allMissions.Add(mission);
-            }
-
-            StdVector<MissionEntry> provisionalList = default;
-            if (wks->GetProvisionalMissions(&provisionalList))
-            {
-                foreach (var mission in provisionalList)
-                    allMissions.Add(mission);
-            }
+            CosmicHandler.AppendBasicMissionEntries(wks, allMissions);
+            CosmicHandler.AppendProvisionalMissionEntries(wks, allMissions);
 
             return allMissions;
         }
