@@ -8,6 +8,7 @@ using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using FFXIVClientStructs.FFXIV.Component.Excel;
 using FFXIVClientStructs.Interop;
+using ICE.Utilities.Sheets;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
 using System.Diagnostics.CodeAnalysis;

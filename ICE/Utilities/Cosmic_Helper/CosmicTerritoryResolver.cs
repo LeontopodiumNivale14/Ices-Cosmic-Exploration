@@ -1,6 +1,6 @@
 using Lumina.Excel.Sheets;
 using System.Collections.Generic;
-using static ICE.Utilities.ExcelHelper;
+using static ICE.Utilities.Sheets.ExcelHelper;
 
 namespace ICE.Utilities.Cosmic_Helper;
 

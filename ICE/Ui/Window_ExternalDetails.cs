@@ -5,6 +5,7 @@ using Dalamud.Interface.Utility.Raii;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.ImGuiTools;
+using ICE.Utilities.Sheets;
 using System.Collections.Generic;
 using System.Reflection;
 using static ICE.ConfigFiles.Config.MissionSettings;
