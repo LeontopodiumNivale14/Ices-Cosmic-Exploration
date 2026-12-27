@@ -84,7 +84,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             if (ImGui.Button("Stop Current Task"))
             {
                 P.TaskManager.AbortCurrent();
-                P.Navmesh.Stop();
+                Movement.Stop();
             }
 
             ImGui.SameLine();

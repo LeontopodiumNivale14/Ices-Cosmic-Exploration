@@ -272,10 +272,10 @@ namespace ICE.Scheduler.Tasks
             var collectorAction = GatheringUtil.GathCollectableActions;
             var jobId = (uint)Player.Job;
 
-            if (P.Navmesh.IsRunning())
+            if (Movement.IsRunning())
             {
                 if (EzThrottler.Throttle("Stopping navmesh, cause we shouldn't be running here"))
-                    P.Navmesh.Stop();
+                    Movement.Stop();
             }
 
             if (Svc.Condition[ConditionFlag.Gathering])

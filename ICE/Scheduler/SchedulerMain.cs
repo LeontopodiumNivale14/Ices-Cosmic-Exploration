@@ -27,11 +27,7 @@ namespace ICE.Scheduler
             State = IceState.Idle;
             P.TaskManager.Abort();
             GenericManager.RestorePandoraStates();
-            if (P.Navmesh.Installed)
-            {
-                if (P.Navmesh.IsRunning())
-                    P.Navmesh.Stop();
-            }
+            Movement.Stop();
 
             return true;
         }

@@ -217,7 +217,8 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
             ImGuiEx.HelpMarker(
                 "When stuck during navmesh movement for the configured delay:\n" +
                 "- Jump: attempts to jump over the obstacle\n" +
-                "- Retarget: stops and re-pathfinds to the destination (re-randomizes if enabled)");
+                "- Retarget: stops and re-pathfinds to the destination (re-randomizes if enabled)\n" +
+                "Only used with vnavmesh. MappingTheRealm gets itself unstuck.");
             if (!unstuckEnabled) ImGui.BeginDisabled();
             if (ImGui.RadioButton("Jump", C.JumpIfStuck_V2 && !C.RetargetIfStuck))
             {

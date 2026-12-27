@@ -1,6 +1,7 @@
 ﻿using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using ECommons.Reflection;
+using ICE.IPC;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,19 +23,27 @@ namespace ICE.Ui.MainUi.HelpFolder
             ImGui.Separator();
             ImGuiEx.IconWithText(FontAwesomeIcon.Feather, "Gathering");
             ImGui.Text("For botanist/miner/fisher");
-            HasPlugin("https://puni.sh/api/repository/veyn", "vnavmesh");
+            MovementPlugins();
             ImGui.Dummy(new Vector2(0, 10));
             ImGui.Text("For fisher only");
             HasPlugin("https://love.puni.sh/ment.json", "AutoHook");
 
             ImGui.Separator();
             ImGuiEx.IconWithText(FontAwesomeIcon.Running, "Automating Hub Activities");
-            HasPlugin("https://puni.sh/api/repository/veyn", "vnavmesh");
+            MovementPlugins();
 
             ImGui.Separator();
             ImGui.TextWrapped("This isn't required, but highly recommended for leveling up characters. It will auto equip gear from your armory/inventory, and swap it out when running Leveling Grind Mode");
             ImGuiEx.IconWithText(FontAwesomeIcon.Leaf, "Stylist");
             HasPlugin("https://raw.githubusercontent.com/NightmareXIV/MyDalamudPlugins/main/pluginmaster.json", "Stylist");
+        }
+
+        // Only one of these is needed. MappingTheRealm is used when both are there
+        private static void MovementPlugins()
+        {
+            ImGui.TextWrapped("MappingTheRealm does the moving. vnavmesh is the backup for when it isn't available, so you need at least one of them.");
+            HasPlugin(MappingTheRealmIPC.Repo, MappingTheRealmIPC.Name);
+            HasPlugin(NavmeshIPC.Repo, NavmeshIPC.Name);
         }
 
         public static void HasPlugin(string repo, string pluginName)

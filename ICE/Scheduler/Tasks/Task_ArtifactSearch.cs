@@ -306,8 +306,8 @@ namespace ICE.Scheduler.Tasks
             {
                 if (Player.DistanceTo(artifact.Position) < 4)
                 {
-                    if (P.Navmesh.IsRunning())
-                        P.Navmesh.Stop();
+                    if (Movement.IsRunning())
+                        Movement.Stop();
 
                     if (!Svc.Condition[ConditionFlag.OccupiedInQuestEvent])
                     {

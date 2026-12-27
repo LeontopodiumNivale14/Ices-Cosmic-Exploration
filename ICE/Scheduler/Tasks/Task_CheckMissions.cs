@@ -1020,9 +1020,9 @@ namespace ICE.Scheduler.Tasks
                 IceLogging.Info("Mission is currently in manual mode, or not supported. So not going to pathfind to it.", tag);
                 return true;
             }
-            else if (!P.Navmesh.Installed)
+            else if (!Movement.Installed)
             {
-                IceLogging.Error("HEY. YOU DIDN'T READ THE HELP ME PAGE. AND NOW YOU'RE MISSING NAVMESH. So... yeah... if things break this is why");
+                IceLogging.Error("HEY. YOU DIDN'T READ THE HELP ME PAGE. AND NOW YOU'RE MISSING MAPPINGTHEREALM (OR NAVMESH). So... yeah... if things break this is why");
                 return true;
             }
             else if (sheetInfo.IsGatherMission)

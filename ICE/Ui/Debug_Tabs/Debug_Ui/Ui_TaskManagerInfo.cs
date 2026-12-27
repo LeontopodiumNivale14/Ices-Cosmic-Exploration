@@ -87,7 +87,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
         private static async Task<List<Vector3>> FindTask(Vector3 currentPos)
         {
             IceLogging.DestinationLogs.Log(pathToArea);
-            return await P.Navmesh.Pathfind(currentPos, pathToArea, false);
+            return await Movement.FindPath(currentPos, pathToArea);
         }
     }
 }

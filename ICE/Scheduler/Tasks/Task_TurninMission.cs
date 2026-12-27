@@ -89,10 +89,10 @@ namespace ICE.Scheduler.Tasks
                 }
                 else
                 {
-                    if (P.Navmesh.IsRunning())
+                    if (Movement.IsRunning())
                     {
                         if (EzThrottler.Throttle("Telling navmesh to stop"))
-                            P.Navmesh.Stop();
+                            Movement.Stop();
 
                         return false;
                     }
@@ -159,7 +159,7 @@ namespace ICE.Scheduler.Tasks
                         if (!PathfoundToRed)
                         {
                             PathfoundToRed = true;
-                            P.Navmesh.Stop();
+                            Movement.Stop();
                         }
 
                         var collectionPoint = Utils.TryGetObjectCollectionPoint();
@@ -173,10 +173,10 @@ namespace ICE.Scheduler.Tasks
                             IceLogging.Debug("Attempting to turnin/chekcing if we need to navmesh stop");
                         }
 
-                        if (P.Navmesh.IsRunning())
+                        if (Movement.IsRunning())
                         {
                             if (EzThrottler.Throttle("Telling navmesh to stop"))
-                                P.Navmesh.Stop();
+                                Movement.Stop();
 
                             return false;
                         }

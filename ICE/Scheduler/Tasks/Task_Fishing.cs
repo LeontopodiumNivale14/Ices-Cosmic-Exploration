@@ -441,14 +441,19 @@ namespace ICE.Scheduler.Tasks
         }
         public static bool? InitiateMoving(Vector3 fishingPos)
         {
-            if (!P.Navmesh.IsReady())
+            if (!Movement.IsReady())
             {
                 Utils.VnavBuildInfo();
                 return false;
             }
-            else if (P.Navmesh.IsRunning())
+            else if (Movement.IsRunning())
             {
-                P.TaskManager.Enqueue(() => !P.Navmesh.IsRunning());
+                P.TaskManager.Enqueue(() => !Movement.IsRunning());
+                return true;
+            }
+            else if (Movement.FinishedAt(fishingPos))
+            {
+                // Short routes can be done before we ever see them running
                 return true;
             }
             else
@@ -456,7 +461,7 @@ namespace ICE.Scheduler.Tasks
                 if (EzThrottler.Throttle("Navmesh movement"))
                 {
                     IceLogging.DestinationLogs.Log(fishingPos);
-                    P.Navmesh.PathfindAndMoveTo(fishingPos, false);
+                    Movement.Start(fishingPos);
                 }
                 return false;
             }

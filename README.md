@@ -22,7 +22,8 @@ Requirements:
 - How to auto-accept collectables: `https://github.com/PunishXIV/AutoHook/blob/main/AcceptCollectable.md`
 
 ### Gathering
-Just need navmesh
+Need at least one of these. MappingTheRealm is used when it's there, navmesh is the backup
+- MappingTheRealm | Repo: `https://puni.sh/api/repository/knightmore`
 - Vnavmesh | Repo: `https://github.com/awgil/ffxiv_navmesh`
 
 There is an in plugin window that goes over the specifics of each kind/will also show give you buttons to install plugins if you don't have them already. 

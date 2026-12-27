@@ -90,13 +90,13 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                         }
                         if (ImGui.IsItemClicked())
                         {
-                            if (P.Navmesh.Installed)
+                            if (Movement.Installed)
                             {
-                                if (P.Navmesh.IsReady())
+                                if (Movement.IsReady())
                                 {
                                     var missionInfo = entry.Value;
                                     IceLogging.DestinationLogs.Log(criticalInfo.WorldCords);
-                                    P.Navmesh.PathfindAndMoveTo(criticalInfo.WorldCords, false);
+                                    P.TaskManager.Enqueue(() => Movement.Start(criticalInfo.WorldCords));
                                 }
                                 else
                                 {

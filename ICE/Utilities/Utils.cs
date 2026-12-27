@@ -189,6 +189,6 @@ public static unsafe class Utils
     public static void VnavBuildInfo()
     {
         if (EzThrottler.Throttle("Vnavmesh throttle message", 1000))
-            IceLogging.Debug($"Navmesh isn't ready. % built is at: {P.Navmesh.BuildProgress}");
+            IceLogging.Debug($"Can't move yet, waiting on {Movement.ReadyStatus()}");
     }
 }

@@ -1,0 +1,89 @@
+﻿using Dalamud.Plugin.Ipc.Exceptions;
+using ECommons.EzIpcManager;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace ICE.IPC;
+
+/// <summary>
+/// Per-request travel settings. Anything left null uses whatever is set in MappingTheRealm.
+/// </summary>
+/// <remarks>
+/// Dalamud copies this across to MappingTheRealm by property name, so the names and types have to match theirs.
+/// </remarks>
+public sealed record MovementOptions
+{
+    public bool? UseMount { get; init; }
+    public bool? UseFlight { get; init; }
+    public bool? UseAetherytes { get; init; }
+    public bool? UseAethernet { get; init; }
+    public bool? UseWarps { get; init; }
+    public bool? UseChocoboPorter { get; init; }
+}
+
+public sealed class MappingTheRealmIPC
+{
+    public const string Name = "MappingTheRealm";
+    public const string Repo = "https://puni.sh/api/repository/knightmore";
+    public MappingTheRealmIPC() => EzIPC.Init(this, Name);
+
+    // No SafeWrapper on purpose: it would turn a failed call into a null Task, and awaiting that hides the real error.
+#pragma warning disable CS0649 // EzIPC assigns these
+    [EzIPC] public readonly Func<int> ApiVersion;
+    [EzIPC] public readonly Func<bool> IsReady;
+    [EzIPC] public readonly Func<bool> IsPathing;
+    [EzIPC] public readonly Func<string> GetNavigationStatus;
+
+    [EzIPC("Stop")] private readonly Action StopIpc;
+    [EzIPC] private readonly Func<Vector3, Vector3, bool, CancellationToken, Task<Vector3[]>> CalculatePath;
+    [EzIPC] private readonly Func<Vector3, bool, Task> MoveTo;
+    [EzIPC] private readonly Func<uint, Vector3, float, bool, MovementOptions?, Task> PathToArea;
+#pragma warning restore CS0649
+
+    /// <summary>True when MappingTheRealm is loaded and has the calls we need. Older versions don't have IsReady.</summary>
+    public bool IsAvailable
+    {
+        get
+        {
+            try
+            {
+                if (ApiVersion() < 1)
+                    return false;
+
+                _ = IsReady();
+                return true;
+            }
+            catch (IpcNotReadyError)
+            {
+                return false;
+            }
+        }
+    }
+
+    public Task<Vector3[]> CalculatePathAsync(Vector3 from, Vector3 to, CancellationToken token = default) =>
+        CalculatePath(from, to, false, token);
+
+    /// <summary>Walks to a point in the current zone. Finishes when the route does.</summary>
+    public Task MoveToAsync(Vector3 point, CancellationToken token) =>
+        RunRouteAsync(() => MoveTo(point, false), token);
+
+    /// <summary>Goes to somewhere reachable within the radius of a point.</summary>
+    public Task PathToAreaAsync(uint territory, Vector3 center, float radius, CancellationToken token, MovementOptions? options = null) =>
+        RunRouteAsync(() => PathToArea(territory, center, radius, true, options), token);
+
+    public void Stop()
+    {
+        try { StopIpc(); }
+        catch (IpcNotReadyError) { }
+    }
+
+    // Finishes when the route does. Cancelling the token also stops the character.
+    private async Task RunRouteAsync(Func<Task> start, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var wait = start().WaitAsync(token);
+        // Has to come after WaitAsync. The other way around, cancelling ends the await first and Stop never runs.
+        using var cancellation = token.Register(Stop);
+        await wait;
+    }
+}

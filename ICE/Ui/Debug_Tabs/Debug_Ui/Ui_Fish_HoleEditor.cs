@@ -170,7 +170,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                         ImGui.SameLine();
                         if (ImGui.Button("Stop naving"))
                         {
-                            P.Navmesh.Stop();
+                            Movement.Stop();
                         }
                         ImGui.SameLine();
                         if (ImGui.Button("Mount"))
@@ -442,14 +442,14 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
         private static bool? StartNavmesh(Vector3 moveTo)
         {
-            if (P.Navmesh.IsRunning())
+            if (Movement.IsRunning())
                 return true;
             else
             {
                 if (EzThrottler.Throttle("Starting Test Navmesh"))
                 {
                     IceLogging.DestinationLogs.Log(moveTo);
-                    P.Navmesh.PathfindAndMoveTo(moveTo, false);
+                    Movement.Start(moveTo);
                 }
                 return false;
             }
@@ -457,7 +457,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
         private static bool? TestPathV2()
         {
-            if (!P.Navmesh.IsRunning())
+            if (!Movement.IsRunning())
             {
                 return true;
             }

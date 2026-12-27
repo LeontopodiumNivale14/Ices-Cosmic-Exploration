@@ -27,12 +27,14 @@ namespace ICE.Scheduler.Tasks
         private const int positionLogThrottleMs = 500;
         private const int stuckCheckLogThrottleMs = 500;
         private const int movingMessageThrottleMs = 2000;
+        private const int mountGiveUpMs = 5000;
 
         // State tracking
         private static Vector3 lastPosition = Vector3.Zero;
         private static DateTime whenStarted = DateTime.Now;
         private static DateTime lastTimeTracked = DateTime.Now;
         private static bool isJumpInProgress = false;
+        private static long mountGiveUpAt = 0;
 
         private static Random random = new();
         private static int randomCounter = 0;
@@ -70,19 +72,18 @@ namespace ICE.Scheduler.Tasks
                 IceLogging.Verbose("Executing Navmesh Task", handle, debugOnly: true);
 
             // Early exit if navmesh not installed
-            if (!P.Navmesh.Installed)
+            if (!Movement.Installed)
             {
-                IceLogging.Info("We seem to be missing navmesh... so we're just going to exit here", handle);
+                IceLogging.Info("We seem to be missing MappingTheRealm and navmesh... so we're just going to exit here", handle);
                 return true;
             }
 
             // Handle navmesh not ready
-            if (!P.Navmesh.IsReady())
+            if (!Movement.IsReady())
             {
                 if (EzThrottler.Throttle("Waiting on navmesh", waitingThrottleMs))
                 {
-                    var navProgress = P.Navmesh.BuildProgress();
-                    IceLogging.Debug($"Waiting for navmesh to finish building. Currently at: {navProgress:N2}", handle);
+                    IceLogging.Debug($"Can't move yet, waiting on {Movement.ReadyStatus()}", handle);
                 }
                 return false;
             }
@@ -90,7 +91,7 @@ namespace ICE.Scheduler.Tasks
             CloseExtraWindows();
 
             // Handle running navmesh
-            if (P.Navmesh.IsRunning())
+            if (Movement.IsRunning())
             {
                 return HandleRunningNavmesh(pos, waitForBusy, distance, stayMounted, npcLoc, usingCosmoliner, mounted, useMount, minMountDistance, dismountDistance, distanceToTarget, handle);
             }
@@ -121,18 +122,17 @@ namespace ICE.Scheduler.Tasks
             if (EzThrottler.Throttle("Navmesh message throttle", navmeshThrottleMs))
                 IceLogging.Verbose("Executing Navmesh Task", handle, debugOnly: true);
 
-            if (!P.Navmesh.Installed)
+            if (!Movement.Installed)
             {
-                IceLogging.Info("We seem to be missing navmesh... so we're just going to exit here", handle);
+                IceLogging.Info("We seem to be missing MappingTheRealm and navmesh... so we're just going to exit here", handle);
                 return true;
             }
 
-            if (!P.Navmesh.IsReady())
+            if (!Movement.IsReady())
             {
                 if (EzThrottler.Throttle("Waiting on navmesh", waitingThrottleMs))
                 {
-                    var navProgress = P.Navmesh.BuildProgress();
-                    IceLogging.Debug($"Waiting for navmesh to finish building. Currently at: {navProgress:N2}", handle);
+                    IceLogging.Debug($"Can't move yet, waiting on {Movement.ReadyStatus()}", handle);
                 }
                 return false;
             }
@@ -150,7 +150,7 @@ namespace ICE.Scheduler.Tasks
             Vector3 cachedPos = _cachedGatherPositions[nodeKey];
             float distanceToTarget = Player.DistanceTo(nodePos);
 
-            if (P.Navmesh.IsRunning())
+            if (Movement.IsRunning())
             {
                 var result = HandleRunningNavmesh(cachedPos, waitForBusy, distance, stayMounted, nodePos, usingCosmoliner, mounted, useMount, minMountDistance, dismountDistance, distanceToTarget, handle);
                 if (result == true)
@@ -178,14 +178,14 @@ namespace ICE.Scheduler.Tasks
             // Stop navmesh if using cosmoliner
             if (usingCosmoliner)
             {
-                P.Navmesh.Stop();
+                Movement.Stop();
                 return false;
             }
 
             // Stop navmesh after jump completes
             if (!Player.IsJumping && isJumpInProgress)
             {
-                P.Navmesh.Stop();
+                Movement.Stop();
                 isJumpInProgress = false;
                 return false;
             }
@@ -196,10 +196,15 @@ namespace ICE.Scheduler.Tasks
                 lastPosition = Player.Position;
             }
 
-            CheckIfIsStuck();
+            // MappingTheRealm notices it's stuck and re-paths by itself, and stopping or jumping would only get in its way.
+            // Mounting up halfway can end its route early too, so that's done before it starts (HandleStartNavmesh)
+            bool movesItself = Movement.UsesMappingTheRealm;
+
+            if (!movesItself)
+                CheckIfIsStuck();
 
             // Handle mounting
-            if (!mounted && distanceToTarget > minMountDistance && useMount)
+            if (!movesItself && !mounted && distanceToTarget > minMountDistance && useMount)
             {
                 if (EzThrottler.Throttle("Using mount"))
                     Utils.MountAction();
@@ -235,7 +240,7 @@ namespace ICE.Scheduler.Tasks
             {
                 if (EzThrottler.Throttle("Distance stop throttle"))
                     IceLogging.Debug("We're within stopping distance, so stopping navmesh", handle);
-                P.Navmesh.Stop();
+                Movement.Stop();
             }
 
             return false;
@@ -270,7 +275,27 @@ namespace ICE.Scheduler.Tasks
                 return HandleArrival(mounted, stayMounted, distanceToTarget, distance, handle);
             }
 
-            if (!mounted && useMount && mountBeforeMove)
+            if (Movement.UsesMappingTheRealm)
+            {
+                // It can stop up to 1.5 short of the spot, and going there again won't get us any closer
+                if (Movement.FinishedAt(pos))
+                {
+                    if (npcLoc == null)
+                        return HandleArrival(mounted, stayMounted, distanceToTarget, distance, handle);
+
+                    if (EzThrottler.Throttle("Telling navmesh to start"))
+                    {
+                        IceLogging.Debug($"Route is done but we're still {distanceToTarget:N2} away, moving closer", handle);
+                        Movement.StartNear(npcLoc.Value, distance);
+                    }
+                    return false;
+                }
+
+                bool farEnough = distanceToTarget > C.MountRadius && distanceToTarget > C.DismountRadius;
+                if (!mounted && useMount && (mountBeforeMove || farEnough) && WaitForMount())
+                    return false;
+            }
+            else if (!mounted && useMount && mountBeforeMove)
             {
                 Utils.MountAction();
                 return false;
@@ -280,17 +305,30 @@ namespace ICE.Scheduler.Tasks
             if (EzThrottler.Throttle("Telling navmesh to start"))
             {
                 IceLogging.Debug("Telling navmesh to start pathfinding", handle);
-                whenStarted = DateTime.Now;
-                ResetInfo();
-                IceLogging.DestinationLogs.Log(pos);
-                P.Navmesh.SetTolerance(navmeshTolerance);
-
-                var targetPos = pos;
-
-                P.Navmesh.PathfindAndMoveTo(targetPos, false);
+                if (Movement.Start(pos, navmeshTolerance))
+                {
+                    whenStarted = DateTime.Now;
+                    ResetInfo();
+                    IceLogging.DestinationLogs.Log(pos);
+                }
             }
 
             return false;
+        }
+
+        // True while we should hold off on the route to get on the mount. Gives up after a bit, so we walk if mounting isn't working
+        private static bool WaitForMount()
+        {
+            if (mountGiveUpAt == 0)
+                mountGiveUpAt = Environment.TickCount64 + mountGiveUpMs;
+
+            if (Environment.TickCount64 >= mountGiveUpAt)
+                return false;
+
+            if (EzThrottler.Throttle("Using mount"))
+                Utils.MountAction();
+
+            return true;
         }
         private static bool? HandleArrival(bool mounted, bool stayMounted, float distanceToTarget, float requiredDistance, string handle)
         {
@@ -317,6 +355,7 @@ namespace ICE.Scheduler.Tasks
             lastPosition = Vector3.Zero;
             lastTimeTracked = DateTime.Now;
             isJumpInProgress = false;
+            mountGiveUpAt = 0;
         }
         private static unsafe void CheckIfIsStuck()
         {
@@ -348,7 +387,7 @@ namespace ICE.Scheduler.Tasks
                 if (C.RetargetIfStuck && EzThrottler.Throttle("Retarget if stuck", 1000))
                 {
                     IceLogging.Debug("Stuck detected - stopping navmesh to trigger retarget");
-                    P.Navmesh.Stop();
+                    Movement.Stop();
                     ResetInfo();
                     return;
                 }
@@ -588,7 +627,7 @@ namespace ICE.Scheduler.Tasks
 
         public static void Enqueue_NavmeshTask(Vector3 destination, bool waitForBusy = true, float distance = 2.0f)
         {
-            if (P.Navmesh.Installed)
+            if (Movement.Installed)
             {
                 UpdateDict();
                 P.TaskManager.InsertMulti
@@ -603,12 +642,12 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                IceLogging.Verbose("Navmesh was not installed, so we're not even going to attempt to move", "Enqueue Navmesh");
+                IceLogging.Verbose("Neither MappingTheRealm or navmesh was installed, so we're not even going to attempt to move", "Enqueue Navmesh");
             }
         }
         public static void Enqueue_RedAlertNavmesh(Vector3 destination, bool waitForBusy = true, float distance = 2.0f, uint missionId = 0)
         {
-            if (P.Navmesh.Installed)
+            if (Movement.Installed)
             {
                 UpdateDict();
                 P.TaskManager.InsertMulti
@@ -622,7 +661,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                IceLogging.Verbose("Navmesh was not installed, so we're not even going to attempt to move", "Enqueue Navmesh");
+                IceLogging.Verbose("Neither MappingTheRealm or navmesh was installed, so we're not even going to attempt to move", "Enqueue Navmesh");
             }
         }
 
@@ -738,7 +777,8 @@ namespace ICE.Scheduler.Tasks
                 }
             }
 
-            if (distance > 0)
+            // Without both halves the distance is too short, and this would win when it can't even get us there
+            if (distance > 0 && aethernet.pathTo != null && aethernet.pathFrom != null)
             {
                 aethernet.distance = distance;
                 aethernet.Aethernet_TravelTo = closestAetheryte.AethernetId;
@@ -1469,7 +1509,7 @@ namespace ICE.Scheduler.Tasks
         }
         private static async Task<List<Vector3>> FindPath(Vector3 position, Vector3 destination)
         {
-            return await P.Navmesh.Pathfind(position, destination, false);
+            return await Movement.FindPath(position, destination);
         }
 
         #endregion
