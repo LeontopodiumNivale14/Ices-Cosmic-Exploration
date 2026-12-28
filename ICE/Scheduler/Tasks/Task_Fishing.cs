@@ -1,11 +1,9 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using ICE.Ui.Debug_Tabs.Debug_Ui;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 using static ICE.Utilities.GatheringHelper.GatheringUtil;
 
 namespace ICE.Scheduler.Tasks
@@ -52,19 +50,19 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EzThrottler.Throttle("Delay Throttle", 200))
+                if (IceThrottler.Throttle("Delay Throttle", 200))
                 {
                     SafetyThrottle += 1;
                 }
                 if (SafetyThrottle < 2)
                     return false;
 
-                if (EzThrottler.Throttle("Checking fishing state"))
+                if (IceThrottler.Throttle("Checking fishing state"))
                     IceLogging.Verbose("We're not currently fishing. Checking to see what we should do", handle);
 
                 if (Player.Mounted || Player.IsJumping)
                 {
-                    if (EzThrottler.Throttle("Log message: Jump/Dismount", 1000))
+                    if (IceThrottler.Throttle("Log message: Jump/Dismount", 1000))
                         IceLogging.Verbose("We're in the middle of dismounting/jumping, waiting");
 
                     Utils.Dismount();
@@ -73,7 +71,7 @@ namespace ICE.Scheduler.Tasks
 
                 if (Svc.Condition[ConditionFlag.ExecutingGatheringAction])
                 {
-                    if (EzThrottler.Throttle("Gathering Action Execution", 2000))
+                    if (IceThrottler.Throttle("Gathering Action Execution", 2000))
                         IceLogging.Info("We're currently executing some gathering action, so waiting");
 
                     return false;
@@ -107,13 +105,13 @@ namespace ICE.Scheduler.Tasks
                 {
                     uint fishCollectable = 4101;
 
-                    if (EzThrottler.Throttle("Collectable message"))
+                    if (IceThrottler.Throttle("Collectable message"))
                     {
                         IceLogging.Verbose("We might be missing collectors glove? Or it might still be being applied by autohook. Please give it time", handle);
                     }
                     if (PlayerHelper.CanUseAction(fishCollectable))
                     {
-                        if (EzThrottler.Throttle("Attempting to turn on collectability"))
+                        if (IceThrottler.Throttle("Attempting to turn on collectability"))
                             ActionManager.Instance()->UseAction(ActionType.Action, fishCollectable);
                     }
                     return false;
@@ -125,7 +123,7 @@ namespace ICE.Scheduler.Tasks
 
                 if (_fishingDebug.IsFishable() && !Svc.Condition[ConditionFlag.Gathering])
                 {
-                    if (EzThrottler.Throttle("Started Fishing Throttle", 500))
+                    if (IceThrottler.Throttle("Started Fishing Throttle", 500))
                     {
                         IceLogging.Verbose($"+1 to waiting for fishing to actually start [Might be waiting on gp/buffs]... {StartedFishing}", handle);
                         Svc.Commands.ProcessCommand("/ahstart");
@@ -180,7 +178,7 @@ namespace ICE.Scheduler.Tasks
             }
 
             string handle = "[Standard Fishing: Fishing Check]";
-            if (EzThrottler.Throttle("Throttling intro message", 1000))
+            if (IceThrottler.Throttle("Throttling intro message", 1000))
             {
                 IceLogging.Debug("Checking to see where we need to be here", handle);
             }
@@ -188,7 +186,7 @@ namespace ICE.Scheduler.Tasks
 
             if (CosmicHelper.CurrentBait() == 0)
             {
-                if (EzThrottler.Throttle("Equipping bait"))
+                if (IceThrottler.Throttle("Equipping bait"))
                 {
                     foreach (var bait in GatheringUtil.MoonBaits)
                     {
@@ -218,7 +216,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     if (PlayerHelper.GetItemCount(baitId, out var count) && count > 0)
                     {
-                        if (EzThrottler.Throttle("Throttling bait message", 1000))
+                        if (IceThrottler.Throttle("Throttling bait message", 1000))
                             IceLogging.Debug("We have the bait! Continuing onwards");
                         hasBait = true;
                         break;
@@ -235,12 +233,12 @@ namespace ICE.Scheduler.Tasks
             }
             else if (CosmicHelper.CurrentMissionInfo.Attributes.HasFlag(MissionAttributes.Collectables) && !PlayerHelper.HasStatusId(805))
             {
-                if (EzThrottler.Throttle("Log Throttle for fishing"))
+                if (IceThrottler.Throttle("Log Throttle for fishing"))
                     IceLogging.Debug("We need to apply collector's glove", "Task_Start Fishing");
 
-                if (!Player.IsBusy)
+                if (!PlayerHelper.IsBusy)
                 {
-                    if (EzThrottler.Throttle("Attempting to turn on collectability"))
+                    if (IceThrottler.Throttle("Attempting to turn on collectability"))
                         ActionManager.Instance()->UseAction(ActionType.Action, 4101);
                 }
                 return false;
@@ -273,13 +271,13 @@ namespace ICE.Scheduler.Tasks
                         }
                     }
                 }
-                else if (EzThrottler.Throttle("Starting to fish", 1000))
+                else if (IceThrottler.Throttle("Starting to fish", 1000))
                 {
                     IceLogging.Debug("Telling it to start fishing", handle);
                     // ActionManager.Instance()->UseAction(ActionType.Action, 289);
                     Svc.Commands.ProcessCommand("/ahstart");
                 }
-                else if (EzThrottler.Throttle("Adding counter for bait not equipped"))
+                else if (IceThrottler.Throttle("Adding counter for bait not equipped"))
                 {
                     BaitCounter++;
                     IceLogging.Debug($"Adding 1 to the counter. Counter is at: {BaitCounter}");
@@ -324,13 +322,13 @@ namespace ICE.Scheduler.Tasks
             {
                 if (GenericHelpers.TryGetAddonMaster<SelectYesno>("SelectYesno", out var yesNo) && yesNo.IsAddonReady)
                 {
-                    if (EzThrottler.Throttle("Adding +1 to counter", 250))
+                    if (IceThrottler.Throttle("Adding +1 to counter", 250))
                     {
                         collectableCounter += 1;
                     }
                     if (collectableCounter >= 2)
                     {
-                        if (EzThrottler.Throttle("Selecting yes to collectables"))
+                        if (IceThrottler.Throttle("Selecting yes to collectables"))
                         {
                             yesNo.Yes();
                         }
@@ -364,7 +362,7 @@ namespace ICE.Scheduler.Tasks
                 return true;
             }
 
-            if (EzThrottler.Throttle("Facing toward the fishing hole"))
+            if (IceThrottler.Throttle("Facing toward the fishing hole"))
             {
                 var fwk = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework.Instance();
 
@@ -458,7 +456,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EzThrottler.Throttle("Navmesh movement"))
+                if (IceThrottler.Throttle("Navmesh movement"))
                 {
                     IceLogging.DestinationLogs.Log(fishingPos);
                     Movement.Start(fishingPos);

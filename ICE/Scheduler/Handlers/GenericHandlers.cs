@@ -1,4 +1,4 @@
-﻿using ECommons.Automation;
+﻿using ChillCore.Automation;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 
 namespace ICE.Scheduler.Handlers
@@ -7,19 +7,19 @@ namespace ICE.Scheduler.Handlers
     {
         internal static bool? Throttle(string name, int ms)
         {
-            return EzThrottler.Throttle(name, ms);
+            return IceThrottler.Throttle(name, ms);
         }
 
         internal static bool? WaitFor(string name)
         {
-            return EzThrottler.Check(name);
+            return IceThrottler.Check(name);
         }
 
         internal static unsafe bool? FireCallback(string AddonName, bool visibilty, params int[] callback_fires)
         {
             if (GenericHelpers.TryGetAddonByName<AtkUnitBase>(AddonName, out var addon) && GenericHelpers.IsAddonReady(addon))
             {
-                ECommons.Automation.Callback.Fire(addon, visibilty, callback_fires.Cast<object>().ToArray());
+                ChillCore.Automation.Callback.Fire(addon, visibilty, callback_fires.Cast<object>().ToArray());
                 return true;
             }
             return false;

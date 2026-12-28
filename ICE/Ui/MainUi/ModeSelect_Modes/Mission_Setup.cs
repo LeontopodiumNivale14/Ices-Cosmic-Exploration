@@ -1,7 +1,6 @@
 ﻿using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using ECommons.GameHelpers;
 using ICE.Ui.MainUi.ModeSelect_Modes.CosmicTable;
 using ICE.Ui.MainUi.Settings;
 using ICE.Utilities.Cosmic_Helper;
@@ -176,7 +175,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 {
                     ImGui.SameLine(0, 10 * scale);
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() + yOffset);
-                    IceGui.Icon(EColor.Red, FontAwesomeIcon.ExclamationTriangle);
+                    IceGui.Icon(IceColor.Red, FontAwesomeIcon.ExclamationTriangle);
                     if (ImGui.IsItemHovered())
                     {
                         ImGui.BeginTooltip();
@@ -189,7 +188,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 {
                     ImGui.SameLine(0, 10 * scale);
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() + yOffset);
-                    IceGui.Icon(EColor.Red, FontAwesomeIcon.ExclamationTriangle);
+                    IceGui.Icon(IceColor.Red, FontAwesomeIcon.ExclamationTriangle);
                     if (ImGui.IsItemHovered())
                     {
                         ImGui.BeginTooltip();
@@ -208,7 +207,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 {
                     ImGui.SameLine(0, 10 * scale);
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() + yOffset);
-                    IceGui.Icon(EColor.Red, FontAwesomeIcon.ExclamationTriangle);
+                    IceGui.Icon(IceColor.Red, FontAwesomeIcon.ExclamationTriangle);
                     if (ImGui.IsItemHovered())
                     {
                         ImGui.BeginTooltip();
@@ -416,7 +415,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                     ImGui.TableNextColumn();
                                     if (IceGui.IconButton(FontAwesomeIcon.Trash, $"{item.Key}_Remove"))
                                     {
-                                        C.Mission_Playlist.Remove(item);
+                                        C.Mission_Playlist.Remove(item.Key);
                                         C.Save();
                                     }
                                     if (ImGui.IsItemHovered())

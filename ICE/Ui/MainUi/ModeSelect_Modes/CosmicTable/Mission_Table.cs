@@ -321,7 +321,7 @@ public static class CosmicTables
         {
             if (UnsupportedMissions.Ids.Contains(mission.Id))
             {
-                using (var warningPush = ImRaii.PushColor(ImGuiCol.Text, EColor.Red))
+                using (var warningPush = ImRaii.PushColor(ImGuiCol.Text, IceColor.Red))
                 {
                     IceGui.Icon(FontAwesomeIcon.ExclamationTriangle);
                 }
@@ -335,7 +335,7 @@ public static class CosmicTables
             }
             if (mission.SheetInfo.Jobs.Contains(18) && !GatheringUtil.FishingPreset.ContainsKey(mission.Id))
             {
-                using (var warningPush = ImRaii.PushColor(ImGuiCol.Text, EColor.Yellow))
+                using (var warningPush = ImRaii.PushColor(ImGuiCol.Text, IceColor.Yellow))
                 {
                     IceGui.Icon(FontAwesomeIcon.ExclamationTriangle);
                 }
@@ -472,7 +472,7 @@ public static class CosmicTables
             else
             {
                 var icon = status is Status.None ? FontAwesomeIcon.Times : FontAwesomeIcon.Check;
-                var color = status is Status.None ? EColor.Red : EColor.Green;
+                var color = status is Status.None ? IceColor.Red : IceColor.Green;
 
                 ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetStyle().FramePadding.X);
 
@@ -1816,7 +1816,7 @@ public static class CosmicTables
             else
             {
                 var icon = status is Status.None ? FontAwesomeIcon.Times : FontAwesomeIcon.Check;
-                var color = status is Status.None ? EColor.Red : EColor.Green;
+                var color = status is Status.None ? IceColor.Red : IceColor.Green;
 
                 ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetStyle().FramePadding.X);
 

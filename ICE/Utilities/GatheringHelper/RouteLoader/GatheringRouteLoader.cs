@@ -43,7 +43,7 @@ public static class GatheringRouteLoader
         LoadEmbeddedRoutes(_cache);
         LoadDiskRoutes(_cache, basePath);
 
-        PluginLog.Information($"Loaded {_cache.Count} gathering routes");
+        IceLog.Information($"Loaded {_cache.Count} gathering routes");
         LoadedRoutes = _cache;
     }
 
@@ -65,16 +65,16 @@ public static class GatheringRouteLoader
 
                 if (target.ContainsKey(route.RouteId))
                 {
-                    PluginLog.Warning($"Duplicate route_id {route.RouteId} in {resourceName}, skipping");
+                    IceLog.Warning($"Duplicate route_id {route.RouteId} in {resourceName}, skipping");
                     continue;
                 }
 
                 target[route.RouteId] = route;
-                PluginLog.Verbose($"Embedded route {route.RouteId} loaded");
+                IceLog.Verbose($"Embedded route {route.RouteId} loaded");
             }
             catch (Exception ex)
             {
-                PluginLog.Error($"Failed to load embedded route {resourceName}: {ex.Message}");
+                IceLog.Error($"Failed to load embedded route {resourceName}: {ex.Message}");
             }
         }
     }
@@ -104,11 +104,11 @@ public static class GatheringRouteLoader
             }
             catch (Exception ex)
             {
-                PluginLog.Error($"Failed to load route {file}: {ex.Message}");
+                IceLog.Error($"Failed to load route {file}: {ex.Message}");
             }
         }
 
-        PluginLog.Information($"Loaded {loaded} disk routes, {overridden} overrides from {basePath}");
+        IceLog.Information($"Loaded {loaded} disk routes, {overridden} overrides from {basePath}");
     }
 
     // ── Saving ───────────────────────────────────────────────────────────────
@@ -117,7 +117,7 @@ public static class GatheringRouteLoader
     {
         if (!MoonRegistery.TryGetMoon(route.TerritoryId, out var moon))
         {
-            PluginLog.Error($"SaveRoute: unknown territory {route.TerritoryId} for route {route.RouteId}");
+            IceLog.Error($"SaveRoute: unknown territory {route.TerritoryId} for route {route.RouteId}");
             return;
         }
 
@@ -130,7 +130,7 @@ public static class GatheringRouteLoader
         File.WriteAllText(path, JsonSerializer.Serialize(route, WriteOptions));
         LoadedRoutes[route.RouteId] = route;
 
-        PluginLog.Verbose($"Saved route {route.RouteId} -> {path}");
+        IceLog.Verbose($"Saved route {route.RouteId} -> {path}");
         LoadAllRoutes();
     }
 

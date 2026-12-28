@@ -1,5 +1,5 @@
 ﻿using Dalamud.Interface.Utility;
-using ECommons.EzSharedDataManager;
+using ChillCore.IPC;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,12 +27,12 @@ internal class Kofi // Heavily borrowed from the Ecommons version.
     {
         get
         {
-            var vector1 = ImGuiEx.Vector4FromRGB(0x022594);
-            var vector2 = ImGuiEx.Vector4FromRGB(0x940238);
+            var vector1 = IceGui.Vector4FromRGB(0x022594);
+            var vector2 = IceGui.Vector4FromRGB(0x940238);
 
-            var gen = GradientColor.Get(vector1, vector2).ToUint();
-            var data = EzSharedData.GetOrCreate<uint[]>("ECommonsPatreonBannerRandomColor", [gen]);
-            if (!GradientColor.IsColorInRange(data[0].ToVector4(), vector1, vector2))
+            var gen = ImGui.ColorConvertFloat4ToU32(ECommons.ImGuiMethods.GradientColor.Get(vector1, vector2));
+            var data = IceSharedData.GetOrCreate<uint[]>("ECommonsPatreonBannerRandomColor", [gen]);
+            if (!ECommons.ImGuiMethods.GradientColor.IsColorInRange(ImGui.ColorConvertU32ToFloat4(data[0]), vector1, vector2))
             {
                 data[0] = gen;
             }
@@ -79,7 +79,7 @@ internal class Kofi // Heavily borrowed from the Ecommons version.
         {
             ImGui.BeginTooltip();
             ImGui.PushTextWrapPos(ImGui.GetFontSize() * 35f);
-            ImGuiEx.Text(PatreonButtonTooltip);
+            ImGui.TextUnformatted(PatreonButtonTooltip);
             ImGui.PopTextWrapPos();
             ImGui.EndTooltip();
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);

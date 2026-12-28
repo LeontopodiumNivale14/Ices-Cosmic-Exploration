@@ -1,4 +1,7 @@
-﻿using ECommons.GameHelpers;
+﻿using Dalamud.Game.Text.SeStringHandling;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
+using FFXIVClientStructs.FFXIV.Client.System.String;
+using System.Text;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -73,7 +76,7 @@ public static class AddonHelper
         }
         catch (Exception ex) when (ex is AccessViolationException or NullReferenceException)
         {
-            PluginLog.Error($"Memory access violation in GetNodeText: {ex.Message}");
+            IceLog.Error($"Memory access violation in GetNodeText: {ex.Message}");
             return string.Empty;
         }
     }
@@ -85,7 +88,23 @@ public static class AddonHelper
 
     private static unsafe string GetTextNodeText(AtkTextNode* node)
     {
-        return node != null ? node->NodeText.GetText() : string.Empty;
+        return node != null ? GetPlainText(&node->NodeText) : string.Empty;
+    }
+
+    // Just the text, without the colors/icons/etc. mixed in with it
+    private static unsafe string GetPlainText(Utf8String* text)
+    {
+        var sb = new StringBuilder();
+        foreach (var payload in GenericHelpers.ReadSeString(text).Payloads)
+        {
+            if (payload is TextPayload textPayload)
+                sb.Append(textPayload.Text);
+            else if (payload is AutoTranslatePayload autoTranslate)
+                sb.Append(autoTranslate.Text);
+            else if (payload.Type == PayloadType.Unknown && payload.Encode().SequenceEqual<byte>([0x02, 0x1D, 0x01, 0x03])) // non-breaking space
+                sb.Append(' ');
+        }
+        return sb.ToString();
     }
 
     public static unsafe AtkTextNode* GetAtkTextNode(string addonName, params int[] nodeNumbers)

@@ -60,7 +60,7 @@ namespace ICE.Sounds
             }
             catch (Exception ex)
             {
-                PluginLog.Error($"Failed to play sound: {ex}");
+                IceLog.Error($"Failed to play sound: {ex}");
             }
         }
     }

@@ -1,9 +1,7 @@
 ﻿using System.Collections.Generic;
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 using ICE.Utility_Ex;
 using ICE.Utility_Ex.Sheets;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Utilities.Cosmic_Helper;
 
@@ -120,15 +118,15 @@ public static partial class CosmicHelper
     // General use functions used across the codebase, specifically tied to cosmic related functions
     public static void OpenStellarMission()
     {
-        if (GenericHelpers.TryGetAddonMaster<WKSHud>("WKSHud", out var hud) && hud.IsAddonReady)
+        if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var hud) && hud.IsAddonReady)
         {
-            if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
             {
                 return;
             }
             else
             {
-                if (EzThrottler.Throttle("Opening Stellar Missions"))
+                if (IceThrottler.Throttle("Opening Stellar Missions"))
                 {
                     IceLogging.Debug("Opening Mission Menu");
                     hud.Mission();
@@ -176,7 +174,7 @@ public static partial class CosmicHelper
         {
             if (PlayerHelper.IsInCosmicZone())
             {
-                if (EzThrottler.Throttle("Throttling log message", 3000))
+                if (IceThrottler.Throttle("Throttling log message", 3000))
                     IceLogging.Error("WKSManager returned null");
             }
             return cosmicClassInfo;
@@ -187,7 +185,7 @@ public static partial class CosmicHelper
 
         if (researchModule == null || !researchModule->IsLoaded)
         {
-            if (EzThrottler.Throttle("Throttling log message", 3000))
+            if (IceThrottler.Throttle("Throttling log message", 3000))
                 IceLogging.Error("Research Module has returned null");
             return cosmicClassInfo;
         }
@@ -287,7 +285,7 @@ public static partial class CosmicHelper
             var wksManagerPtr = WKSManager.Instance();
             if (wksManagerPtr == null)
             {
-                if (EzThrottler.Throttle("Update Stats"))
+                if (IceThrottler.Throttle("Update Stats"))
                     IceLogging.Verbose("Waiting for the wksManager to be loaded", tag);
 
                 return false;

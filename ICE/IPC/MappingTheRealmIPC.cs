@@ -1,5 +1,5 @@
 ﻿using Dalamud.Plugin.Ipc.Exceptions;
-using ECommons.EzIpcManager;
+using ChillCore.IPC;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -25,19 +25,19 @@ public sealed class MappingTheRealmIPC
 {
     public const string Name = "MappingTheRealm";
     public const string Repo = "https://puni.sh/api/repository/knightmore";
-    public MappingTheRealmIPC() => EzIPC.Init(this, Name);
+    public MappingTheRealmIPC() => IceIPC.Init(this, Name);
 
     // No SafeWrapper on purpose: it would turn a failed call into a null Task, and awaiting that hides the real error.
-#pragma warning disable CS0649 // EzIPC assigns these
-    [EzIPC] public readonly Func<int> ApiVersion;
-    [EzIPC] public readonly Func<bool> IsReady;
-    [EzIPC] public readonly Func<bool> IsPathing;
-    [EzIPC] public readonly Func<string> GetNavigationStatus;
+#pragma warning disable CS0649 // IceIPC assigns these
+    [IceIPC] public readonly Func<int> ApiVersion;
+    [IceIPC] public readonly Func<bool> IsReady;
+    [IceIPC] public readonly Func<bool> IsPathing;
+    [IceIPC] public readonly Func<string> GetNavigationStatus;
 
-    [EzIPC("Stop")] private readonly Action StopIpc;
-    [EzIPC] private readonly Func<Vector3, Vector3, bool, CancellationToken, Task<Vector3[]>> CalculatePath;
-    [EzIPC] private readonly Func<Vector3, bool, Task> MoveTo;
-    [EzIPC] private readonly Func<uint, Vector3, float, bool, MovementOptions?, Task> PathToArea;
+    [IceIPC("Stop")] private readonly Action StopIpc;
+    [IceIPC] private readonly Func<Vector3, Vector3, bool, CancellationToken, Task<Vector3[]>> CalculatePath;
+    [IceIPC] private readonly Func<Vector3, bool, Task> MoveTo;
+    [IceIPC] private readonly Func<uint, Vector3, float, bool, MovementOptions?, Task> PathToArea;
 #pragma warning restore CS0649
 
     /// <summary>True when MappingTheRealm is loaded and has the calls we need. Older versions don't have IsReady.</summary>

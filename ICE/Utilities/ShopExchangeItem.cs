@@ -1,7 +1,7 @@
-﻿using ECommons.UIHelpers.AddonMasterImplementations;
+﻿using ChillCore.Automation;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using System.Collections.Generic;
-using Callback = ECommons.Automation.Callback;
+using Callback = ChillCore.Automation.Callback;
 
 namespace ICE.Utilities;
 

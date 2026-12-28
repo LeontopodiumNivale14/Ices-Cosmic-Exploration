@@ -1,5 +1,4 @@
-﻿using ECommons.GameHelpers;
-using ICE.IPC;
+﻿using ICE.IPC;
 using ICE.Utilities.Cosmic_Helper;
 using System.Collections.Generic;
 using System.Threading;
@@ -163,7 +162,7 @@ public static class Movement
         // A route that was just cancelled takes a moment to wind down, and a new one is refused until then
         if (P.MappingTheRealm.IsPathing())
         {
-            if (EzThrottler.Throttle("Waiting on the previous MTR route", 1000))
+            if (IceThrottler.Throttle("Waiting on the previous MTR route", 1000))
                 IceLogging.Debug("Waiting for the previous route to end", tag);
 
             return false;

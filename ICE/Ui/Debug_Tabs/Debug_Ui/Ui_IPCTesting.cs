@@ -1,5 +1,4 @@
-﻿using ECommons.ExcelServices.TerritoryEnumeration;
-using FFXIVClientStructs.FFXIV.Client.UI.Agent;
+﻿using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using ICE.Utilities.Cosmic_Helper;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -30,7 +29,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
         public static unsafe void Draw()
         {
             ImGui.Text($"Artisan Is Busy? {P.Artisan.IsBusy()}");
-            ImGui.Text($"{EzThrottler.GetRemainingTime("[Main Item(s)] Starting Main Craft")}");
+            ImGui.Text($"{IceThrottler.GetRemainingTime("[Main Item(s)] Starting Main Craft")}");
             if (ImGui.Button("Artisan, craft this"))
             {
                 P.Artisan.CraftItem(36026, 1);

@@ -1,5 +1,4 @@
-﻿using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
-
+﻿
 namespace ICE.Ui.Debug_Tabs.Debug_Hud
 {
     internal class Hud_WheelofFortune
@@ -11,7 +10,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                 Task_Gamba.Enqueue();
             }
 
-            if (GenericHelpers.TryGetAddonMaster<WKSLottery>("WKSLottery", out var lotto) && lotto.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSLottery>("WKSLottery", out var lotto) && lotto.IsAddonReady)
             {
                 ImGui.Text($"Lottery addon is visible!");
 

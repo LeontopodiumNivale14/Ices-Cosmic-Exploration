@@ -1,9 +1,7 @@
-﻿using ECommons.GameHelpers;
-using FFXIVClientStructs.FFXIV.Client.Game.WKS;
+﻿using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using ICE.Utilities.Cosmic_Helper;
 using System.Collections.Generic;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Ui.Debug_Tabs.Debug_Hud
 {
@@ -16,7 +14,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
 
         public unsafe static void Draw()
         {
-            if (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var x) && x.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var x) && x.IsAddonReady)
             {
                 ImGui.Text("List of Visible Missions");
                 ImGui.Text($"Selected Mission Name: {x.SelectedMissionName}");
@@ -184,7 +182,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
 
         private static unsafe uint RelicMissionFinder()
         {
-            if (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var job = Mission_Settings.SelectedJob;
                 var relicInfo = CosmicHelper.Cosmic_ClassInfo();

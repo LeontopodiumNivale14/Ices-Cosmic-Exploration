@@ -27,7 +27,7 @@ public static partial class GatheringUtil
                 register();
             }
             else
-                PluginLog.Warning($"[FishingPresets] No registrar for {moon.DisplayName} ({moon.TerritoryId})");
+                IceLog.Warning($"[FishingPresets] No registrar for {moon.DisplayName} ({moon.TerritoryId})");
         }
     }
 

@@ -1,5 +1,4 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -8,7 +7,6 @@ using ICE.Utility_Ex;
 using System;
 using System.Collections.Generic;
 using System.Text;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 using static ICE.Ui.Debug_Tabs.Debug_Ui.Ui_OyzinMap;
 
 namespace ICE.Scheduler.Tasks
@@ -36,7 +34,7 @@ namespace ICE.Scheduler.Tasks
                 Vector3 randomPos = NpcData.GetRandomPointInCircle(npcEntry.Location_Circle, 0.5f);
                 if (!Task_NavmeshMove.Task_NavTo(randomPos, distance: 6, npcLoc: npcEntry.Location_Npc).Value)
                 {
-                    if (EzThrottler.Throttle("Drone Move Message", 1000))
+                    if (IceThrottler.Throttle("Drone Move Message", 1000))
                         IceLogging.Verbose($"Pathing to drone NPC. Current distance: {Player.DistanceTo(npcEntry.Location_Npc)}", handle);
                 }
                 else
@@ -47,7 +45,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EzThrottler.Throttle("Error message: NPC", 5000))
+                if (IceThrottler.Throttle("Error message: NPC", 5000))
                     IceLogging.Error("Hey! We don't have this npc coded yet, which means I forgot bout it, could you let me know\n" +
                                      $"Planet Territory ID: {Player.Territory.RowId}", handle);
             }
@@ -62,7 +60,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonMaster<Talk>("Talk", out var talk) && talk.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Throttle talking", 100))
+                if (IceThrottler.Throttle("Throttle talking", 100))
                     talk.Click();
             }
             else
@@ -70,7 +68,7 @@ namespace ICE.Scheduler.Tasks
                 if (NpcData.TryGetNpc(Player.Territory.RowId, NpcData.NpcType.Drone, out var droneInfo))
                 {
                     Utils.TryGetObjectByDataId(droneInfo.NpcId, out var droneNpc);
-                    if (EzThrottler.Throttle("Interacting with researchingway"))
+                    if (IceThrottler.Throttle("Interacting with researchingway"))
                     {
                         Utils.TargetgameObject(droneNpc);
                         Utils.InteractWithObject(droneNpc);
@@ -82,14 +80,14 @@ namespace ICE.Scheduler.Tasks
         }
         private static bool? SelectShop()
         {
-            if (GenericHelpers.TryGetAddonMaster<ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
             {
                 IceLogging.Debug("Shop Exchange Currency Addon is Ready!");
                 return true;
             }
             else if (GenericHelpers.TryGetAddonMaster<SelectString>("SelectString", out var selectString) && selectString.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Selecting Materia Selection"))
+                if (IceThrottler.Throttle("Selecting Materia Selection"))
                 {
                     var select = selectString.Entries[0];
                     IceLogging.Verbose($"Selecting: {select.Text}");
@@ -103,16 +101,16 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "[Task_ArtifactSearch: Buy Drones]";
 
-            if (EzThrottler.Throttle("General Buying Throttle"))
+            if (IceThrottler.Throttle("General Buying Throttle"))
             {
                 if (GenericHelpers.TryGetAddonMaster<SelectYesno>("SelectYesno", out var YesNo) && YesNo.IsAddonReady)
                 {
-                    if (EzThrottler.Throttle("Buy Drone Boxes"))
+                    if (IceThrottler.Throttle("Buy Drone Boxes"))
                     {
                         YesNo.Yes();
                     }
                 }
-                else if (GenericHelpers.TryGetAddonMaster<ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+                else if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
                 {
                     // There's only 1 item here. So we just need to make sure we have enough to buy it
                     var currency = shopExchange.CurrencyAmount;
@@ -134,7 +132,7 @@ namespace ICE.Scheduler.Tasks
 
                     if (maxAmount > 0 && item.CostAmount <= currency)
                     {
-                        if (EzThrottler.Throttle("Selecting to buy this item", 1000))
+                        if (IceThrottler.Throttle("Selecting to buy this item", 1000))
                         {
                             item.Select(maxAmount);
                             IceLogging.Debug($"Purchasing {maxAmount} items (current: {currentAmount}, max keep: {C.Cosmodrone_MaxKeep})", tag);
@@ -153,9 +151,9 @@ namespace ICE.Scheduler.Tasks
         private static bool? ExitDroneShop()
         {
             string tag = "[Task: ArtifactBuy | Exit Shop]";
-            if (GenericHelpers.TryGetAddonMaster<ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Closing the window"))
+                if (IceThrottler.Throttle("Closing the window"))
                 {
                     IceLogging.Verbose("Closing the shop exchange window", tag);
                     GenericHandlers.FireCallback("ShopExchangeCurrency", true, -1);
@@ -265,9 +263,9 @@ namespace ICE.Scheduler.Tasks
 
             if (marker != null)
             {
-                if (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var hud) && hud.IsAddonReady)
+                if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var hud) && hud.IsAddonReady)
                 {
-                    if (EzThrottler.Throttle("Close mission window"))
+                    if (IceThrottler.Throttle("Close mission window"))
                         GenericHandlers.FireCallback("WKSMission", true, -1);
                 }
 
@@ -337,7 +335,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonMaster<SelectYesno>("SelectYesno", out var YesNo) && YesNo.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Selecting yes"))
+                if (IceThrottler.Throttle("Selecting yes"))
                 {
                     IceLogging.Verbose($"Text: {YesNo.Text}");
                     YesNo.Yes();
@@ -361,12 +359,12 @@ namespace ICE.Scheduler.Tasks
 
                 if (status == 0)
                 {
-                    if (EzThrottler.Throttle("Use Drone", 1000))
+                    if (IceThrottler.Throttle("Use Drone", 1000))
                         UseDrone();
                 }
                 else
                 {
-                    if (EzThrottler.Throttle("Using drone throttle"))
+                    if (IceThrottler.Throttle("Using drone throttle"))
                         IceLogging.Verbose("We're waiting for the addon map to be visible. If it's not then there's a problem\n" +
                             $"Status is currently: {status}", tag);
                 }
@@ -382,7 +380,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EzThrottler.Throttle("Opening map again", 500))
+                if (IceThrottler.Throttle("Opening map again", 500))
                 {
                     var map = Player.Territory.Value.Map.Value;
                     var territoryid = Player.Territory.RowId;
@@ -397,7 +395,7 @@ namespace ICE.Scheduler.Tasks
         {
             if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("AreaMap", out var mapAddon) && GenericHelpers.IsAddonReady(mapAddon))
             {
-                if (EzThrottler.Throttle("Closing map temp"))
+                if (IceThrottler.Throttle("Closing map temp"))
                 {
                     GenericHandlers.FireCallback("AreaMap", true, -1);
                 }
@@ -436,7 +434,7 @@ namespace ICE.Scheduler.Tasks
                     if (item != null && item->ItemId == itemId)
                     {
                         // Use the item from inventory
-                        if (EzThrottler.Throttle("Using item"))
+                        if (IceThrottler.Throttle("Using item"))
                             IceLogging.Verbose($"Use Item: {itemId} | Inventory Type: {invType.ToString()} | Slot: {i}");
                         AgentInventoryContext.Instance()->UseItem(item->ItemId, invType, (uint)i, 0);
                         return;
@@ -445,7 +443,7 @@ namespace ICE.Scheduler.Tasks
             }
 
             // If we get here, item wasn't found
-            PluginLog.Warning($"Item {itemId} not found in any inventory container");
+            IceLog.Warning($"Item {itemId} not found in any inventory container");
         }
     }
 }

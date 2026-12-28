@@ -119,7 +119,7 @@ namespace ICE.Ui.MainUi.Settings
                     ImGui.TableNextColumn();
                     bool unlocked = UnlockState.IsItemUnlocked(mountSheet);
                     var fontIcon = unlocked ? FontAwesomeIcon.Check : FontAwesomeIcon.Times;
-                    var color = unlocked ? EColor.Green : EColor.Red;
+                    var color = unlocked ? IceColor.Green : IceColor.Red;
                     IceGui.Icon(color, fontIcon);
                 }
 

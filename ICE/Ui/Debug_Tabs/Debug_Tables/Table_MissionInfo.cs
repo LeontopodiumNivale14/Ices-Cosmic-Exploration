@@ -1,4 +1,5 @@
-﻿using Dalamud.Interface.ImGuiFileDialog;
+﻿using Dalamud.Interface;
+using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Textures;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.WKS;
@@ -490,12 +491,12 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                 }
                 else
                 {
-                    FontAwesome.Print(EColor.Green, FontAwesome.Check);
+                    IceGui.Icon(IceColor.Green, FontAwesomeIcon.Check);
                 }
             }
             else
             {
-                FontAwesome.Print(EColor.Red, FontAwesome.Cross);
+                IceGui.Icon(IceColor.Red, FontAwesomeIcon.Times);
             }
         }
 

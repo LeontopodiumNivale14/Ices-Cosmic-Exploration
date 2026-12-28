@@ -13,7 +13,6 @@ using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Ui.MainUi.ModeSelect_Modes
 {

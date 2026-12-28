@@ -37,7 +37,7 @@ public class GlamourerIPC
     {
         if (!IsAvailable()) return;
 
-        if (EzThrottler.Throttle("Apply Clown Head", 60_000))
+        if (IceThrottler.Throttle("Apply Clown Head", 60_000))
         {
             Svc.Log.Info("[I.C.E.] Hey! Glamourer team if you're reading this somebody enabled a tehe setting\n" +
                 "And either: Didn't read the tooltip, or did read the tooltip and still enabled it as a joke\n" +
@@ -53,7 +53,7 @@ public class GlamourerIPC
     private int ThrottleCount = 0;
     public bool ApplyStates()
     {
-        if (EzThrottler.Throttle("Apply State", 1000))
+        if (IceThrottler.Throttle("Apply State", 1000))
             ThrottleCount += 1;
         if (ThrottleCount == 1)
         {

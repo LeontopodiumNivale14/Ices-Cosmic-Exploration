@@ -5,7 +5,6 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex.Sheets;
 using System.Collections.Generic;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Scheduler.Tasks
 {
@@ -36,11 +35,11 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (GenericHelpers.TryGetAddonMaster<WKSHud>(out var moonHud))
+                if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>(out var moonHud))
                 {
                     if (!AddonHelper.IsAddonActive("WKSMissionInfomation"))
                     {
-                        if (EzThrottler.Throttle("Opening mission scoring info"))
+                        if (IceThrottler.Throttle("Opening mission scoring info"))
                         {
                             moonHud.Mission();
                         }
@@ -73,7 +72,7 @@ namespace ICE.Scheduler.Tasks
 
             if (missionConfig.CraftSettings.TryGetValue(recipeId, out var recipeConfig))
             {
-                if (EzThrottler.Throttle("Applying Config States", 1000))
+                if (IceThrottler.Throttle("Applying Config States", 1000))
                 {
                     IceLogging.Info($"Applying config states for the following recipeID: {recipeId}");
                     P.Artisan.CheckArtisanSettings((ushort)recipeId, CosmicHelper.CurrentLunarMission, expert, Mission_Settings.Mode == ModeSelect.LevelMode);
@@ -85,14 +84,14 @@ namespace ICE.Scheduler.Tasks
                 C.Save();
             }
 
-            if (EzThrottler.Throttle("Waiting X Amount of seconds for artisan", delay))
+            if (IceThrottler.Throttle("Waiting X Amount of seconds for artisan", delay))
             {
                 throttleCounter += 1;
             }
 
             if (throttleCounter >= 3)
             {
-                if (EzThrottler.Throttle("Artisan Crafting Task"))
+                if (IceThrottler.Throttle("Artisan Crafting Task"))
                 {
                     IceLogging.Debug($"Telling Artisan to craft: {itemId} -> {amount} times");
                     P.Artisan.CraftItem(craftId, amount);
@@ -237,7 +236,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EzThrottler.Throttle("Artisan Busy Log", 3000))
+                if (IceThrottler.Throttle("Artisan Busy Log", 3000))
                 {
                     IceLogging.Debug("Artisan is currently busy... so we're properly waiting for it to finish");
                 }

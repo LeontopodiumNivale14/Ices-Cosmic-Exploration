@@ -1,5 +1,4 @@
-﻿using ECommons.Automation.LegacyTaskManager;
-using ECommons.UIHelpers.AddonMasterImplementations;
+﻿using ChillCore.Automation;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using System.Collections.Generic;
@@ -8,14 +7,14 @@ namespace ICE.Scheduler.Handlers
 {
     internal static unsafe class GenericManager
     {
-        internal static TaskManager taskManager = new();
+        internal static TaskManager taskManager = new(new(timeLimitMS: 10000, abortOnTimeout: false));
         static TaskManager TaskManager => taskManager;
         private static List<int> SlotsFilled { get; set; } = new();
         private static bool? ConfirmOrAbort(AddonRequest* addon)
         {
             if (addon->HandOverButton != null && addon->HandOverButton->IsEnabled)
             {
-                new AddonMaster.Request((IntPtr)addon).HandOver();
+                new EcAddon.Request((IntPtr)addon).HandOver();
                 return true;
             }
             return false;
@@ -31,13 +30,13 @@ namespace ICE.Scheduler.Handlers
                 var slot = i - 1;
                 var unk = (44 * i) + (i - 1);
 
-                ECommons.Automation.Callback.Fire(&addon->AtkUnitBase, false, 2, slot, 0, 0);
+                ChillCore.Automation.Callback.Fire(&addon->AtkUnitBase, false, 2, slot, 0, 0);
 
                 return false;
             }
             else
             {
-                ECommons.Automation.Callback.Fire(contextMenu, false, 0, 0, 1021003, 0, 0);
+                ChillCore.Automation.Callback.Fire(contextMenu, false, 0, 0, 1021003, 0, 0);
                 Svc.Log.Debug($"Filled slot {i}");
                 SlotsFilled.Add(i);
                 return true;
@@ -46,7 +45,7 @@ namespace ICE.Scheduler.Handlers
 
         internal static void Tick()
         {
-            if (EzThrottler.Throttle("DelayedTick"))
+            if (IceThrottler.Throttle("DelayedTick"))
             {
                 if (AddonHelper.IsAddonActive("WKSLottery") && C.GambaEnabled && SchedulerMain.State == IceState.Idle)
                     SchedulerMain.EnablePlugin();

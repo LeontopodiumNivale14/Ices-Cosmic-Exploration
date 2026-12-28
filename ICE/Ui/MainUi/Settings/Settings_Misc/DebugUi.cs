@@ -1,7 +1,6 @@
 ﻿using ChillCore.Gui.Settings;
 using Dalamud.Game.Text;
 using Dalamud.Interface.Utility.Raii;
-using ECommons.GameHelpers;
 using ICE.Utility_Ex;
 using System;
 using System.Collections.Generic;

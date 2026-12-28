@@ -1,5 +1,5 @@
-﻿using ECommons.EzIpcManager;
-using ECommons.Reflection;
+﻿using ChillCore.IPC;
+using ChillCore.Reflection;
 using System.Threading.Tasks;
 
 namespace ICE.IPC
@@ -8,7 +8,7 @@ namespace ICE.IPC
     {
         public const string Name = "AutoHook";
         public const string Repo = "https://github.com/PunishXIV/AutoHook";
-        public AutoHookIPC() => EzIPC.Init(this, Name, SafeWrapper.AnyException);
+        public AutoHookIPC() => IceIPC.Init(this, Name, SafeWrapper.AnyException);
         public bool Installed => Utils.HasPlugin(Name);
         public bool UpdatedPlugin()
         {
@@ -28,24 +28,24 @@ namespace ICE.IPC
             return true;
         }
 
-        [EzIPC] private readonly Func<bool> GetPluginState = null!;
-        [EzIPC] private Action<bool> SetPluginState = null!;
+        [IceIPC] private readonly Func<bool> GetPluginState = null!;
+        [IceIPC] private Action<bool> SetPluginState = null!;
 
-        [EzIPC] public Action<bool> SetAutoGigState;
-        [EzIPC] public Action<string> SetPreset;
-        [EzIPC] public Action<string> SetPresetAutogig;
-        [EzIPC] public Action<string> CreateAndSelectAnonymousPreset;
-        [EzIPC] public Action<string> CreateAndSelectAnonymousFolder;
-        [EzIPC] public Action<string> ImportAndSelectPreset;
-        [EzIPC] public Action DeleteSelectedPreset;
-        [EzIPC] public Action DeleteAllAnonymousPresets;
-        [EzIPC] public Func<uint, Task<bool>> SwapBaitById;
+        [IceIPC] public Action<bool> SetAutoGigState;
+        [IceIPC] public Action<string> SetPreset;
+        [IceIPC] public Action<string> SetPresetAutogig;
+        [IceIPC] public Action<string> CreateAndSelectAnonymousPreset;
+        [IceIPC] public Action<string> CreateAndSelectAnonymousFolder;
+        [IceIPC] public Action<string> ImportAndSelectPreset;
+        [IceIPC] public Action DeleteSelectedPreset;
+        [IceIPC] public Action DeleteAllAnonymousPresets;
+        [IceIPC] public Func<uint, Task<bool>> SwapBaitById;
 
         public void Ah_State(bool state)
         {
             bool stateEnabled = GetPluginState();
 
-            if (EzThrottler.Throttle("Applying autohook states"))
+            if (IceThrottler.Throttle("Applying autohook states"))
             {
                 if (state)
                 {

@@ -1,11 +1,9 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 using ICE.Sounds;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using System.Collections.Generic;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 using MissionRank = FFXIVClientStructs.FFXIV.Client.Game.WKS.WKSMissionModule.MissionRank;
 
 namespace ICE.Scheduler.Tasks
@@ -59,7 +57,7 @@ namespace ICE.Scheduler.Tasks
                     }
                     else
                     {
-                        if (EzThrottler.Throttle("No recorded site: 2000"))
+                        if (IceThrottler.Throttle("No recorded site: 2000"))
                             IceLogging.Error("There is currently not a preset destination that we have recorded, so this means it's a new red alert. Please give me time to add this", tag);
 
                         P.TaskManager.Insert(() => RedAlert_CloseToTurnin(), "Checking to make sure we have a turnin that is close");
@@ -91,7 +89,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     if (Movement.IsRunning())
                     {
-                        if (EzThrottler.Throttle("Telling navmesh to stop"))
+                        if (IceThrottler.Throttle("Telling navmesh to stop"))
                             Movement.Stop();
 
                         return false;
@@ -103,7 +101,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EzThrottler.Throttle("Null collection point found"))
+                if (IceThrottler.Throttle("Null collection point found"))
                     IceLogging.Verbose("You're not close to the collection point, we need to get closer", tag);
             }
 
@@ -168,14 +166,14 @@ namespace ICE.Scheduler.Tasks
                             return false;
                         }
 
-                        if (EzThrottler.Throttle("Log Throttle", 1000))
+                        if (IceThrottler.Throttle("Log Throttle", 1000))
                         {
                             IceLogging.Debug("Attempting to turnin/chekcing if we need to navmesh stop");
                         }
 
                         if (Movement.IsRunning())
                         {
-                            if (EzThrottler.Throttle("Telling navmesh to stop"))
+                            if (IceThrottler.Throttle("Telling navmesh to stop"))
                                 Movement.Stop();
 
                             return false;
@@ -189,7 +187,7 @@ namespace ICE.Scheduler.Tasks
                             }
                             else
                             {
-                                if (EzThrottler.Throttle("Interacting with thing", 500))
+                                if (IceThrottler.Throttle("Interacting with thing", 500))
                                 {
                                     Utils.TargetgameObject(collectionPoint);
                                     Utils.InteractWithObject(collectionPoint);
@@ -198,7 +196,7 @@ namespace ICE.Scheduler.Tasks
                         }
                         else
                         {
-                            if (EzThrottler.Throttle("Telling it to wait this much before turning it off", 6000))
+                            if (IceThrottler.Throttle("Telling it to wait this much before turning it off", 6000))
                             {
                                 TickRate += 1;
                             }
@@ -213,34 +211,34 @@ namespace ICE.Scheduler.Tasks
                     {
                         if ((uint)Player.Job == 18 && Svc.Condition[ConditionFlag.Gathering])
                         {
-                            if (EzThrottler.Throttle("Stop fishing so we can turn in this mission!", 2000))
+                            if (IceThrottler.Throttle("Stop fishing so we can turn in this mission!", 2000))
                                 Task_DualClass.StopFishing();
 
                             return false;
                         }
-                        if (GenericHelpers.TryGetAddonMaster<Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+                        if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
                         {
-                            if (EzThrottler.Throttle("Closing the gathering window"))
+                            if (IceThrottler.Throttle("Closing the gathering window"))
                                 GenericHandlers.FireCallback("Gathering", true, -1);
 
                             return false;
                         }
-                        else if (GenericHelpers.TryGetAddonMaster<GatheringMasterpiece>("GatheringMasterpiece", out var gathMasterpiece) && gathMasterpiece.IsAddonReady)
+                        else if (EcHelpers.TryGetAddonMaster<EcAddon.GatheringMasterpiece>("GatheringMasterpiece", out var gathMasterpiece) && gathMasterpiece.IsAddonReady)
                         {
-                            if (EzThrottler.Throttle("Closing the collectable menu"))
+                            if (IceThrottler.Throttle("Closing the collectable menu"))
                                 GenericHandlers.FireCallback("GatheringMasterpiece", true, -1);
 
                             return false;
                         }
-                        else if (GenericHelpers.TryGetAddonMaster<WKSRecipeNotebook>("WKSRecipeNotebook", out var WksRecipe) && WksRecipe.IsAddonReady)
+                        else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSRecipeNotebook>("WKSRecipeNotebook", out var WksRecipe) && WksRecipe.IsAddonReady)
                         {
-                            if (EzThrottler.Throttle("Closing the crafting menu"))
+                            if (IceThrottler.Throttle("Closing the crafting menu"))
                                 GenericHandlers.FireCallback("WKSRecipeNotebook", true, -1);
 
                             return false;
                         }
 
-                        if (EzThrottler.Throttle("Setting Turnin State", 2000))
+                        if (IceThrottler.Throttle("Setting Turnin State", 2000))
                         {
                             var rank = Task_CheckScore.CurrentRank();
                             Mission_Settings.TurninState = (int)rank switch
@@ -252,10 +250,10 @@ namespace ICE.Scheduler.Tasks
                             };
                         }
 
-                        if (Player.IsBusy)
+                        if (PlayerHelper.IsBusy)
                             return false;
 
-                        if (EzThrottler.Throttle("Report Mission"))
+                        if (IceThrottler.Throttle("Report Mission"))
                         {
                             ReportMission();
                         }
@@ -267,7 +265,7 @@ namespace ICE.Scheduler.Tasks
         }
         private static unsafe void ReportMission()
         {
-            if (EzThrottler.Throttle("Previous Score Set"))
+            if (IceThrottler.Throttle("Previous Score Set"))
                 PreviousScore = ScoreCheck();
 
             var WKSInstance = WKSManager.Instance();
@@ -279,7 +277,7 @@ namespace ICE.Scheduler.Tasks
             {
                 if (Player.Job != (Job)Mission_Settings.SelectedJob && Mission_Settings.SelectedJob != 0)
                 {
-                    if (EzThrottler.Throttle("Swapping to crafter job", 1000))
+                    if (IceThrottler.Throttle("Swapping to crafter job", 1000))
                         GearsetHandler.TaskClassChange((Job)Mission_Settings.SelectedJob);
 
                     return false;

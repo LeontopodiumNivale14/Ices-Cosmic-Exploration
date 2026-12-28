@@ -17,7 +17,7 @@
             }
 
             // Repeated while running, since Gather & Chill forgets the pause if it gets loaded/reloaded mid-run.
-            if (EzThrottler.Throttle("Pausing Gather & Chill passive assist", 1000) || !WasPaused)
+            if (IceThrottler.Throttle("Pausing Gather & Chill passive assist", 1000) || !WasPaused)
                 Pause();
         }
 

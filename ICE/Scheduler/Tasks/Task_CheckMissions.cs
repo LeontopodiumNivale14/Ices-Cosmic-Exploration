@@ -1,5 +1,4 @@
-﻿using ECommons.GameHelpers;
-using FFXIVClientStructs.FFXIV.Client.Game.WKS;
+﻿using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using ICE.Sounds;
 using ICE.Utilities.Cosmic_Helper;
@@ -8,7 +7,6 @@ using ICE.Utilities.GatheringHelper.RouteLoader;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Linq;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Scheduler.Tasks
 {
@@ -57,12 +55,12 @@ namespace ICE.Scheduler.Tasks
         }
         private static void ReOpenMissionUi(string tag)
         {
-            if (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var missionUi) && missionUi.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var missionUi) && missionUi.IsAddonReady)
                 return;
 
-            if (GenericHelpers.TryGetAddonMaster<WKSHud>("WKSHud", out var moonHud) && moonHud.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var moonHud) && moonHud.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Opening the mission ui"))
+                if (IceThrottler.Throttle("Opening the mission ui"))
                 {
                     IceLogging.Info("Opening the moon mission selection hud", tag);
                     moonHud.Mission();
@@ -114,7 +112,7 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "[Check Missions: Wait for Special]";
 
-            if (!EzThrottler.Throttle("Recheck special missions", 15_000))
+            if (!IceThrottler.Throttle("Recheck special missions", 15_000))
                 return false;
 
             CosmicHandler.EnsureStandardMissionTab(Mission_Settings.SelectedJob);
@@ -364,7 +362,7 @@ namespace ICE.Scheduler.Tasks
 
             if (GenericHelpers.TryGetAddonMaster<Talk>("Talk", out var talkUi) && talkUi.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Closing the talk"))
+                if (IceThrottler.Throttle("Closing the talk"))
                 {
                     IceLogging.Info("Talk ui was visible, clicking through", tag);
                     talkUi.Click();
@@ -384,7 +382,7 @@ namespace ICE.Scheduler.Tasks
                 }
             }
 
-            if (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var hud) && hud.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var hud) && hud.IsAddonReady)
             {
                 IceLogging.Info("The Mission Selection Ui is visible! Continuing on", tag);
                 return true;
@@ -399,7 +397,7 @@ namespace ICE.Scheduler.Tasks
             string tag = "Check Missions: Check Tabs";
             var priority = C.MissionTypePrio;
 
-            if (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var x) && x.IsAddonReady
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var x) && x.IsAddonReady
                 || CosmicHandler.CanQueryMissionsWithoutUi())
             {
                 foreach (var type in C.MissionTypePrio)
@@ -549,7 +547,7 @@ namespace ICE.Scheduler.Tasks
                     $"Provisional: {provisional}", tag);
             }
 
-            if (CosmicHandler.CanQueryMissionsWithoutUi() || (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady))
+            if (CosmicHandler.CanQueryMissionsWithoutUi() || (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady))
             {
                 var basicMissionList = CosmicHandler.Basic_AvailableMissions();
                 var specialMissionList = CosmicHandler.Provisional_AvailableMissions();
@@ -769,7 +767,7 @@ namespace ICE.Scheduler.Tasks
                         var filteredList = missionList.Where(x => CosmicInfo.Missions[x].RewardInfo.RelicXpInfo.Any(kvp => urgency.ContainsKey(kvp.Key) && urgency[kvp.Key] > 0));
                         if (filteredList.Count() == 0)
                         {
-                            if (EzThrottler.Throttle("No viable missions throttle"))
+                            if (IceThrottler.Throttle("No viable missions throttle"))
                                 IceLogging.Info("We've hit a point where somehow, there's no possible missions that could be grabbed to help you increase your exp to the point it's needed\n" +
                                                 "So... this is an interesting spot... check to make sure that you're on the right planet to ", tag);
 
@@ -917,7 +915,7 @@ namespace ICE.Scheduler.Tasks
                     }
                     else
                     {
-                        if (EzThrottler.Throttle("Dumb dumb message"))
+                        if (IceThrottler.Throttle("Dumb dumb message"))
                             IceLogging.Verbose("Not a valid mode was found. ICE. FIX THIS", tag);
                     }
                 }
@@ -998,7 +996,7 @@ namespace ICE.Scheduler.Tasks
                 return true;
             else
             {
-                if (EzThrottler.Throttle("Swapping to job for mission"))
+                if (IceThrottler.Throttle("Swapping to job for mission"))
                 {
                     GearsetHandler.TaskClassChange((Job)jobId);
                     IceLogging.Debug($"Swapping to job: {jobId}");
@@ -1110,7 +1108,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     var _random = new Random();
                     var randomIndex = _random.Next(fishingHole.Count);
-                    if (EzThrottler.Throttle("Setting fishing hole destination"))
+                    if (IceThrottler.Throttle("Setting fishing hole destination"))
                     {
                         IceLogging.Debug($"Random number spot said we're going to the following fishing hole #: {randomIndex}");
                         randomFishingHole = fishingHole[randomIndex].FishingSpot;
@@ -1182,7 +1180,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
+                if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
                 {
                     List<uint> viableMissions = new();
                     viableMissions.Add(missionId);
@@ -1191,12 +1189,12 @@ namespace ICE.Scheduler.Tasks
                     var allmissions = CosmicHandler.All_AvailableMissions();
                     if (allmissions.Contains(missionId))
                     {
-                        if (EzThrottler.Throttle("Selecting Mission", 1000))
+                        if (IceThrottler.Throttle("Selecting Mission", 1000))
                             InitiateMission(missionId);
                     }
                     else
                     {
-                        if (EzThrottler.Throttle("Reporting Current Missions"))
+                        if (IceThrottler.Throttle("Reporting Current Missions"))
                         {
                             IceLogging.Verbose("We couldn't find the mission? So we're reporting back all visible missions currently", tag);
                             foreach (var mission in allmissions.OrderBy(x => CosmicInfo.Missions[x].Rank))
@@ -1208,7 +1206,7 @@ namespace ICE.Scheduler.Tasks
 
                             if (sheetInfo.Jobs.Count > 1)
                             {
-                                if (EzThrottler.Throttle("Swapping tabs"))
+                                if (IceThrottler.Throttle("Swapping tabs"))
                                 {
                                     IceLogging.Verbose("We seem to be on a dual class mission, and it also seems like we're on the gathering class... and missing it from that list. So we're just gonna swap", tag);
                                     CorrectJobTab(sheetInfo.Jobs[0]);
@@ -1255,7 +1253,7 @@ namespace ICE.Scheduler.Tasks
                 return true;
             }
 
-            if (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var testMission = missionInfo.StellerMissions.FirstOrDefault();
                 uint missionToAbandon = 0;
@@ -1560,7 +1558,7 @@ namespace ICE.Scheduler.Tasks
             var agent = AgentWKSMission.Instance();
             if (agent == null)
             {
-                if (EzThrottler.Throttle("AgentWKSMission Error", 2000))
+                if (IceThrottler.Throttle("AgentWKSMission Error", 2000))
                     IceLogging.Error("AgentWKSMission has returned null. CS code might need an update...", "Task: Check Mission | Open Job Tab");
 
                 return false;

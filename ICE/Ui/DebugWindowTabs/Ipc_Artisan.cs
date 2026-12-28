@@ -172,12 +172,12 @@ namespace ICE.Ui.DebugWindowTabs
                 P.Artisan.ChangeSquadronManual(RecipeId, SelectedSquadronManual.Id, true);
             }
 
-            var mission = CosmicInfo.Missions.FirstOrNull(kvp => kvp.Value.MainCrafts.ContainsKey((ushort)RecipeId)
+            var mission = CosmicInfo.Missions.FirstOrDefault(kvp => kvp.Value.MainCrafts.ContainsKey((ushort)RecipeId)
                                                                     || kvp.Value.PreCrafts.ContainsKey((ushort)RecipeId));
 
-            if (mission != null)
+            if (mission.Value != null)
             {
-                var sheetInfo = mission.Value.Value;
+                var sheetInfo = mission.Value;
                 var actionInfo = sheetInfo.TemporaryAction;
 
                 if (actionInfo.ActionId != 0)

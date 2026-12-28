@@ -1,10 +1,8 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
-using ECommons.GameHelpers;
 using ICE.Sounds;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using TerraFX.Interop.Windows;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Scheduler.Tasks
 {
@@ -41,7 +39,7 @@ namespace ICE.Scheduler.Tasks
             if (CosmicHelper.CurrentLunarMission != 0)
                 UpdateMissionState(currentMissionId);
 
-            if (GenericHelpers.TryGetAddonMaster<WKSLottery>("WKSLottery", out var lottery) && lottery.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSLottery>("WKSLottery", out var lottery) && lottery.IsAddonReady)
             {
                 IceLogging.Info("We are currently gambling at the wheel, so going to continue on with that and wait for it to finish", tag);
                 SchedulerMain.State = IceState.Gambling;
@@ -50,7 +48,7 @@ namespace ICE.Scheduler.Tasks
             else if (currentMissionId != 0)
             {
                 IceLogging.Verbose($"Currently in the middle of a mission: {CosmicHelper.CurrentLunarMission}. Checking the state of what we should do");
-                if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
+                if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
                 {
                     IceLogging.Debug($"Mission Infomation was active, checking if a mission is timed out.");
                     if (CosmicHandler.IsMissionTimedOut())
@@ -132,7 +130,7 @@ namespace ICE.Scheduler.Tasks
                 else
                 {
                     // The mission info (the one that contains the timer + current score while a mission is active) isn't loaded. Going to fix that.
-                    if (EzThrottler.Throttle("Attempting to open the mission information window"))
+                    if (IceThrottler.Throttle("Attempting to open the mission information window"))
                     {
                         IceLogging.Info("Opening the mission information window, you're in the middle of one!", "[Check State]");
                         CosmicHelper.OpenStellarMission();
@@ -163,7 +161,7 @@ namespace ICE.Scheduler.Tasks
                     }
                     if (C.StopOnceHitCosmoCredits && !C.BuyItems)
                     {
-                        if (GenericHelpers.TryGetAddonMaster<WKSHud>("WKSHud", out var hud) && hud.IsAddonReady && (hud.CosmoCredit >= C.CosmoCreditsCap))
+                        if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var hud) && hud.IsAddonReady && (hud.CosmoCredit >= C.CosmoCreditsCap))
                         {
                             Notification($"Stopping the plugin as you have {hud.CosmoCredit} Cosmocredits.");
                             SchedulerMain.State = IceState.Idle;
@@ -293,7 +291,7 @@ namespace ICE.Scheduler.Tasks
                         }
                         else
                         {
-                            if (EzThrottler.Throttle("Force update exp"))
+                            if (IceThrottler.Throttle("Force update exp"))
                             {
                                 IceLogging.Verbose("We seem... to be missing the exp? Which is odd. So going to force an update?");
                                 CosmicHelper.Task_UpdateRelicMissionInfo();
@@ -326,7 +324,7 @@ namespace ICE.Scheduler.Tasks
                         }
                         else
                         {
-                            if (EzThrottler.Throttle("Force update exp"))
+                            if (IceThrottler.Throttle("Force update exp"))
                             {
                                 IceLogging.Verbose("We seem... to be missing the exp? Which is odd. So going to force an update?");
                                 CosmicHelper.Task_UpdateRelicMissionInfo();
@@ -612,7 +610,7 @@ namespace ICE.Scheduler.Tasks
                     }
                     else
                     {
-                        if (EzThrottler.Throttle("Force update exp"))
+                        if (IceThrottler.Throttle("Force update exp"))
                         {
                             IceLogging.Verbose("We seem... to be missing the exp? Which is odd. So going to force an update?", tag);
                         }

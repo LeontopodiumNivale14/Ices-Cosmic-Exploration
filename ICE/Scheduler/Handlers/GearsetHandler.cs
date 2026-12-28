@@ -1,7 +1,5 @@
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using ICE.Utilities.Cosmic_Helper;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Scheduler.Handlers
 {
@@ -9,7 +7,7 @@ namespace ICE.Scheduler.Handlers
     {
         internal unsafe static void TaskClassChange(Job job)
         {
-            if (job == Player.Job || !EzThrottler.Throttle("Gearset", 250) || Player.IsBusy)
+            if (job == Player.Job || !IceThrottler.Throttle("Gearset", 250) || PlayerHelper.IsBusy)
                 return;
             var gearsets = RaptureGearsetModule.Instance();
             foreach (ref var gs in gearsets->Entries)
@@ -35,7 +33,7 @@ namespace ICE.Scheduler.Handlers
                 }
             }
 
-            if (EzThrottler.Throttle("No gearsets"))
+            if (IceThrottler.Throttle("No gearsets"))
                 IceLogging.Verbose($"Hewwo. We have gotten thiws faw, which means thawt the geawset fow {job.ToString()} doesn't exist. Pwease make owne", "Task: Equip Gearset");
             return;
         }

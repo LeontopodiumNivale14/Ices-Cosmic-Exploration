@@ -1,12 +1,11 @@
 using Dalamud.Game.ClientState.Conditions;
-using ECommons.Automation;
-using ECommons.GameHelpers;
+using ChillCore.Automation;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using System.Collections.Generic;
-using Callback = ECommons.Automation.Callback;
+using Callback = ChillCore.Automation.Callback;
 using Time = (int start, int end);
 
 namespace ICE.Scheduler.Handlers;
@@ -54,7 +53,7 @@ internal static unsafe class PlayerHandlers
 
         if (PlayerHelper.HasStatusId(4409) && C.RemoveStellarStatus)
         {
-            if (EzThrottler.Throttle("Turning off Stellar Buff"))
+            if (IceThrottler.Throttle("Turning off Stellar Buff"))
                 StatusManager.ExecuteStatusOff(4409);
         }
 
@@ -62,7 +61,7 @@ internal static unsafe class PlayerHandlers
         {
             if (C.HideRewardWindow)
             {
-                if (EzThrottler.Throttle("Closing the reward popup"))
+                if (IceThrottler.Throttle("Closing the reward popup"))
                 {
                     GenericHandlers.FireCallback("WKSReward", true, -1);
                 }

@@ -1,5 +1,4 @@
-﻿using ECommons.GameHelpers;
-using FFXIVClientStructs.FFXIV.Client.Game.WKS;
+﻿using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 using ICE.Utilities.Cosmic_Helper;
 using MissionRank = FFXIVClientStructs.FFXIV.Client.Game.WKS.WKSMissionModule.MissionRank;
 
@@ -49,12 +48,12 @@ namespace ICE.Scheduler.Tasks
             else
             {
                 Task_TurninMission.PreviousMissionId = CosmicHelper.CurrentLunarMission;
-                if (EzThrottler.Throttle("Score Check Update"))
+                if (IceThrottler.Throttle("Score Check Update"))
                     Task_TurninMission.ScoreCheck();
 
                 if (Player.Job == (Job)18 && Svc.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.Gathering])
                 {
-                    if (EzThrottler.Throttle("Stop fishing so we can turn in this mission!", 2000))
+                    if (IceThrottler.Throttle("Stop fishing so we can turn in this mission!", 2000))
                         Task_DualClass.StopFishing();
 
                     return false;

@@ -1,6 +1,5 @@
 ﻿using Dalamud.Bindings.ImPlot;
 using Dalamud.Game.ClientState.Conditions;
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -12,7 +11,6 @@ using ICE.Utility_Ex;
 using Lumina.Excel.Sheets;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Scheduler.Tasks
 {
@@ -69,7 +67,7 @@ namespace ICE.Scheduler.Tasks
                 ? Player.DistanceTo(npcLoc.Value)
                 : Player.DistanceTo(pos);
 
-            if (EzThrottler.Throttle("Navmesh message throttle", navmeshThrottleMs))
+            if (IceThrottler.Throttle("Navmesh message throttle", navmeshThrottleMs))
                 IceLogging.Verbose("Executing Navmesh Task", handle, debugOnly: true);
 
             // Early exit if navmesh not installed
@@ -82,7 +80,7 @@ namespace ICE.Scheduler.Tasks
             // Handle navmesh not ready
             if (!Movement.IsReady())
             {
-                if (EzThrottler.Throttle("Waiting on navmesh", waitingThrottleMs))
+                if (IceThrottler.Throttle("Waiting on navmesh", waitingThrottleMs))
                 {
                     IceLogging.Debug($"Can't move yet, waiting on {Movement.ReadyStatus()}", handle);
                 }
@@ -120,7 +118,7 @@ namespace ICE.Scheduler.Tasks
             float dismountDistance = C.DismountRadius;
             bool useMount = ShouldUseMount(inMission);
 
-            if (EzThrottler.Throttle("Navmesh message throttle", navmeshThrottleMs))
+            if (IceThrottler.Throttle("Navmesh message throttle", navmeshThrottleMs))
                 IceLogging.Verbose("Executing Navmesh Task", handle, debugOnly: true);
 
             if (!Movement.Installed)
@@ -131,7 +129,7 @@ namespace ICE.Scheduler.Tasks
 
             if (!Movement.IsReady())
             {
-                if (EzThrottler.Throttle("Waiting on navmesh", waitingThrottleMs))
+                if (IceThrottler.Throttle("Waiting on navmesh", waitingThrottleMs))
                 {
                     IceLogging.Debug($"Can't move yet, waiting on {Movement.ReadyStatus()}", handle);
                 }
@@ -192,7 +190,7 @@ namespace ICE.Scheduler.Tasks
             }
 
             // Track position for stuck detection
-            if (EzThrottler.Throttle("Logging last position", positionLogThrottleMs))
+            if (IceThrottler.Throttle("Logging last position", positionLogThrottleMs))
             {
                 lastPosition = Player.Position;
             }
@@ -207,14 +205,14 @@ namespace ICE.Scheduler.Tasks
             // Handle mounting
             if (!movesItself && !mounted && distanceToTarget > minMountDistance && useMount)
             {
-                if (EzThrottler.Throttle("Using mount"))
+                if (IceThrottler.Throttle("Using mount"))
                     Utils.MountAction();
             }
 
             // Handle dismounting
             if (distanceToTarget <= dismountDistance && !stayMounted)
             {
-                if (EzThrottler.Throttle("Dismounting the mount"))
+                if (IceThrottler.Throttle("Dismounting the mount"))
                 {
                     Utils.Dismount();
                 }
@@ -231,7 +229,7 @@ namespace ICE.Scheduler.Tasks
             // Check if we should wait for movement to stop
             if (Player.IsMoving && waitForBusy)
             {
-                if (EzThrottler.Throttle("Throttle message tehe", movingMessageThrottleMs))
+                if (IceThrottler.Throttle("Throttle message tehe", movingMessageThrottleMs))
                     IceLogging.Verbose("We're currently moving, and we were told to wait for us to NOT be moving so... yeah, we waiting", handle);
                 return false;
             }
@@ -239,7 +237,7 @@ namespace ICE.Scheduler.Tasks
             // Stop navmesh if we're close enough and not waiting for busy
             if (!waitForBusy && distanceToTarget <= distance)
             {
-                if (EzThrottler.Throttle("Distance stop throttle"))
+                if (IceThrottler.Throttle("Distance stop throttle"))
                     IceLogging.Debug("We're within stopping distance, so stopping navmesh", handle);
                 Movement.Stop();
             }
@@ -284,7 +282,7 @@ namespace ICE.Scheduler.Tasks
                     if (npcLoc == null)
                         return HandleArrival(mounted, stayMounted, distanceToTarget, distance, handle);
 
-                    if (EzThrottler.Throttle("Telling navmesh to start"))
+                    if (IceThrottler.Throttle("Telling navmesh to start"))
                     {
                         IceLogging.Debug($"Route is done but we're still {distanceToTarget:N2} away, moving closer", handle);
                         Movement.StartNear(npcLoc.Value, distance);
@@ -303,7 +301,7 @@ namespace ICE.Scheduler.Tasks
             }
 
             // Start navmesh pathfinding
-            if (EzThrottler.Throttle("Telling navmesh to start"))
+            if (IceThrottler.Throttle("Telling navmesh to start"))
             {
                 IceLogging.Debug("Telling navmesh to start pathfinding", handle);
                 if (Movement.Start(pos, navmeshTolerance))
@@ -326,7 +324,7 @@ namespace ICE.Scheduler.Tasks
             if (Environment.TickCount64 >= mountGiveUpAt)
                 return false;
 
-            if (EzThrottler.Throttle("Using mount"))
+            if (IceThrottler.Throttle("Using mount"))
                 Utils.MountAction();
 
             return true;
@@ -335,14 +333,14 @@ namespace ICE.Scheduler.Tasks
         {
             if (mounted && !stayMounted)
             {
-                if (EzThrottler.Throttle("Dismounting the mount"))
+                if (IceThrottler.Throttle("Dismounting the mount"))
                 {
                     Utils.Dismount();
                 }
                 return false;
             }
 
-            if (EzThrottler.Throttle($"Met Location throttle", 5000))
+            if (IceThrottler.Throttle($"Met Location throttle", 5000))
             {
                 IceLogging.Debug("We've met the distance threshold for our destination", handle);
                 IceLogging.Debug($"Player Distance: {distanceToTarget:N2}");
@@ -374,7 +372,7 @@ namespace ICE.Scheduler.Tasks
 
             /*
             // Throttled logging for debug purposes
-            if (EzThrottler.Throttle("Log stuck info", stuckCheckLogThrottleMs))
+            if (IceThrottler.Throttle("Log stuck info", stuckCheckLogThrottleMs))
             {
                 IceLogging.Verbose($"Last time checked: {timeSinceLastChecked:N0}ms");
                 IceLogging.Verbose($"Navmesh Start time: {navmeshStartTime:N0}ms");
@@ -385,7 +383,7 @@ namespace ICE.Scheduler.Tasks
             // If stuck for long enough, try unstuck actions
             if (timeSinceLastChecked >= stuckTimeThresholdMs && navmeshStartTime >= stuckTimeThresholdMs)
             {
-                if (C.RetargetIfStuck && EzThrottler.Throttle("Retarget if stuck", 1000))
+                if (C.RetargetIfStuck && IceThrottler.Throttle("Retarget if stuck", 1000))
                 {
                     IceLogging.Debug("Stuck detected - stopping navmesh to trigger retarget");
                     Movement.Stop();
@@ -393,7 +391,7 @@ namespace ICE.Scheduler.Tasks
                     return;
                 }
 
-                if (C.JumpIfStuck_V2 && EzThrottler.Throttle("Using jump action"))
+                if (C.JumpIfStuck_V2 && IceThrottler.Throttle("Using jump action"))
                 {
                     isJumpInProgress = true;
                     ActionManager.Instance()->UseAction(ActionType.GeneralAction, 2);
@@ -737,7 +735,7 @@ namespace ICE.Scheduler.Tasks
                     aethernet.pathTo = await FindPath(playerPosition, closestAetheryte.LandZone);
                     aethernet.pathFrom = await FindPath(destinationAetheryte.LandZone, destination);
                 });
-                if (EzThrottler.Throttle("Started task"))
+                if (IceThrottler.Throttle("Started task"))
                     IceLogging.Verbose("Started to calculate path", tag);
                 return false; // Keep checking
             }
@@ -745,7 +743,7 @@ namespace ICE.Scheduler.Tasks
             // Wait for completion
             if (!_PathCalculations.IsCompleted)
             {
-                if (EzThrottler.Throttle("Calculating path message", 1000))
+                if (IceThrottler.Throttle("Calculating path message", 1000))
                 {
                     IceLogging.Verbose("Still calculating path that would be between aetherytes (via navmesh)", tag);
                 }
@@ -801,7 +799,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     method.pathTo = await FindPath(playerPosition, destination);
                 });
-                if (EzThrottler.Throttle("Started task"))
+                if (IceThrottler.Throttle("Started task"))
                     IceLogging.Verbose("Started to calculate path", tag);
                 return false; // Keep checking
             }
@@ -809,7 +807,7 @@ namespace ICE.Scheduler.Tasks
             // Wait for completion
             if (!_PathCalculations.IsCompleted)
             {
-                if (EzThrottler.Throttle("Calculating path message", 1000))
+                if (IceThrottler.Throttle("Calculating path message", 1000))
                 {
                     IceLogging.Verbose("Still calculating path that would be direct (via navmesh)", tag);
                 }
@@ -872,14 +870,14 @@ namespace ICE.Scheduler.Tasks
                             method.pathTo = await FindPath(start, npcInfo.Location_Circle);
                             method.pathFrom = await FindPath(approxStart.WorldCords, destination);
                         });
-                        if (EzThrottler.Throttle("Started task: Direct"))
+                        if (IceThrottler.Throttle("Started task: Direct"))
                             IceLogging.Verbose("Started to calculate path", tag);
                         return false;
                     }
 
                     if (!_PathCalculations.IsCompleted)
                     {
-                        if (EzThrottler.Throttle("Calculating path message", 1000))
+                        if (IceThrottler.Throttle("Calculating path message", 1000))
                             IceLogging.Verbose("Still calculating path for red alert (via navmesh)", tag);
 
                         return false; // Still calculating
@@ -949,7 +947,7 @@ namespace ICE.Scheduler.Tasks
                         {
                             TravelMethods[TravelTypes.Hub_Return].pathTo = await FindPath(HubCenter, destination);
                         });
-                        if (EzThrottler.Throttle("Started task"))
+                        if (IceThrottler.Throttle("Started task"))
                             IceLogging.Verbose("Started to calculate path", tag);
                         return false; // Keep checking
                     }
@@ -957,7 +955,7 @@ namespace ICE.Scheduler.Tasks
                     // Wait for completion
                     if (!_PathCalculations.IsCompleted)
                     {
-                        if (EzThrottler.Throttle("Calculating path message", 1000))
+                        if (IceThrottler.Throttle("Calculating path message", 1000))
                         {
                             IceLogging.Verbose("Still calculating path that would be direct (via navmesh)", tag);
                         }
@@ -1063,7 +1061,7 @@ namespace ICE.Scheduler.Tasks
                             method.pathTo = await FindPath(HubCenter, closestAetheryte.LandZone);
                             method.pathFrom = await FindPath(destinationAetheryte.LandZone, destination);
                         });
-                        if (EzThrottler.Throttle("Started task: Direct"))
+                        if (IceThrottler.Throttle("Started task: Direct"))
                             IceLogging.Verbose("Started to calculate path", tag);
                         return false; // Keep checking
                     }
@@ -1071,7 +1069,7 @@ namespace ICE.Scheduler.Tasks
                     // Wait for completion
                     if (!_PathCalculations.IsCompleted)
                     {
-                        if (EzThrottler.Throttle("Calculating path message", 1000))
+                        if (IceThrottler.Throttle("Calculating path message", 1000))
                         {
                             IceLogging.Verbose("Still calculating path that would be direct (via navmesh)", tag);
                         }
@@ -1168,14 +1166,14 @@ namespace ICE.Scheduler.Tasks
                                     method.pathTo = await FindPath(HubCenter, npcInfo.Location_Circle);
                                     method.pathFrom = await FindPath(criticalInfo.WorldCords, destination);
                                 });
-                                if (EzThrottler.Throttle("Started task: Direct"))
+                                if (IceThrottler.Throttle("Started task: Direct"))
                                     IceLogging.Verbose("Started to calculate path", tag);
                                 return false; // Keep checking
                             }
 
                             if (!_PathCalculations.IsCompleted)
                             {
-                                if (EzThrottler.Throttle("Calculating path message", 1000))
+                                if (IceThrottler.Throttle("Calculating path message", 1000))
                                     IceLogging.Verbose("Still calculating path for red alert (via navmesh)", tag);
 
                                 return false; // Still calculating
@@ -1334,7 +1332,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("TelepotTown", out var TelepotTown) && TelepotTown->IsReady)
                     {
-                        if (EzThrottler.Throttle("Use Aethernet", 100))
+                        if (IceThrottler.Throttle("Use Aethernet", 100))
                         {
                             GenericHandlers.FireCallback("TelepotTown", true, 11, menuId);
                         }
@@ -1349,7 +1347,7 @@ namespace ICE.Scheduler.Tasks
                                 Utils.Dismount();
                                 return;
                             }
-                            else if (!Player.IsBusy)
+                            else if (!PlayerHelper.IsBusy)
                             {
                                 Utils.TargetgameObject(aethernet);
                                 Utils.InteractWithObject(aethernet);
@@ -1361,21 +1359,21 @@ namespace ICE.Scheduler.Tasks
                 if (C.Delay_Aethernet)
                 {
                     int delay = random.Next(1999, 6001);
-                    if (EzThrottler.Throttle("Delay for npc travel", delay))
+                    if (IceThrottler.Throttle("Delay for npc travel", delay))
                     {
                         randomCounter += 1;
                     }
 
                     if (randomCounter < 2)
                     {
-                        if (EzThrottler.Throttle("Wait for random encounter"))
+                        if (IceThrottler.Throttle("Wait for random encounter"))
                             IceLogging.Verbose("Waiting for the random timer to fully randomize");
 
                         return false;
                     }
                     else
                     {
-                        if (EzThrottler.Throttle("Interact with shard"))
+                        if (IceThrottler.Throttle("Interact with shard"))
                             InteractWithShard();
                     }
                 }
@@ -1410,20 +1408,20 @@ namespace ICE.Scheduler.Tasks
             {
                 if (Player.DistanceTo(redAlertNpc.Location_Circle) < 5)
                 {
-                    if (EzThrottler.Throttle("Close enough log"))
+                    if (IceThrottler.Throttle("Close enough log"))
                         IceLogging.Verbose("Close enough to npc to travel", tag);
 
                     if (C.Delay_Aethernet)
                     {
                         int delay = random.Next(1999, 6001);
-                        if (EzThrottler.Throttle("Delay for npc travel", delay))
+                        if (IceThrottler.Throttle("Delay for npc travel", delay))
                         {
                             randomCounter += 1;
                         }
 
                         if (randomCounter < 2)
                         {
-                            if (EzThrottler.Throttle("Wait for random encounter"))
+                            if (IceThrottler.Throttle("Wait for random encounter"))
                                 IceLogging.Verbose("Waiting for the random timer to fully randomize");
 
                             return false;
@@ -1432,7 +1430,7 @@ namespace ICE.Scheduler.Tasks
 
                     if (GenericHelpers.TryGetAddonMaster<SelectString>(out var selectString) && selectString.IsAddonReady)
                     {
-                        if (EzThrottler.Throttle("Selecting teleport option"))
+                        if (IceThrottler.Throttle("Selecting teleport option"))
                         {
                             IceLogging.Verbose($"Selecting Option: {criticalInfo.NpcSelector} for mission: {missionId}", tag);
                             selectString.Entries[criticalInfo.NpcSelector].Select();
@@ -1440,19 +1438,19 @@ namespace ICE.Scheduler.Tasks
                     }
                     else if (GenericHelpers.TryGetAddonMaster<SelectYesno>(out var yesNo) && yesNo.IsAddonReady)
                     {
-                        if (EzThrottler.Throttle("Selecting yes"))
+                        if (IceThrottler.Throttle("Selecting yes"))
                             yesNo.Yes();
                     }
                     else if (GenericHelpers.TryGetAddonMaster<Talk>(out var talk) && talk.IsAddonReady)
                     {
-                        if (EzThrottler.Throttle("Clicking on talk", 100))
+                        if (IceThrottler.Throttle("Clicking on talk", 100))
                         {
                             talk.Click();
                         }
                     }
                     else
                     {
-                        if (EzThrottler.Throttle("Log Message"))
+                        if (IceThrottler.Throttle("Log Message"))
                             IceLogging.Verbose("Should be interacting here...", tag);
 
                         var npc = Svc.Objects.Where(x => x.BaseId == redAlertNpc.NpcId).FirstOrDefault();
@@ -1464,7 +1462,7 @@ namespace ICE.Scheduler.Tasks
                                 return false;
                             }
 
-                            if (EzThrottler.Throttle("Target + Interact"))
+                            if (IceThrottler.Throttle("Target + Interact"))
                             {
                                 Utils.TargetgameObject(npc);
                                 Utils.InteractWithObject(npc);
@@ -1706,9 +1704,9 @@ namespace ICE.Scheduler.Tasks
         #endregion
         private static void CloseExtraWindows()
         {
-            if (EzThrottler.Throttle("Closing Extra Windows"))
+            if (IceThrottler.Throttle("Closing Extra Windows"))
             {
-                if (GenericHelpers.TryGetAddonMaster<ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+                if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
                 {
                     GenericHandlers.FireCallback("ShopExchangeCurrency", true, -1);
                 }

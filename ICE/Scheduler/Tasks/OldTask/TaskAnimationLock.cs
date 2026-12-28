@@ -16,7 +16,7 @@ namespace ICE.Scheduler.Tasks.OldTask
             }
             else
             {
-                if (EzThrottler.Throttle("Open Recipe", 1000))
+                if (IceThrottler.Throttle("Open Recipe", 1000))
                     AddonHelper.OpenRecipeNote();
             }
             */

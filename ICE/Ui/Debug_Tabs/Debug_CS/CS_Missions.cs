@@ -4,7 +4,6 @@ using ICE.Utilities.Cosmic_Helper;
 using System;
 using System.Collections.Generic;
 using System.Text;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 using static FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentWKSMission;
 
 namespace ICE.Ui.Debug_Tabs.Debug_CS
@@ -20,7 +19,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_CS
             ImGui.Text($"Selected Tab Index {tabInfo.SelectedTabIndex}");
             ImGui.Text($"Selected Filter Index {tabInfo.SelectedFilterIndex}");
 
-            if (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var x) && x.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var x) && x.IsAddonReady)
             {
                 for (int i = 0; i < x.SelectClass.Length; i++)
                 {

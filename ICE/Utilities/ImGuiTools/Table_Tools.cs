@@ -43,16 +43,16 @@ public static partial class ImGui_Ice
 
         ImGui.TextUnformatted(text);
     }
-    public static void Table_FullCenterText(string icon, Vector4 color)
+    public static void Table_FullCenterText(FontAwesomeIcon icon, Vector4 color)
     {
         var cursorPosX = ImGui.GetCursorPosX();
         var availWidth = ImGui.GetContentRegionAvail().X;
-        var textWidth = ImGui.CalcTextSize(icon).X;
+        var textWidth = ImGui.CalcTextSize(icon.ToIconString()).X;
 
         ImGui.SetCursorPosX(cursorPosX + (availWidth - textWidth) * 0.5f);
         ImGui.AlignTextToFramePadding();
 
-        FontAwesome.Print(color, icon);
+        IceGui.Icon(color, icon);
     }
     public static void Table_FullCenterFont(FontAwesomeIcon icon)
     {
@@ -122,12 +122,12 @@ public static partial class ImGui_Ice
         else if (missionInfo.CompletionStatus is CosmicHelper.Status.Completed)
         {
             ImGui.AlignTextToFramePadding();
-            Table_FullCenterText(FontAwesome.Check, EColor.Green);
+            Table_FullCenterText(FontAwesomeIcon.Check, IceColor.Green);
         }
         else
         {
             ImGui.AlignTextToFramePadding();
-            Table_FullCenterText(FontAwesome.Cross, EColor.Red);
+            Table_FullCenterText(FontAwesomeIcon.Times, IceColor.Red);
         }
     }
     public static void CompletionStatusIcon(CosmicInfo.MissionEntry missionInfo)
@@ -145,12 +145,12 @@ public static partial class ImGui_Ice
         else if (missionInfo.CompletionStatus is CosmicHelper.Status.Completed)
         {
             ImGui.AlignTextToFramePadding();
-            FontAwesome.Print(EColor.Green, FontAwesome.Check);
+            IceGui.Icon(IceColor.Green, FontAwesomeIcon.Check);
         }
         else
         {
             ImGui.AlignTextToFramePadding();
-            FontAwesome.Print(EColor.Red, FontAwesome.Cross);
+            IceGui.Icon(IceColor.Red, FontAwesomeIcon.Times);
         }
     }
     public static void DrawColoredStar(TurninState state)

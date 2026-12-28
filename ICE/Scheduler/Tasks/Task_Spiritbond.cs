@@ -1,5 +1,3 @@
-using ECommons.GameHelpers;
-using ECommons.UIHelpers.AddonMasterImplementations;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using ICE.Utilities.Cosmic_Helper;
@@ -57,8 +55,8 @@ namespace ICE.Scheduler.Tasks
             {
                 if (GenericHelpers.TryGetAddonByName("Materialize", out AtkUnitBase* materialize))
                 {
-                    if (EzThrottler.Throttle("Closing the materialize window"))
-                        ECommons.Automation.Callback.Fire(materialize, true, -1);
+                    if (IceThrottler.Throttle("Closing the materialize window"))
+                        ChillCore.Automation.Callback.Fire(materialize, true, -1);
                 }
                 else
                 {
@@ -71,14 +69,14 @@ namespace ICE.Scheduler.Tasks
             {
                 if (Player.Mounted)
                 {
-                    if (EzThrottler.Throttle("Dismounting"))
+                    if (IceThrottler.Throttle("Dismounting"))
                         Utils.Dismount();
                 }
-                else if (EzThrottler.Throttle("Attempting to extract materia") && !Player.IsBusy)
+                else if (IceThrottler.Throttle("Attempting to extract materia") && !PlayerHelper.IsBusy)
                 {
                     if (GenericHelpers.TryGetAddonByName("MaterializeDialog", out AtkUnitBase* addonMaterializeDialog) && GenericHelpers.IsAddonReady(addonMaterializeDialog))
                     {
-                        new AddonMaster.MaterializeDialog(addonMaterializeDialog).Materialize();
+                        new EcAddon.MaterializeDialog(addonMaterializeDialog).Materialize();
                         return false;
                     }
                     if (!GenericHelpers.TryGetAddonByName("Materialize", out AtkUnitBase* addonMaterialize))
@@ -100,7 +98,7 @@ namespace ICE.Scheduler.Tasks
                             return false;
 
                         if (spiritbondTextNode->NodeText.ToString().Replace(" ", string.Empty) == "100%")
-                            ECommons.Automation.Callback.Fire(addonMaterialize, true, 2, 0);
+                            ChillCore.Automation.Callback.Fire(addonMaterialize, true, 2, 0);
                     }
                 }
             }
@@ -110,15 +108,15 @@ namespace ICE.Scheduler.Tasks
 
         public unsafe static bool TryExtractMateria()
         {
-            if (!EzThrottler.Throttle("Extract", 250))
+            if (!IceThrottler.Throttle("Extract", 250))
                 return false;
 
-            if (InventoryManager.Instance()->GetEmptySlotsInBag() < 1 || !IsSpiritbondReadyAny() || !C.SelfSpiritbondGather || !Player.Job.IsDol())
+            if (InventoryManager.Instance()->GetEmptySlotsInBag() < 1 || !IsSpiritbondReadyAny() || !C.SelfSpiritbondGather || !Player.Job.IsGatherer())
             {
                 if (GenericHelpers.TryGetAddonByName("Materialize", out AtkUnitBase* materialize))
                 {
-                    if (EzThrottler.Throttle("Closing the materialize window"))
-                        ECommons.Automation.Callback.Fire(materialize, true, -1);
+                    if (IceThrottler.Throttle("Closing the materialize window"))
+                        ChillCore.Automation.Callback.Fire(materialize, true, -1);
                 }
                 else
                 {
@@ -127,12 +125,12 @@ namespace ICE.Scheduler.Tasks
                 }
             }
 
-            if (Player.IsBusy)
+            if (PlayerHelper.IsBusy)
                 return false;
 
             if (GenericHelpers.TryGetAddonByName("MaterializeDialog", out AtkUnitBase* addonMaterializeDialog) && GenericHelpers.IsAddonReady(addonMaterializeDialog))
             {
-                new AddonMaster.MaterializeDialog(addonMaterializeDialog).Materialize();
+                new EcAddon.MaterializeDialog(addonMaterializeDialog).Materialize();
                 return false;
             }
             if (!GenericHelpers.TryGetAddonByName("Materialize", out AtkUnitBase* addonMaterialize))
@@ -154,7 +152,7 @@ namespace ICE.Scheduler.Tasks
                     return false;
 
                 if (spiritbondTextNode->NodeText.ToString().Replace(" ", string.Empty) == "100%")
-                    ECommons.Automation.Callback.Fire(addonMaterialize, true, 2, 0);
+                    ChillCore.Automation.Callback.Fire(addonMaterialize, true, 2, 0);
             }
             else
             {

@@ -3,7 +3,6 @@ using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Interface;
 using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Utility.Raii;
-using ECommons.GameHelpers;
 using ICE.Scheduler.Handlers.PictoStuff;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
@@ -44,7 +43,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                     {
                         C.CustomRoutePath = path;
                         C.Save();
-                        PluginLog.Information($"Export path set to: {path}");
+                        IceLog.Information($"Export path set to: {path}");
                     }
                 });
             }

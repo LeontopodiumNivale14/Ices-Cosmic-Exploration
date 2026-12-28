@@ -1,7 +1,5 @@
 using ChillCore.Gui;
-using ECommons.Automation.NeoTaskManager;
-using ECommons.Configuration;
-using ECommons.GameHelpers;
+using ChillCore.Automation;
 using ICE.ConfigFiles;
 using ICE.IPC;
 using ICE.Ui;
@@ -59,9 +57,9 @@ public sealed partial class ICE : IDalamudPlugin
     public ICE(IDalamudPluginInterface pi)
     {
         P = this;
-        ECommonsMain.Init(pi, P, Module.DalamudReflector, ECommons.Module.ObjectFunctions);
-        ChillCore.ChillCoreMain.Init(pi);
-        new ECommons.Schedulers.TickScheduler(Load);
+        ECommons.ECommonsMain.Init(pi, P); // only still here for the addon masters + FrameThrottler
+        ChillCoreMain.Init(pi);
+        new ChillCore.Schedulers.TickScheduler(Load);
         PictoService = PctService.Initialize(pi);
     }
     /// <summary>
@@ -75,8 +73,8 @@ public sealed partial class ICE : IDalamudPlugin
     {
         var timer = Stopwatch.StartNew();
 
-        EzConfig.Migrate<Config>();
-        config = EzConfig.Init<Config>();
+        IceConfig.Migrate<Config>();
+        config = IceConfig.Init<Config>();
         IceUi.Init(C, () => C.SaveDebounced());
 
         //IPC's that are used (subscribers only, cheap to set up)
@@ -103,7 +101,7 @@ public sealed partial class ICE : IDalamudPlugin
         _ = Task.Run(async () =>
         {
             try { await Sounds.SoundPlayer.InitializeAsync().ConfigureAwait(false); }
-            catch (Exception ex) { PluginLog.Warning($"Sound player failed to initialize: {ex.Message}"); }
+            catch (Exception ex) { IceLog.Warning($"Sound player failed to initialize: {ex.Message}"); }
         });
 
         // The heavy part of startup (Lumina sheets, embedded CSV/JSON, route files on disk) runs off the game thread,
@@ -126,7 +124,7 @@ public sealed partial class ICE : IDalamudPlugin
         {
             if (t.IsFaulted)
             {
-                PluginLog.Error($"ICE failed to load its data:\n{t.Exception}");
+                IceLog.Error($"ICE failed to load its data:\n{t.Exception}");
                 return;
             }
 
@@ -142,7 +140,7 @@ public sealed partial class ICE : IDalamudPlugin
                 }
                 catch (Exception ex)
                 {
-                    PluginLog.Error($"ICE failed to finish loading:\n{ex}");
+                    IceLog.Error($"ICE failed to finish loading:\n{ex}");
                 }
             });
         });
@@ -168,7 +166,7 @@ public sealed partial class ICE : IDalamudPlugin
         infoWindow = new();
         externalDetails = new();
 
-        EzCmd.Add("/icecosmic", OnCommand, """
+        IceCmd.Add("/icecosmic", OnCommand, """
             Open plugin interface
             /ice help - shows all commands
             /ice clear - removes all missions
@@ -177,8 +175,8 @@ public sealed partial class ICE : IDalamudPlugin
             /ice add | remove | toggle | only 
             /ice flag [id] - Opens the map and marks where the area of gathering is.
             """);
-        EzCmd.Add("/ice", OnCommand);
-        EzCmd.Add("/IceCosmic", OnCommand);
+        IceCmd.Add("/ice", OnCommand);
+        IceCmd.Add("/IceCosmic", OnCommand);
 
         Svc.PluginInterface.UiBuilder.Draw += windowSystem.Draw;
         Svc.PluginInterface.UiBuilder.OpenMainUi += OpenMainUi;
@@ -202,7 +200,7 @@ public sealed partial class ICE : IDalamudPlugin
         IceCosmicExplorationIPC.CheckRelicRunEnded();
         if (Player.Available && PlayerHelper.IsInCosmicZone())
         {
-            if (EzThrottler.Throttle("Update Character Stats"))
+            if (IceThrottler.Throttle("Update Character Stats"))
             {
                 CosmicHelper.Task_UpdateRelicMissionInfo();
             }
@@ -238,7 +236,7 @@ public sealed partial class ICE : IDalamudPlugin
 
         if (SchedulerMain.State == IceState.Idle && !GenericManager.Pandora_WasRestored)
         {
-            if (EzThrottler.Throttle("Turning on pandora features"))
+            if (IceThrottler.Throttle("Turning on pandora features"))
                 GenericManager.RestorePandoraStates();
         }
     }
@@ -278,8 +276,8 @@ public sealed partial class ICE : IDalamudPlugin
         GenericHelpers.Safe(GatherChillManager.Resume);
         GenericHelpers.Safe(Movement.StopRoute);
         GenericHelpers.Safe(PictoService.Dispose);
-        GenericHelpers.Safe(ChillCore.ChillCoreMain.Dispose);
-        ECommonsMain.Dispose();
+        GenericHelpers.Safe(ChillCoreMain.Dispose);
+        ECommons.ECommonsMain.Dispose();
     }
 
     private void OnCommand(string command, string args)

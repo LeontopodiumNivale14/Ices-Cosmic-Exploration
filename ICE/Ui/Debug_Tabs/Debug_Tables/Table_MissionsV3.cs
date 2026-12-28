@@ -1,5 +1,4 @@
-﻿using ECommons.GameHelpers;
-using ICE.Ui.MainUi.ModeSelect_Modes.CosmicTable;
+﻿using ICE.Ui.MainUi.ModeSelect_Modes.CosmicTable;
 using ICE.Utilities.Cosmic_Helper;
 using System;
 using System.Collections.Generic;

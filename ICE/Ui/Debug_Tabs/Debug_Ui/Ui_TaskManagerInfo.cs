@@ -49,11 +49,11 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             ImGui.InputFloat3("Destination", ref pathToArea);
             if (ImGui.Button("Set Area"))
             {
-                pathToArea = ECommons.GameHelpers.Player.Position;
+                pathToArea = Player.Position;
             }
             if (ImGui.Button("Create waypoint list"))
             {
-                Vector3 currentPos = ECommons.GameHelpers.Player.Position;
+                Vector3 currentPos = Player.Position;
 
                 // Fire and forget - this will update pathTo when complete
                 _ = Task.Run(async () =>

@@ -1,12 +1,11 @@
-﻿using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
-
+﻿
 namespace ICE.Ui.Debug_Tabs.Debug_Hud
 {
     internal class Hud_MainMoon
     {
         public static void Draw()
         {
-            if (GenericHelpers.TryGetAddonMaster<WKSHud>("WKSHud", out var HudAddon))
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var HudAddon))
             {
                 if (ImGui.Button("Mission"))
                 {

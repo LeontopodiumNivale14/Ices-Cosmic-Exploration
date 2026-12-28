@@ -1,6 +1,5 @@
 ﻿using Lumina.Excel.Sheets;
 using System.Text;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Ui.Debug_Tabs.Debug_Hud
 {
@@ -17,7 +16,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                              ImGuiTableFlags.Reorderable |         // Allow column reordering
                              ImGuiTableFlags.Hideable;             // Allow hiding columns via right-click
 
-            if (GenericHelpers.TryGetAddonMaster<ECommons.UIHelpers.AddonMasterImplementations.AddonMaster.InclusionShop>("InclusionShop", out var itemExchange) && itemExchange.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.InclusionShop>("InclusionShop", out var itemExchange) && itemExchange.IsAddonReady)
             {
 
                 ImGui.Text($"Currency Amount: {itemExchange.CurrencyAmount}");
@@ -65,7 +64,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                     ImGui.EndTable();
                 }
             }
-            else if (GenericHelpers.TryGetAddonMaster<ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+            else if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
             {
                 var sheet = Svc.Data.GetExcelSheet<Item>();
 
@@ -134,7 +133,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                         ImGui.TableNextColumn();
                         if (ImGui.Button("Buy Max"))
                         {
-                            if (EzThrottler.Throttle("Buying from shop throttle"))
+                            if (IceThrottler.Throttle("Buying from shop throttle"))
                             {
                                 var amount = shopExchange.CurrencyAmount;
                                 var buyAmount = amount / cost;
@@ -147,7 +146,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                     ImGui.EndTable();
                 }
             }
-            else if (GenericHelpers.TryGetAddonMaster<Shop>("Shop", out var Shop) && Shop.IsAddonReady)
+            else if (EcHelpers.TryGetAddonMaster<EcAddon.Shop>("Shop", out var Shop) && Shop.IsAddonReady)
             {
                 var sheet = Svc.Data.GetExcelSheet<Item>();
 
@@ -216,7 +215,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                         ImGui.TableNextColumn();
                         if (ImGui.Button("Buy Max"))
                         {
-                            if (EzThrottler.Throttle("Buying from shop throttle"))
+                            if (IceThrottler.Throttle("Buying from shop throttle"))
                             {
                                 var buyAmount = amount / cost;
                                 entry.Select((int)buyAmount);

@@ -14,7 +14,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
         {
             if (ImGui.Button("Merge Items"))
             {
-                if (EzThrottler.Throttle("Merge Throttle"))
+                if (IceThrottler.Throttle("Merge Throttle"))
                     Task_BuyCosmoItems.MergeItems();
             }
 

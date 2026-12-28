@@ -1,5 +1,4 @@
-﻿using ECommons.GameHelpers;
-using FFXIVClientStructs.FFXIV.Client.UI.Agent;
+﻿using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using ICE.Utility_Ex.Sheets;
@@ -23,9 +22,9 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             {
                 var agent = AgentMap.Instance();
 
-                int _x = MapInfo.GetRow((uint)TableRow).X.ToInt() - 1024;
-                int _y = MapInfo.GetRow((uint)TableRow).Y.ToInt() - 1024;
-                int _radius = MapInfo.GetRow((uint)TableRow).Radius.ToInt();
+                int _x = MapInfo.GetRow((uint)TableRow).X - 1024;
+                int _y = MapInfo.GetRow((uint)TableRow).Y - 1024;
+                int _radius = MapInfo.GetRow((uint)TableRow).Radius;
                 IceLogging.Debug($"X: {_x} Y: {_y} Radius: {_radius}");
 
                 // In cosmic zone use where you are; otherwise Sinus so debug tools still work out of hub.

@@ -1,5 +1,4 @@
 ﻿using Dalamud.Interface.Utility;
-using ECommons.GameHelpers;
 using ICE.Utility_Ex;
 using Lumina.Excel.Sheets;
 using static ICE.ConfigFiles.Config;
@@ -71,7 +70,7 @@ namespace ICE.Ui.MainUi.Settings
                     ImGui.Indent();
                     foreach (var gamba in itemsType)
                     {
-                        var itemName = ExcelItemHelper.GetName(gamba.ItemId);
+                        var itemName = Svc.Data.GetExcelSheet<Item>().GetRowOrDefault(gamba.ItemId)?.Name.ToString() ?? $"#{gamba.ItemId}";
                         int weight = gamba.Weight;
                         ImGui.SetNextItemWidth(120f);
                         if (ImGui.InputInt($"[{gamba.ItemId}] {itemName}##gamba_weight", ref weight))

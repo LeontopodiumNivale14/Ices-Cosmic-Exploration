@@ -1,5 +1,4 @@
-﻿using ECommons.GameHelpers;
-using FFXIVClientStructs.FFXIV.Client.Game;
+﻿using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
@@ -281,7 +280,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             }
 
             // If we get here, item wasn't found
-            PluginLog.Warning($"Item {itemId} not found in any inventory container");
+            IceLog.Warning($"Item {itemId} not found in any inventory container");
         }
 
         private static Vector3 customDestination = Vector3.Zero;
@@ -366,7 +365,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             }
             else
             {
-                if (EzThrottler.Throttle("Cordial Busy"))
+                if (IceThrottler.Throttle("Cordial Busy"))
                     IceLogging.Debug("Player is busy, skipping cordial check", tag);
                 return false;
             }

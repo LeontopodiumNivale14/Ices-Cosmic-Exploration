@@ -1,4 +1,4 @@
-﻿using ECommons.EzIpcManager;
+﻿using ChillCore.IPC;
 using NotificationMasterAPI;
 
 namespace ICE.IPC
@@ -10,20 +10,20 @@ namespace ICE.IPC
 
         private const string RequesterName = "ICE";
 
-        public NotificationMasterIPC() => EzIPC.Init(this, Name, SafeWrapper.AnyException);
+        public NotificationMasterIPC() => IceIPC.Init(this, Name, SafeWrapper.AnyException);
 
         public bool Installed => Utils.HasPlugin(Name);
 
-        [EzIPC(NMAPINames.BringGameForeground, false)]
+        [IceIPC(NMAPINames.BringGameForeground, false)]
         private readonly Func<string, bool> BringGameForegroundIpc = null!;
 
-        [EzIPC(NMAPINames.FlashTaskbarIcon, false)]
+        [IceIPC(NMAPINames.FlashTaskbarIcon, false)]
         private readonly Func<string, bool> FlashTaskbarIconIpc = null!;
 
-        [EzIPC(NMAPINames.DisplayToastNotification, false)]
+        [IceIPC(NMAPINames.DisplayToastNotification, false)]
         private readonly Func<string, string, string, bool> DisplayToastNotificationIpc = null!;
 
-        [EzIPC(NMAPINames.IsGameWindowActivated, false)]
+        [IceIPC(NMAPINames.IsGameWindowActivated, false)]
         private readonly Func<bool> IsGameWindowActivatedIpc = null!;
 
         public bool BringGameForeground()

@@ -1,9 +1,7 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Types;
-using ECommons.Automation.NeoTaskManager;
-using ECommons.DalamudServices.Legacy;
-using ECommons.GameHelpers;
-using ECommons.Reflection;
+using ChillCore.Automation;
+using ChillCore.Reflection;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
@@ -76,9 +74,9 @@ public static unsafe class Utils
         {
             if (x != null)
             {
-                if (EzThrottler.Throttle($"Throttle Targeting {x.BaseId}"))
+                if (IceThrottler.Throttle($"Throttle Targeting {x.BaseId}"))
                 {
-                    Svc.Targets.SetTarget(x);
+                    Svc.Targets.Target = x;
                     IceLogging.Info($"Setting the target to {x.BaseId}");
                 }
             }
@@ -105,10 +103,10 @@ public static unsafe class Utils
         {
             if (x != null)
             {
-                if (EzThrottler.Throttle($"Throttle targeting: {x.BaseId}"))
+                if (IceThrottler.Throttle($"Throttle targeting: {x.BaseId}"))
                 {
                     IceLogging.Info($"Attempting to set the target to: {x.BaseId} | {x.Name}", "[Target Game Object]");
-                    Svc.Targets.SetTarget(x);
+                    Svc.Targets.Target = x;
                 }
             }
         }
@@ -189,7 +187,7 @@ public static unsafe class Utils
 
     public static void VnavBuildInfo()
     {
-        if (EzThrottler.Throttle("Vnavmesh throttle message", 1000))
+        if (IceThrottler.Throttle("Vnavmesh throttle message", 1000))
             IceLogging.Debug($"Can't move yet, waiting on {Movement.ReadyStatus()}");
     }
 }

@@ -1,6 +1,5 @@
 ﻿using Dalamud.Interface.Utility.Raii;
-using ECommons.Automation;
-using ECommons.GameHelpers;
+using ChillCore.Automation;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
@@ -446,7 +445,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                 return true;
             else
             {
-                if (EzThrottler.Throttle("Starting Test Navmesh"))
+                if (IceThrottler.Throttle("Starting Test Navmesh"))
                 {
                     IceLogging.DestinationLogs.Log(moveTo);
                     Movement.Start(moveTo);

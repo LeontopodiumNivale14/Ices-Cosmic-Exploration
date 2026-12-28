@@ -1,4 +1,4 @@
-﻿using ECommons.EzSharedDataManager;
+﻿using ChillCore.IPC;
 using System.Collections.Generic;
 
 namespace ICE.Scheduler.Handlers
@@ -30,7 +30,7 @@ namespace ICE.Scheduler.Handlers
         }
         internal static void Lock()
         {
-            if (EzSharedData.TryGet<HashSet<string>>("YesAlready.StopRequests", out var data))
+            if (IceSharedData.TryGet<HashSet<string>>("YesAlready.StopRequests", out var data))
             {
                 data.Add(Name);
             }
@@ -38,7 +38,7 @@ namespace ICE.Scheduler.Handlers
 
         internal static void Unlock()
         {
-            if (EzSharedData.TryGet<HashSet<string>>("YesAlready.StopRequests", out var data))
+            if (IceSharedData.TryGet<HashSet<string>>("YesAlready.StopRequests", out var data))
             {
                 data.Remove(Name);
             }

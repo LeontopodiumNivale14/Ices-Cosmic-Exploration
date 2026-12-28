@@ -1,4 +1,4 @@
-﻿using ECommons.UIHelpers.AddonMasterImplementations;
+﻿using ChillCore.Automation;
 using FFXIVClientStructs.FFXIV.Client.UI;
 
 namespace ICE.Utilities;

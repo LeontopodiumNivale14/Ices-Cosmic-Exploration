@@ -179,9 +179,9 @@ public static partial class CosmicInfo
             CosmoCredit = reward.CosmoCredits,
             LunarCredit = reward.PlanetCredits,
             DronebitReward = reward.BaseDronebits,
-            ExpModifier_1 = reward.ExpModifier[0].ToUInt(),
-            ExpModifier_2 = reward.ExpModifier[1].ToUInt(),
-            ExpModifier_3 = reward.ExpModifier[2].ToUInt(),
+            ExpModifier_1 = reward.ExpModifier[0],
+            ExpModifier_2 = reward.ExpModifier[1],
+            ExpModifier_3 = reward.ExpModifier[2],
         };
 
         if (reward.ItemCount != 0)

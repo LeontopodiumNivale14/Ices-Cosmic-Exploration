@@ -1,5 +1,4 @@
 ﻿using ChillCore.Gui;
-using ECommons.Configuration;
 
 namespace ICE.ConfigFiles;
 
@@ -11,11 +10,11 @@ public partial class Config : IIceUiConfig
 
     public void Save()
     {
-        EzConfig.Save();
+        IceConfig.Save();
     }
 
     public void SaveDebounced()
     {
-        EzConfigExtensions.SaveDebounced();
+        IceConfig.SaveDebounced();
     }
 }

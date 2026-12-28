@@ -1,8 +1,6 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 using ICE.Utilities.Cosmic_Helper;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 using MissionRank = FFXIVClientStructs.FFXIV.Client.Game.WKS.WKSMissionModule.MissionRank;
 
 namespace ICE.Scheduler.Tasks
@@ -50,10 +48,10 @@ namespace ICE.Scheduler.Tasks
             string tag = "[Task_Check Score: Fish]";
             var currentMission = CosmicHelper.CurrentLunarMission;
 
-            if (EzThrottler.Throttle("Fish Score Check Throttle"))
+            if (IceThrottler.Throttle("Fish Score Check Throttle"))
                 IceLogging.Verbose($"Score check for fish was initialized. Checking for minimum requirements: [{currentMission}]", tag);
 
-            if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
             {
                 if (CosmicInfo.Missions.TryGetValue(currentMission, out var sheetInfo))
                 {
@@ -62,7 +60,7 @@ namespace ICE.Scheduler.Tasks
 
                     if (rank == MissionRank.Failed)
                     {
-                        if (EzThrottler.Throttle("Timed out message"))
+                        if (IceThrottler.Throttle("Timed out message"))
                             IceLogging.Debug("Mission is either timed out, or out of resources. So going to force a turnin", tag);
                         SchedulerMain.State = IceState.AbandonMission;
                         P.TaskManager.Tasks.Clear();
@@ -87,13 +85,13 @@ namespace ICE.Scheduler.Tasks
                     }
                     else if (rank < MissionRank.Bronze)
                     {
-                        if (EzThrottler.Throttle("Bronze Check"))
+                        if (IceThrottler.Throttle("Bronze Check"))
                             IceLogging.Debug("We still haven't even met the bronze threshold for turning in, going to just check back", tag);
 
                         return true;
                     }
 
-                    if (EzThrottler.Throttle("Score Check"))
+                    if (IceThrottler.Throttle("Score Check"))
                         IceLogging.Verbose("We have atleast met the bronze threshold, checking to see where to go from there", tag);
 
                     if (rank != MissionRank.None || sheetInfo.Attributes.HasFlag(MissionAttributes.Critical))
@@ -154,7 +152,7 @@ namespace ICE.Scheduler.Tasks
                             }
                             else
                             {
-                                if (EzThrottler.Throttle("Score Report"))
+                                if (IceThrottler.Throttle("Score Report"))
                                 {
                                     var config = C.MissionConfig[currentMission];
 
@@ -182,9 +180,9 @@ namespace ICE.Scheduler.Tasks
                     }
                 }
             }
-            else if (GenericHelpers.TryGetAddonMaster<WKSHud>(out var moonHud) && moonHud.IsAddonReady)
+            else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>(out var moonHud) && moonHud.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Opening the moon hud", 1000))
+                if (IceThrottler.Throttle("Opening the moon hud", 1000))
                 {
                     moonHud.Mission();
                     IceLogging.Info("Hud wasn't visible. Opening it", "[Score Check]");
@@ -214,7 +212,7 @@ namespace ICE.Scheduler.Tasks
                 return false;
             }
 
-            if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var id = CosmicHelper.CurrentLunarMission;
                 if (CosmicInfo.Missions.TryGetValue(id, out var sheet))
@@ -277,7 +275,7 @@ namespace ICE.Scheduler.Tasks
                                     var craftItem = sheetInfo.MainCrafts.FirstOrDefault();
                                     var itemId = craftItem.Value.ItemId;
                                     shouldTurnin = PlayerHelper.GetItemCount(itemId, out var count) && count >= config.Master_Items && rank >= MissionRank.Gold;
-                                    if (EzThrottler.Throttle("Item Count Message"))
+                                    if (IceThrottler.Throttle("Item Count Message"))
                                     {
                                         IceLogging.Verbose($"Turnin was set to Item Count in master. Current Count: {count} | goal: {config.Master_Items}");
                                     }
@@ -320,9 +318,9 @@ namespace ICE.Scheduler.Tasks
                     }
                 }
             }
-            else if (GenericHelpers.TryGetAddonMaster<WKSHud>(out var moonHud) && moonHud.IsAddonReady)
+            else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>(out var moonHud) && moonHud.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Opening the moon hud", 1000))
+                if (IceThrottler.Throttle("Opening the moon hud", 1000))
                 {
                     moonHud.Mission();
                     IceLogging.Info("Hud wasn't visible. Opening it", "[Score Check]");
@@ -346,7 +344,7 @@ namespace ICE.Scheduler.Tasks
                 return true;
             }
 
-            if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var id = CosmicHelper.CurrentLunarMission;
                 if (CosmicInfo.Missions.TryGetValue(id, out var sheet))
@@ -448,9 +446,9 @@ namespace ICE.Scheduler.Tasks
                     }
                 }
             }
-            else if (GenericHelpers.TryGetAddonMaster<WKSHud>(out var moonHud) && moonHud.IsAddonReady)
+            else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>(out var moonHud) && moonHud.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Opening the moon hud", 1000))
+                if (IceThrottler.Throttle("Opening the moon hud", 1000))
                 {
                     moonHud.Mission();
                     IceLogging.Info("Hud wasn't visible. Opening it", "[Score Check]");
@@ -463,7 +461,7 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "Score Check: Dual Class";
 
-            if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var currentScore = CosmicHandler.GetScore()
                     ;
@@ -504,9 +502,9 @@ namespace ICE.Scheduler.Tasks
                     return true;
                 }
             }
-            else if (GenericHelpers.TryGetAddonMaster<WKSHud>("WKSHud", out var moonHud))
+            else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var moonHud))
             {
-                if (EzThrottler.Throttle("Opening the moon hud", 1000))
+                if (IceThrottler.Throttle("Opening the moon hud", 1000))
                 {
                     moonHud.Mission();
                     IceLogging.Info("Hud wasn't visible. Opening it", tag);

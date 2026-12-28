@@ -1,6 +1,5 @@
 using Dalamud.Game.Text;
 using Dalamud.Interface;
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using ICE.Ui.MainUi;
 using ICE.Ui.MainUi.Settings;

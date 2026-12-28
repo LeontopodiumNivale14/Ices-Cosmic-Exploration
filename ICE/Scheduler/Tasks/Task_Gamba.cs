@@ -1,8 +1,6 @@
-using ECommons.GameHelpers;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 using static ICE.ConfigFiles.Config;
 
 namespace ICE.Scheduler.Tasks
@@ -109,7 +107,7 @@ namespace ICE.Scheduler.Tasks
         public static void Enqueue()
         {
             EnsureGambaWeightsInitialized();
-            if (GenericHelpers.TryGetAddonMaster<WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
             {
                 P.TaskManager.EnqueueMulti
                     (
@@ -141,7 +139,7 @@ namespace ICE.Scheduler.Tasks
                 Vector3 randomPos = NpcData.GetRandomPointInCircle(npcEntry.Location_Circle, 0.5f);
                 if (!Task_NavmeshMove.Task_NavTo(randomPos, distance: 5, npcLoc: npcEntry.Location_Npc).Value)
                 {
-                    if (EzThrottler.Throttle("Repair move message", 1000))
+                    if (IceThrottler.Throttle("Repair move message", 1000))
                         IceLogging.Verbose($"Pathing to repair NPC. Current distance: {Player.DistanceTo(npcEntry.Location_Npc)}", handle);
                 }
                 else
@@ -152,7 +150,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EzThrottler.Throttle("Error message: NPC", 5000))
+                if (IceThrottler.Throttle("Error message: NPC", 5000))
                     IceLogging.Error("Hey! We don't have this npc coded yet, which means I forgot bout it, could you let me know\n" +
                                      $"Planet Territory ID: {Player.Territory.RowId}", handle);
             }
@@ -168,7 +166,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonMaster<Talk>("Talk", out var talk) && talk.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Closing Talk Window", 250))
+                if (IceThrottler.Throttle("Closing Talk Window", 250))
                     talk.Click();
             }
             else
@@ -176,7 +174,7 @@ namespace ICE.Scheduler.Tasks
                 if (NpcData.TryGetNpc(Player.Territory.RowId, NpcData.NpcType.Gamba, out var gambaNpc))
                 {
                     Utils.TryGetObjectByDataId(gambaNpc.NpcId, out var researchNpc);
-                    if (EzThrottler.Throttle("Interacting with gambaNpc!"))
+                    if (IceThrottler.Throttle("Interacting with gambaNpc!"))
                     {
                         Utils.TargetgameObject(researchNpc);
                         Utils.InteractWithObject(researchNpc);
@@ -190,7 +188,7 @@ namespace ICE.Scheduler.Tasks
         {
             if (GenericHelpers.TryGetAddonMaster<SelectIconString>("SelectIconString", out var iconString) && iconString.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Selecting Materia Selection"))
+                if (IceThrottler.Throttle("Selecting Materia Selection"))
                 {
                     var select = iconString.Entries[0];
                     IceLogging.Debug($"Selecting: {select.Text}");
@@ -199,12 +197,12 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonMaster<SelectString>("SelectString", out var selectString) && selectString.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Selecting yes to gamba"))
+                if (IceThrottler.Throttle("Selecting yes to gamba"))
                 {
                     selectString.Entries[0].Select();
                 }
             }
-            else if (GenericHelpers.TryGetAddonMaster<WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
+            else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
             {
                 return true;
             }
@@ -215,7 +213,7 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "Gambling Time Task";
 
-            if (GenericHelpers.TryGetAddonMaster<WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
             {
                 var territory = Player.Territory.RowId;
                 if (!MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
@@ -308,7 +306,7 @@ namespace ICE.Scheduler.Tasks
         {
             if (GenericHelpers.TryGetAddonMaster<Talk>("Talk", out var talk) && talk.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Closing Talk Window", 250))
+                if (IceThrottler.Throttle("Closing Talk Window", 250))
                     talk.Click();
                 return false;
             }
@@ -317,13 +315,13 @@ namespace ICE.Scheduler.Tasks
                 return true;
             }
         }
-        public static unsafe void SelectWheelLeft(WKSLottery gamba)
+        public static unsafe void SelectWheelLeft(EcAddon.WKSLottery gamba)
         {
             gamba.WheelLeftButton->Flags = 327936U; // Checked, Enabled, Selected
             gamba.WheelRightButton->Flags = 65792U; // Not Checked, Enabled, Not Selected
             IceLogging.Debug($"[Gamba] Selecting Left Wheel");
         }
-        public static unsafe void SelectWheelRight(WKSLottery gamba)
+        public static unsafe void SelectWheelRight(EcAddon.WKSLottery gamba)
         {
             gamba.WheelLeftButton->Flags = 65792U; // Not Checked, Enabled, Not Selected
             gamba.WheelRightButton->Flags = 327936U; // Checked, Enabled, Selected

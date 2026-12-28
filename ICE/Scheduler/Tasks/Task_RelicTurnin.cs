@@ -1,11 +1,9 @@
-﻿using ECommons.GameHelpers;
-using ICE.Utilities.Cosmic_Helper;
+﻿using ICE.Utilities.Cosmic_Helper;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Scheduler.Tasks
 {
@@ -39,7 +37,7 @@ namespace ICE.Scheduler.Tasks
             {
                 if (Player.Job != (Job)Char_Info.Relic_BattleJob)
                 {
-                    if (EzThrottler.Throttle("Swapping jobs", 1000))
+                    if (IceThrottler.Throttle("Swapping jobs", 1000))
                     {
                         IceLogging.Verbose($"Telling the game to swap you to jobID: {Char_Info.Relic_BattleJob}");
                         GearsetHandler.TaskClassChange((Job)Char_Info.Relic_BattleJob);
@@ -56,7 +54,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if ((uint)Player.Job != Mission_Settings.SelectedJob)
             {
-                if (EzThrottler.Throttle("Swapping jobs", 1000))
+                if (IceThrottler.Throttle("Swapping jobs", 1000))
                 {
                     IceLogging.Verbose($"Telling the game to swap you to jobID: {Mission_Settings.SelectedJob}");
                     GearsetHandler.TaskClassChange((Job)Mission_Settings.SelectedJob);
@@ -80,7 +78,7 @@ namespace ICE.Scheduler.Tasks
                 Vector3 randomPos = NpcData.GetRandomPointInCircle(npcEntry.Location_Circle, 0.5f);
                 if (!Task_NavmeshMove.Task_NavTo(randomPos, distance: 5, npcLoc: npcEntry.Location_Npc).Value)
                 {
-                    if (EzThrottler.Throttle("Repair move message", 1000))
+                    if (IceThrottler.Throttle("Repair move message", 1000))
                         IceLogging.Verbose($"Pathing to repair NPC. Current distance: {Player.DistanceTo(npcEntry.Location_Npc)}", handle);
                 }
                 else
@@ -91,7 +89,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EzThrottler.Throttle("Error message: NPC", 5000))
+                if (IceThrottler.Throttle("Error message: NPC", 5000))
                     IceLogging.Error("Hey! We don't have this npc coded yet, which means I forgot bout it, could you let me know\n" +
                                      $"Planet Territory ID: {Player.Territory.RowId}", handle);
             }
@@ -108,7 +106,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonMaster<Talk>("Talk", out var talk) && talk.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Clicking the talk dialog", 100))
+                if (IceThrottler.Throttle("Clicking the talk dialog", 100))
                 {
                     talk.Click();
                 }
@@ -117,7 +115,7 @@ namespace ICE.Scheduler.Tasks
             if (NpcData.TryGetNpc(Player.Territory.RowId, NpcData.NpcType.Relic, out var npcEntry))
             {
                 Utils.TryGetObjectByDataId(npcEntry.NpcId, out var researchNpc);
-                if (EzThrottler.Throttle("Interacting with researchingway"))
+                if (IceThrottler.Throttle("Interacting with researchingway"))
                 {
                     Utils.TargetgameObject(researchNpc);
                     Utils.InteractWithObject(researchNpc);
@@ -136,7 +134,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonMaster<SelectString>("SelectString", out var selectString) && selectString.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Selecting the research one"))
+                if (IceThrottler.Throttle("Selecting the research one"))
                     selectString.Entries[0].Select();
             }
 
@@ -165,7 +163,7 @@ namespace ICE.Scheduler.Tasks
                     jobUnlocked[jobId.Key] = false;
             }
 
-            if (EzThrottler.Throttle("Throttle job unlock message", 1000))
+            if (IceThrottler.Throttle("Throttle job unlock message", 1000))
                 IceLogging.Debug($"Amount of jobs unlocked: {jobUnlocked.Where(x => x.Value).Count()}");
             uint selectedEntry = 0;
             foreach (var jobId in jobUnlocked)
@@ -182,7 +180,7 @@ namespace ICE.Scheduler.Tasks
 
             if (GenericHelpers.TryGetAddonMaster<SelectIconString>("SelectIconString", out var selectIconString) && selectIconString.IsAddonReady)
             {
-                if (EzThrottler.Throttle($"Selecting jobId: {TurninJob}"))
+                if (IceThrottler.Throttle($"Selecting jobId: {TurninJob}"))
                 {
                     IceLogging.Debug($"Selecting Entry: {selectedEntry} for job: {TurninJob} to turnin relic");
                     selectIconString.Entries[selectedEntry].Select();
@@ -190,7 +188,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonMaster<SelectYesno>("SelectYesno", out var selectYesno) && selectYesno.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Selecting yes for turnin"))
+                if (IceThrottler.Throttle("Selecting yes for turnin"))
                 {
                     IceLogging.Verbose("Selecting yes for the turnin");
                     selectYesno.Yes();
@@ -198,13 +196,13 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonMaster<Talk>("Talk", out var talk) && talk.IsAddonReady)
             {
-                if (EzThrottler.Throttle("Clicking the talk dialog", 50))
+                if (IceThrottler.Throttle("Clicking the talk dialog", 50))
                 {
                     IceLogging.Verbose("Clicking the talk dialog");
                     talk.Click();
                 }
             }
-            else if (!Player.IsBusy)
+            else if (!PlayerHelper.IsBusy)
             {
                 IceLogging.Info("No longer busy talking to researchingway, to we're done");
                 if (Char_Info.Relic_SwapJob)
@@ -253,7 +251,7 @@ namespace ICE.Scheduler.Tasks
 
                 var delayAmount = C.DelayPostRelic == 0 ? 25 : C.DelayPostRelic;
 
-                if (EzThrottler.Throttle("Add to counter", delayAmount))
+                if (IceThrottler.Throttle("Add to counter", delayAmount))
                 {
                     postRelicCounter += 1;
                 }
@@ -268,7 +266,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EzThrottler.Throttle("Swapping jobs", 1000))
+                if (IceThrottler.Throttle("Swapping jobs", 1000))
                 {
                     IceLogging.Verbose($"Telling the game to swap you to jobID: {TurninJob}");
                     GearsetHandler.TaskClassChange((Job)TurninJob);

@@ -1,8 +1,6 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
-using ECommons;
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using ICE.Utilities.Cosmic_Helper;
@@ -13,9 +11,9 @@ using System.Collections.Generic;
 namespace ICE.Utilities;
 
 /// <summary>
-/// ICE-only player helpers. Most of the old duplicates now call ECommons (Player / GenericHelpers).
+/// ICE-only player helpers. Most of the old duplicates now call ChillCore (Player / GenericHelpers).
 /// Still here: cosmic zone checks, GetItemCount (HQ/NQ/+500k), repair scans, food buff, manip tracking.
-/// For distance / LocalPlayer / busy / screen-ready, use ECommons at the call site when you can.
+/// For distance / LocalPlayer / screen-ready, use ChillCore at the call site when you can.
 /// </summary>
 public class PlayerHelper
 {
@@ -27,6 +25,17 @@ public class PlayerHelper
 
     public static bool IsInCosmicZone() =>
         MoonRegistery.IsKnownCosmicTerritory((uint)Svc.ClientState.TerritoryType);
+
+    public static unsafe int MaxLevel => PlayerState.Instance()->MaxLevel;
+
+    /// <summary>Doing literally anything (casting, moving, fighting, zoning...). ChillCore's Player doesn't have this one</summary>
+    public static unsafe bool IsBusy =>
+        GenericHelpers.IsOccupied()
+        || Player.IsCasting
+        || Player.IsMoving
+        || Player.IsAnimationLocked
+        || Svc.Condition[ConditionFlag.InCombat]
+        || GameMain.Instance()->TerritoryLoadState != 2;
 
     public static bool CustomIsBusy =>
         GenericHelpers.IsOccupied() || Player.IsCasting || Player.IsAnimationLocked;
@@ -219,7 +228,7 @@ public class PlayerHelper
 
     public static unsafe void UpdateHasManip()
     {
-        if (Player.IsBusy)
+        if (PlayerHelper.IsBusy)
             return;
 
         if (Player.Mounted || Player.IsJumping)

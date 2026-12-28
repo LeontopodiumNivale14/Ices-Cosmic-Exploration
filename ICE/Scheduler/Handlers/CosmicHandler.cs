@@ -1,5 +1,4 @@
-﻿using ECommons.Automation.UIInput;
-using ECommons.GameHelpers;
+﻿using ChillCore.Automation;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
@@ -10,7 +9,6 @@ using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 using static FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentWKSMission;
 
 namespace ICE.Utilities
@@ -30,7 +28,7 @@ namespace ICE.Utilities
             if (wks is not null && wks->IsAgentActive())
                 AgentWKSMissionEx.SetSelectedJobTab(wks, (byte)classJobId, StandardMissionTab);
 
-            if (GenericHelpers.TryGetAddonMaster<WKSMission>(out var wksMission) && wksMission.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>(out var wksMission) && wksMission.IsAddonReady)
                 wksMission.BasicMissions();
         }
 
@@ -167,7 +165,7 @@ namespace ICE.Utilities
         internal unsafe static List<uint> Mastery_AvailableMissions()
         {
             List<uint> allMissions = new();
-            if (GenericHelpers.TryGetAddonMaster<WKSMission>(out var wksMission) && wksMission.IsAddonReady)
+            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>(out var wksMission) && wksMission.IsAddonReady)
             {
                 var wks = AgentWKSMission.Instance();
                 if (wks is null)
@@ -212,7 +210,7 @@ namespace ICE.Utilities
                 var btn = addon->GetComponentButtonById((uint)(17 + tab));
                 if (btn != null && btn->IsEnabled && btn->AtkResNode->IsVisible())
                 {
-                    if (EzThrottler.Throttle("WKS Switch Category Tab", 250))
+                    if (IceThrottler.Throttle("WKS Switch Category Tab", 250))
                         btn->ClickAddonButton(addon);
                 }
                 return false;

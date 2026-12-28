@@ -1,11 +1,9 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using ICE.Ui.Debug_Tabs.Debug_Ui;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Scheduler.Tasks
 {
@@ -23,7 +21,7 @@ namespace ICE.Scheduler.Tasks
         {
             if (P.Artisan.IsBusy())
             {
-                if (EzThrottler.Throttle("Waiting for artisan to finish making macro's...", 3000))
+                if (IceThrottler.Throttle("Waiting for artisan to finish making macro's...", 3000))
                     IceLogging.Debug("Waiting for artisan to finish making macros");
 
                 return false;
@@ -103,8 +101,8 @@ namespace ICE.Scheduler.Tasks
             {
                 if (GenericHelpers.TryGetAddonByName("Gathering", out AtkUnitBase* gather) && GenericHelpers.IsAddonReady(gather))
                 {
-                    if (EzThrottler.Throttle("Closing Gathering Window"))
-                        ECommons.Automation.Callback.Fire(gather, true, -1);
+                    if (IceThrottler.Throttle("Closing Gathering Window"))
+                        ChillCore.Automation.Callback.Fire(gather, true, -1);
                 }
                 else if ((uint)Player.Job == 18)
                 {
@@ -115,7 +113,7 @@ namespace ICE.Scheduler.Tasks
 
             if ((uint)Player.Job != crafterJobId)
             {
-                if (EzThrottler.Throttle("Swapping to crafter job"))
+                if (IceThrottler.Throttle("Swapping to crafter job"))
                     GearsetHandler.TaskClassChange((Job)crafterJobId);
                 return false;
             }
@@ -155,12 +153,12 @@ namespace ICE.Scheduler.Tasks
             {
                 if (GenericHelpers.TryGetAddonByName("WKSRecipeNotebook", out AtkUnitBase* moonCraft) && GenericHelpers.IsAddonReady(moonCraft))
                 {
-                    if (EzThrottler.Throttle("Exiting out of the gathering state"))
-                        ECommons.Automation.Callback.Fire(moonCraft, true, -1);
+                    if (IceThrottler.Throttle("Exiting out of the gathering state"))
+                        ChillCore.Automation.Callback.Fire(moonCraft, true, -1);
                 }
                 return false;
             }
-            else if (GenericHelpers.TryGetAddonMaster<Gathering>("Gathering", out var gatheringAddon))
+            else if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gatheringAddon))
             {
                 IceLogging.Info($"We're currently in the middle of gathering, so going to just swap over to interacting with the gathering node", handle);
                 P.TaskManager.Enqueue(() => GatheringInteraction(), "Interacting with the gathering node");
@@ -168,7 +166,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if ((uint)Player.Job != gatheringJobId)
             {
-                if (EzThrottler.Throttle("Swapping to crafter job"))
+                if (IceThrottler.Throttle("Swapping to crafter job"))
                     GearsetHandler.TaskClassChange((Job)gatheringJobId);
                 return false;
             }
@@ -232,11 +230,11 @@ namespace ICE.Scheduler.Tasks
                     // If the timer exceeds 10 seconds, then that means we're stuck in an animation lock
                     // then need to cancel them all and just force abandon lock failsafe
                 }
-                if (GenericHelpers.TryGetAddonMaster<WKSHud>("WKSHud", out var moonHud))
+                if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var moonHud))
                 {
                     if (!AddonHelper.IsAddonActive("WKSMissionInfomation"))
                     {
-                        if (EzThrottler.Throttle("Opening mission scoring info"))
+                        if (IceThrottler.Throttle("Opening mission scoring info"))
                         {
                             moonHud.Mission();
                         }
@@ -274,7 +272,7 @@ namespace ICE.Scheduler.Tasks
 
             if (Movement.IsRunning())
             {
-                if (EzThrottler.Throttle("Stopping navmesh, cause we shouldn't be running here"))
+                if (IceThrottler.Throttle("Stopping navmesh, cause we shouldn't be running here"))
                     Movement.Stop();
             }
 
@@ -290,7 +288,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     // We don't want to try and execute another action while we're currently in the middle of one
 
-                    if (GenericHelpers.TryGetAddonMaster<Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+                    if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
                     {
                         // this is the first window that you see. 
                         if (gather.CurrentIntegrity != 0)
@@ -303,13 +301,13 @@ namespace ICE.Scheduler.Tasks
                                 int boonChance = gather.GatheredItems.FirstOrDefault().BoonChance;
 
                                 bool useBuff = Task_Gather.CanUseGatheringAction(key, configId, missingDur, gather.TotalIntegrity, gather.CurrentIntegrity, boonChance);
-                                if (EzThrottler.Throttle($"Checking buff: {key}"))
+                                if (IceThrottler.Throttle($"Checking buff: {key}"))
                                 {
                                     IceLogging.Debug($"Action name: {key} | Using? {useBuff}");
                                 }
                                 if (useBuff)
                                 {
-                                    if (EzThrottler.Throttle($"Using Gathering Action: {key}"))
+                                    if (IceThrottler.Throttle($"Using Gathering Action: {key}"))
                                     {
                                         IceLogging.Debug($"Using the following action: {key} in full durability section", debugOnly: true);
                                         var actionId = gathActions[key].ClassAction[jobId];
@@ -320,7 +318,7 @@ namespace ICE.Scheduler.Tasks
                                 }
                             }
 
-                            if (EzThrottler.Throttle("Gathering item for score"))
+                            if (IceThrottler.Throttle("Gathering item for score"))
                             {
                                 // if we're here, then we just need to gather for score. So... gathering for score lol
                                 gather.GatheredItems.Where(x => x.ItemID != 0).FirstOrDefault().Gather();
@@ -372,7 +370,7 @@ namespace ICE.Scheduler.Tasks
 
             if (CosmicHelper.CurrentBait() == 0)
             {
-                if (EzThrottler.Throttle("Equipping bait"))
+                if (IceThrottler.Throttle("Equipping bait"))
                 {
                     foreach (var bait in GatheringUtil.MoonBaits)
                     {
@@ -417,7 +415,7 @@ namespace ICE.Scheduler.Tasks
                         }
                     }
                 }
-                else if (EzThrottler.Throttle("Starting to fish", 1000))
+                else if (IceThrottler.Throttle("Starting to fish", 1000))
                 {
                     IceLogging.Debug("Telling it to start fishing", handle);
                     ActionManager.Instance()->UseAction(ActionType.Action, 289);
@@ -448,7 +446,7 @@ namespace ICE.Scheduler.Tasks
             {
                 // Currently in the middle of gathering here. Going to check for just general item progress.
                 var mission = CosmicHelper.CurrentMissionInfo;
-                if (EzThrottler.Throttle("Checking for current item count"))
+                if (IceThrottler.Throttle("Checking for current item count"))
                 {
                     var mainCraft = mission.MainCrafts.Values.FirstOrDefault();
                     var missionConfig = C.MissionConfig[CosmicHelper.CurrentLunarMission];
@@ -474,7 +472,7 @@ namespace ICE.Scheduler.Tasks
                         // Anything extra after we initial crafts, really just want to only craft x1
                         itemAmount = 1;
                     }
-                    if (EzThrottler.Throttle("Item Multiplier Amount", 5000))
+                    if (IceThrottler.Throttle("Item Multiplier Amount", 5000))
                     {
                         IceLogging.Info($"[Fishing] Item Multiplier: {itemAmount}", handle ,debugOnly: true);
                     }
@@ -489,7 +487,7 @@ namespace ICE.Scheduler.Tasks
 
                         if (PlayerHelper.GetItemCount(materialItemId, out var mainItemCount) && mainItemCount < amountNeeded)
                         {
-                            if (EzThrottler.Throttle("Item Count Checker", 5000))
+                            if (IceThrottler.Throttle("Item Count Checker", 5000))
                             {
                                 IceLogging.Debug($"We still need {materialItemId}, so still fishing", handle);
                             }
@@ -508,7 +506,7 @@ namespace ICE.Scheduler.Tasks
 
         public static unsafe void StopFishing()
         {
-            if (EzThrottler.Throttle("Telling it to stop fishing"))
+            if (IceThrottler.Throttle("Telling it to stop fishing"))
             {
                 ActionManager.Instance()->UseAction(ActionType.Action, 299);
             }

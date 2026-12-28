@@ -1,6 +1,5 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Enums;
-using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -8,7 +7,6 @@ using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.GatheringHelper.RouteLoader;
 using System.Collections.Generic;
-using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 using static ICE.ConfigFiles.Config;
 using static ICE.Ui.MainUi.Settings.GatherSettings;
 using MissionRank = FFXIVClientStructs.FFXIV.Client.Game.WKS.WKSMissionModule.MissionRank;
@@ -75,18 +73,18 @@ namespace ICE.Scheduler.Tasks
                 if (C.Delay_Gather)
                 {
                     var delay = random.Next(500, 1000);
-                    if (EzThrottler.Throttle("Gather Delay", delay))
+                    if (IceThrottler.Throttle("Gather Delay", delay))
                         GatherDelayThrottle += 1;
 
                     if (GatherDelayThrottle < 2)
                     {
-                        if (EzThrottler.Throttle("Waiting for throttle to pass by"))
+                        if (IceThrottler.Throttle("Waiting for throttle to pass by"))
                             IceLogging.Verbose("Gather Delay", tag);
                         return true;
                     }
                     else
                     {
-                        if (EzThrottler.Throttle("Ready for gathering"))
+                        if (IceThrottler.Throttle("Ready for gathering"))
                             IceLogging.Verbose("No delay is activated for gathering, going to just go ahead and shoot", tag);
                         return false;
                     }
@@ -108,9 +106,9 @@ namespace ICE.Scheduler.Tasks
                 if (!Svc.Condition[ConditionFlag.ExecutingGatheringAction])
                 {
                     // This should prevent us from actually attempting to do another gathering action, while we are currently doing one
-                    if (GenericHelpers.TryGetAddonMaster<Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+                    if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
                     {
-                        if (EzThrottler.Throttle("Log message"))
+                        if (IceThrottler.Throttle("Log message"))
                         {
                             IceLogging.Debug($"Collectable: {collectableItem} | Reduce: {reduceItems}");
                         }
@@ -121,7 +119,7 @@ namespace ICE.Scheduler.Tasks
                             var item = gather.GatheredItems.Where(x => x.IsCollectable).FirstOrDefault();
                             if (item != null)
                             {
-                                if (EzThrottler.Throttle("Collectable item select"))
+                                if (IceThrottler.Throttle("Collectable item select"))
                                 {
                                     item.Gather();
                                     Mission_Settings.Collectable_BuffCount = GatheringUtil.CollectStandardCharges();
@@ -163,7 +161,7 @@ namespace ICE.Scheduler.Tasks
 
                             if (itemToGather != null)
                             {
-                                if (EzThrottler.Throttle("Gathering Item"))
+                                if (IceThrottler.Throttle("Gathering Item"))
                                 {
                                     gather.GatheredItems
                                         .FirstOrDefault(x => x.ItemID == itemToGather.ItemId)
@@ -182,7 +180,7 @@ namespace ICE.Scheduler.Tasks
                             }
                         }
                     }
-                    else if (GenericHelpers.TryGetAddonMaster<GatheringMasterpiece>("GatheringMasterpiece", out var collectable) && collectable.IsAddonReady)
+                    else if (EcHelpers.TryGetAddonMaster<EcAddon.GatheringMasterpiece>("GatheringMasterpiece", out var collectable) && collectable.IsAddonReady)
                     {
                         // this is all nice and tidy in one little function. Well that is split across 3 other ones but reguardless the general gathering task will be completed via this.
                         if (Mission_Settings.item_collectableId != collectable.ItemID)
@@ -214,7 +212,7 @@ namespace ICE.Scheduler.Tasks
 
             return false;
         }
-        public static unsafe void CollectableGather(GatheringMasterpiece collectable)
+        public static unsafe void CollectableGather(EcAddon.GatheringMasterpiece collectable)
         {
             var integrity = collectable.CurrentIntegrity;
             var collect_Current = collectable.CurrentCollectability;
@@ -290,13 +288,13 @@ namespace ICE.Scheduler.Tasks
                 // if we've gotten this far, that means we're in a state that we should just be collecting
                 if (collectable.CurrentIntegrity == 1 && CanUseCollectableAction("BonusIntegrityChance", missingDur))
                 {
-                    if (EzThrottler.Throttle("Integrity bonus"))
+                    if (IceThrottler.Throttle("Integrity bonus"))
                         UseCollectableAction("BonusIntegrityChance");
                 }
 
                 else if (CanUseCollectableAction("BonusIntegrity", collectable.CurrentIntegrity == 1))
                 {
-                    if (EzThrottler.Throttle("Integrity bonus"))
+                    if (IceThrottler.Throttle("Integrity bonus"))
                         UseCollectableAction("BonusIntegrity");
                 }
                 else
@@ -432,7 +430,7 @@ namespace ICE.Scheduler.Tasks
 
             if (gatherInfo == null || gatherInfo.Count == 0)
             {
-                PluginLog.Warning($"No route found for mission {CosmicHelper.CurrentLunarMission}");
+                IceLog.Warning($"No route found for mission {CosmicHelper.CurrentLunarMission}");
                 return true;
             }
 
@@ -456,7 +454,7 @@ namespace ICE.Scheduler.Tasks
                     P.TaskManager.Tasks.Clear();
                     return true;
                 }
-                else if (Svc.Condition[ConditionFlag.Gathering] && GenericHelpers.TryGetAddonMaster<Gathering>("Gathering", out var gather) && gather.IsAddonReady || GenericHelpers.TryGetAddonMaster<GatheringMasterpiece>("GatheringMasterpiece", out var collectable) && collectable.IsAddonReady)
+                else if (Svc.Condition[ConditionFlag.Gathering] && EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady || EcHelpers.TryGetAddonMaster<EcAddon.GatheringMasterpiece>("GatheringMasterpiece", out var collectable) && collectable.IsAddonReady)
                 {
                     IceLogging.Info($"Gathering window is now visible, continuing onto GatheringInteraction Task", "[Gathering: OpenGatheringMenu]");
                     P.TaskManager.Insert(() => GatherInteractV2(), "Gathering at the node", Utils.TaskConfig);
@@ -474,7 +472,7 @@ namespace ICE.Scheduler.Tasks
                     {
                         if (node.IsTargetable)
                         {
-                            if (EzThrottler.Throttle("Target + Interacting w/ node"))
+                            if (IceThrottler.Throttle("Target + Interacting w/ node"))
                             {
                                 Utils.TargetgameObject(node);
                                 Utils.InteractWithObject(node);
@@ -504,14 +502,14 @@ namespace ICE.Scheduler.Tasks
 
             if (Mission_Settings.Mode == ModeSelect.LevelMode)
             {
-                if (EzThrottler.Throttle("Level grind message", 1000))
+                if (IceThrottler.Throttle("Level grind message", 1000))
                     IceLogging.Debug("Leveling mode enabled, setting it to gatherProfile");
                 gatherProfile = LevelProfile;
             }
             else if (gatherProfile == null)
             {
                 gatherProfile = C.GatherProfiles[0];
-                if (EzThrottler.Throttle("Null Profile Selected"))
+                if (IceThrottler.Throttle("Null Profile Selected"))
                 {
                     IceLogging.Error("Hey! We've somehow stumbled into a null profile being selected. Please make sure:\n" +
                                      "1: The mission you have selected has a gathering profile selected\n" +
@@ -523,7 +521,7 @@ namespace ICE.Scheduler.Tasks
 
             if (gatherChance != 100)
             {
-                if (EzThrottler.Throttle("Helper Log"))
+                if (IceThrottler.Throttle("Helper Log"))
                 {
                     IceLogging.Debug($"Gathering Chance: {gatherChance}", debugOnly: true);
                 }
@@ -586,7 +584,7 @@ namespace ICE.Scheduler.Tasks
                     string? ActionName = SelectBestFieldMastery(gatherChance, availableGp);
                     if (ActionName != null)
                     {
-                        if (EzThrottler.Throttle($"Using Gathering Action: {ActionName}", 100))
+                        if (IceThrottler.Throttle($"Using Gathering Action: {ActionName}", 100))
                         {
                             uint jobId = (uint)Player.Job;
 
@@ -609,7 +607,7 @@ namespace ICE.Scheduler.Tasks
 
                 if (!PlayerHelper.HasStatusId(TempMasteryBuffId) && TempMasteryBuff)
                 {
-                    if (EzThrottler.Throttle($"Using Gathering Action: {"FieldMasteryTemp"}", 100))
+                    if (IceThrottler.Throttle($"Using Gathering Action: {"FieldMasteryTemp"}", 100))
                     {
                         uint jobId = (uint)Player.Job;
 
@@ -632,10 +630,10 @@ namespace ICE.Scheduler.Tasks
             {
                 HadGreaterReach = true;
 
-                if (EzThrottler.Throttle("Log Message for Collectable Action"))
+                if (IceThrottler.Throttle("Log Message for Collectable Action"))
                     IceLogging.Verbose($"Checking for action usage: Greater Reach");
 
-                if (EzThrottler.Throttle("Using Greater Reach", 500))
+                if (IceThrottler.Throttle("Using Greater Reach", 500))
                     ActionManager.Instance()->UseAction(ActionType.GeneralAction, 27);
                 return true;
             }
@@ -647,7 +645,7 @@ namespace ICE.Scheduler.Tasks
                 if (CanUseGatheringAction(action, profileId, missingDur, maxDur, currentDur, boonChance))
                 {
                     var actionInfo = GatheringUtil.GathActionDict[action];
-                    if (EzThrottler.Throttle($"Using Gathering Action: {action}"))
+                    if (IceThrottler.Throttle($"Using Gathering Action: {action}"))
                     {
                         uint jobId = (uint)Player.Job;
 
@@ -845,9 +843,9 @@ namespace ICE.Scheduler.Tasks
             var jobId = (uint)Player.Job;
 
             var actionId = collectorBuffs[action].ClassAction[jobId];
-            if (EzThrottler.Throttle("Log Message for Collectable Action"))
+            if (IceThrottler.Throttle("Log Message for Collectable Action"))
                 IceLogging.Verbose($"Checking for action usage: {actionId} | {action}");
-            if (EzThrottler.Throttle("Using Action Buff", 500))
+            if (IceThrottler.Throttle("Using Action Buff", 500))
             {
                 IceLogging.Verbose($"Attempting to use collectable buff: [{actionId}] {action}");
                 ActionManager.Instance()->UseAction(ActionType.Action, actionId);
@@ -859,10 +857,10 @@ namespace ICE.Scheduler.Tasks
             var jobId = (uint)Player.Job;
 
             var actionId = collectorAction[action].ClassAction[jobId];
-            if (EzThrottler.Throttle("Log Message for Collectable Action"))
+            if (IceThrottler.Throttle("Log Message for Collectable Action"))
                 IceLogging.Verbose($"Checking for action usage: {actionId} | {action}");
 
-            if (EzThrottler.Throttle("Using Action Buff", 100))
+            if (IceThrottler.Throttle("Using Action Buff", 100))
             {
                 IceLogging.Verbose($"Attempting to use collectable action: [{actionId}] {action}");
                 ActionManager.Instance()->UseAction(ActionType.Action, actionId);
@@ -892,10 +890,10 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (GenericHelpers.TryGetAddonMaster<Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+                if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
                 {
                     // we shouldn't have this open while we're desynthing. . . closing it out.
-                    if (EzThrottler.Throttle("Closing gather window"))
+                    if (IceThrottler.Throttle("Closing gather window"))
                     {
                         // 
                     }
@@ -908,20 +906,20 @@ namespace ICE.Scheduler.Tasks
                 // We have items to desynth! Time to check and see which window we need to interact with... or just wait. 
                 if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("PurifyItemSelector", out var desynthWindow) && desynthWindow->IsReady)
                 {
-                    if (EzThrottler.Throttle("Desynthing the item"))
+                    if (IceThrottler.Throttle("Desynthing the item"))
                     {
-                        if (!Player.IsBusy)
-                            ECommons.Automation.Callback.Fire(desynthWindow, true, 12, 0);
+                        if (!PlayerHelper.IsBusy)
+                            ChillCore.Automation.Callback.Fire(desynthWindow, true, 12, 0);
                     }
                 }
-                else if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
+                else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
                 {
-                    if (EzThrottler.Throttle("Opening the desynth window"))
+                    if (IceThrottler.Throttle("Opening the desynth window"))
                         missionInfo.StellerReduction();
                 }
-                else if (GenericHelpers.TryGetAddonMaster<WKSHud>("WKSHud", out var moonHud) && moonHud.IsAddonReady)
+                else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var moonHud) && moonHud.IsAddonReady)
                 {
-                    if (EzThrottler.Throttle("Opening the moon hud"))
+                    if (IceThrottler.Throttle("Opening the moon hud"))
                     {
                         moonHud.Mission();
                     }
@@ -1037,7 +1035,7 @@ namespace ICE.Scheduler.Tasks
                 }
                 else
                 {
-                    if (EzThrottler.Throttle("No Use Cordial"))
+                    if (IceThrottler.Throttle("No Use Cordial"))
                         IceLogging.Verbose("We don't have auto cordial enabled, continuing on", tag);
 
                     return false;
@@ -1045,7 +1043,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EzThrottler.Throttle("Cordial Busy"))
+                if (IceThrottler.Throttle("Cordial Busy"))
                     IceLogging.Debug("Player is busy, skipping cordial check", tag);
                 return false;
             }
@@ -1084,7 +1082,7 @@ namespace ICE.Scheduler.Tasks
                     {
                         IceLogging.Verbose("We currently don't have food running/we have food, so going to check to see if we can use it", tag);
                         // We need to apply the food, since we have some, we're going to use some here
-                        if (EzThrottler.Throttle("Using Food Item", 3000))
+                        if (IceThrottler.Throttle("Using Food Item", 3000))
                         {
                             if (HqCount > 0)
                                 ItemId += 1_000_000;
@@ -1116,7 +1114,7 @@ namespace ICE.Scheduler.Tasks
         }
         private static void ThrottleMessage(string s, string handle)
         {
-            if (EzThrottler.Throttle($"Throttling the following message: {s}", 1000))
+            if (IceThrottler.Throttle($"Throttling the following message: {s}", 1000))
             {
                 IceLogging.Debug(s, handle);
             }
