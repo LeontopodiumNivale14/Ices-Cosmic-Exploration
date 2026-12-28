@@ -30,6 +30,7 @@ namespace ICE.Scheduler.Tasks
 
             if (!P.Artisan.IsBusy())
             {
+                P.Artisan.RestoreConsumables();
                 IceLogging.Info("Artisan is no longer running, continuing the process", tag);
                 return true;
             }
@@ -70,15 +71,7 @@ namespace ICE.Scheduler.Tasks
             var missionId = CosmicHelper.CurrentLunarMission;
             var missionConfig = C.MissionConfig[missionId];
 
-            if (missionConfig.CraftSettings.TryGetValue(recipeId, out var recipeConfig))
-            {
-                if (EzThrottler.Throttle("Applying Config States", 1000))
-                {
-                    IceLogging.Info($"Applying config states for the following recipeID: {recipeId}");
-                    P.Artisan.CheckArtisanSettings((ushort)recipeId, CosmicHelper.CurrentLunarMission, expert, Mission_Settings.Mode == ModeSelect.LevelMode);
-                }
-            }
-            else
+            if (!missionConfig.CraftSettings.ContainsKey(recipeId))
             {
                 missionConfig.CraftSettings[recipeId] = new();
                 C.Save();
@@ -89,19 +82,12 @@ namespace ICE.Scheduler.Tasks
                 throttleCounter += 1;
             }
 
-            if (throttleCounter >= 3)
+            if (throttleCounter >= 3 && EzThrottler.Throttle("Artisan Crafting Task"))
             {
-                if (EzThrottler.Throttle("Artisan Crafting Task"))
-                {
-                    IceLogging.Debug($"Telling Artisan to craft: {itemId} -> {amount} times");
-                    P.Artisan.CraftItem(craftId, amount);
-                }
-
-                if (P.TaskManager.IsBusy)
-                {
-                    throttleCounter = 0;
-                    return true;
-                }
+                throttleCounter = 0;
+                IceLogging.Debug($"Telling Artisan to craft: {itemId} -> {amount} times");
+                P.Artisan.CraftMissionItem(craftId, amount, CosmicHelper.CurrentMissionInfo.IsMaster, expert, applySettings: true);
+                return true;
             }
 
             return false;

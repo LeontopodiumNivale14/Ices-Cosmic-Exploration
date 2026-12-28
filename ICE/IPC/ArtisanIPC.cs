@@ -58,6 +58,34 @@ namespace ICE.IPC
 
         [EzIPC] public Func<List<(string, int)>> ReturnMacroInfo;
 
+        // Artisan RecipeConfig uses 0 to inherit its defaults and 1 to disable an item.
+        private const uint DisabledConsumable = 1;
+        private ushort? restrictedRecipe;
+
+        internal void CraftMissionItem(ushort recipeId, int amount, bool master, bool expert, bool applySettings = false)
+        {
+            RestoreConsumables();
+            if (applySettings)
+                CheckArtisanSettings(recipeId, CosmicHelper.CurrentLunarMission, expert, Mission_Settings.Mode == ModeSelect.LevelMode);
+
+            if (MissionPolicy.SkipCraftConsumables(C.CraftConsumablesMasterOrExpertOnly, master, expert))
+            {
+                restrictedRecipe = recipeId;
+                ChangeFood(recipeId, DisabledConsumable, false, true);
+                ChangePotion(recipeId, DisabledConsumable, false, true);
+            }
+            CraftItem(recipeId, amount);
+        }
+
+        internal void RestoreConsumables()
+        {
+            if (restrictedRecipe is not { } recipeId) return;
+            restrictedRecipe = null;
+            SetTempFoodBackToNormal(recipeId);
+            SetTempPotionBackToNormal(recipeId);
+            CraftSettings.Remove(recipeId);
+        }
+
         private void AssignArtisanRecipe(uint recipeId, ArtisanSettings recipeConfig, bool isExpert)
         {
             if (recipeConfig.ArtisanSolverType != ArtisanCraftType.Default)

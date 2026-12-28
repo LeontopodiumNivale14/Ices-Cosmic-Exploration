@@ -103,6 +103,7 @@ namespace ICE.Scheduler
             RunStatus = "Stopped.";
             State = IceState.Idle;
             P.TaskManager.Abort();
+            P.Artisan.RestoreConsumables();
             GenericManager.RestorePandoraStates();
             if (P.Navmesh.Installed)
             {

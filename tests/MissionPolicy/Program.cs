@@ -38,6 +38,12 @@ Check("Focus admits matching job", MissionPolicy.MatchesFocus(8, 8));
 Check("Focus excludes another agenda job", !MissionPolicy.MatchesFocus(8, 9));
 Check("Focus excludes dual-class missions", !MissionPolicy.MatchesFocus(8, 8, 2));
 Check("Clearing focus permits dual-class missions", MissionPolicy.MatchesFocus(0, 9, 2));
+Check("Ordinary recipes inherit consumables by default", !MissionPolicy.SkipCraftConsumables(false, false, false));
+Check("Restricted ordinary recipe skips both items", MissionPolicy.SkipCraftConsumables(true, false, false));
+Check("Master mission permits standard recipes", !MissionPolicy.SkipCraftConsumables(true, true, false));
+Check("Expert recipe outside Master permits items", !MissionPolicy.SkipCraftConsumables(true, false, true));
+Check("Expert recipe in Master permits items", !MissionPolicy.SkipCraftConsumables(true, true, true));
+
 var origin = new Vector3(-31, 7, 8);
 var cycle = new ClassCycle([8, 9, 10, 8, 19], 9, 1237, origin);
 Check("Start on a crafter remembers the spot", cycle.CraftingSpot(1237) == origin);

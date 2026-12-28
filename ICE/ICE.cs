@@ -257,6 +257,7 @@ public sealed partial class ICE : IDalamudPlugin
 
     public void Dispose()
     {
+        GenericHelpers.Safe(() => Artisan?.RestoreConsumables());
         disposed = true;
         IsReady = false;
         GenericHelpers.Safe(() => Svc.Framework.Update -= Tick);

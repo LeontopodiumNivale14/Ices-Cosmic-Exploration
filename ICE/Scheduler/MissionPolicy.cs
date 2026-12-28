@@ -22,6 +22,9 @@ internal static class MissionPolicy
     internal static bool MatchesFocus(uint focus, uint job, int jobCount = 1) =>
         focus == 0 || (job == focus && jobCount == 1);
 
+    internal static bool SkipCraftConsumables(bool restricted, bool master, bool expert) =>
+        restricted && !master && !expert;
+
     internal static bool CanReroll(int attempts, int limit) => attempts < System.Math.Clamp(limit, 0, 50);
 }
 
