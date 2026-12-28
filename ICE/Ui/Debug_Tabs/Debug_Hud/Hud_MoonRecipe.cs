@@ -5,7 +5,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
     {
         public static void Draw()
         {
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSRecipeNotebook>("WKSRecipeNotebook", out var x) && x.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSRecipeNotebook>("WKSRecipeNotebook", out var x) && x.IsAddonReady)
             {
                 ImGui.Text(x.SelectedCraftingItem);
 

@@ -158,7 +158,7 @@ namespace ICE.Scheduler.Tasks
                 }
                 return false;
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gatheringAddon))
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.Gathering>("Gathering", out var gatheringAddon))
             {
                 IceLogging.Info($"We're currently in the middle of gathering, so going to just swap over to interacting with the gathering node", handle);
                 P.TaskManager.Enqueue(() => GatheringInteraction(), "Interacting with the gathering node");
@@ -230,7 +230,7 @@ namespace ICE.Scheduler.Tasks
                     // If the timer exceeds 10 seconds, then that means we're stuck in an animation lock
                     // then need to cancel them all and just force abandon lock failsafe
                 }
-                if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var moonHud))
+                if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>("WKSHud", out var moonHud))
                 {
                     if (!AddonHelper.IsAddonActive("WKSMissionInfomation"))
                     {
@@ -288,7 +288,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     // We don't want to try and execute another action while we're currently in the middle of one
 
-                    if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+                    if (GenericHelpers.TryGetAddonMaster<AddonMaster.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
                     {
                         // this is the first window that you see. 
                         if (gather.CurrentIntegrity != 0)

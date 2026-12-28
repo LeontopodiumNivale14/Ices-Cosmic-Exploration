@@ -7,7 +7,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
     {
         public static unsafe void Draw()
         {
-            if (EcHelpers.TryGetAddonMaster<EcAddon.GatheringMasterpiece>("GatheringMasterpiece", out var gatherCollect) && gatherCollect.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.GatheringMasterpiece>("GatheringMasterpiece", out var gatherCollect) && gatherCollect.IsAddonReady)
             {
                 if (ImGui.Button("TryGather"))
                 {
@@ -119,7 +119,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                     ImGui.EndTable();
                 }
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
             {
                 if (ImGui.Button("Increase collectability"))
                 {

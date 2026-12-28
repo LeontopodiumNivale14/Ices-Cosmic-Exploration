@@ -118,9 +118,9 @@ public static partial class CosmicHelper
     // General use functions used across the codebase, specifically tied to cosmic related functions
     public static void OpenStellarMission()
     {
-        if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var hud) && hud.IsAddonReady)
+        if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>("WKSHud", out var hud) && hud.IsAddonReady)
         {
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
             {
                 return;
             }

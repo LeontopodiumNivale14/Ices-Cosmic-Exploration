@@ -30,13 +30,8 @@ internal class Kofi // Heavily borrowed from the Ecommons version.
             var vector1 = IceGui.Vector4FromRGB(0x022594);
             var vector2 = IceGui.Vector4FromRGB(0x940238);
 
-            var gen = ImGui.ColorConvertFloat4ToU32(ECommons.ImGuiMethods.GradientColor.Get(vector1, vector2));
-            var data = IceSharedData.GetOrCreate<uint[]>("ECommonsPatreonBannerRandomColor", [gen]);
-            if (!ECommons.ImGuiMethods.GradientColor.IsColorInRange(ImGui.ColorConvertU32ToFloat4(data[0]), vector1, vector2))
-            {
-                data[0] = gen;
-            }
-            return data[0];
+            var gen = ImGui.ColorConvertFloat4ToU32(ChillCore.Gui.GradientColor.Get(vector1, vector2));
+            return IceSharedData.GetOrCreate<uint[]>("ECommonsPatreonBannerRandomColor", [gen])[0];
         }
     }
 

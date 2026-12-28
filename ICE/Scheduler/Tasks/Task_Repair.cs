@@ -70,7 +70,7 @@ namespace ICE.Scheduler.Tasks
                 else
                 {
                     //Not within the vicinity of the hub area, time to return
-                    if (!PlayerHelper.IsBusy)
+                    if (!Player.IsBusy)
                     {
                         if (IceThrottler.Throttle("Returning back to the moon base"))
                             ActionManager.Instance()->UseAction(ActionType.GeneralAction, 26);
@@ -137,13 +137,13 @@ namespace ICE.Scheduler.Tasks
                 IceLogging.Debug("Repair Complete! Finishing task and closing window");
                 return true;
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.Repair>("Repair", out var repair) && repair.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.Repair>("Repair", out var repair) && repair.IsAddonReady)
             {
                 if (PlayerHelper.NeedsRepair(repairAmount) || (PlayerHelper.AnyNeedsRepair(99.9f) && Char_Info.RepairAllGear))
                 {
                     if (GenericHelpers.TryGetAddonMaster<SelectYesno>("SelectYesno", out var Yesno) && Yesno.IsAddonReady)
                     {
-                        if (FrameThrottler.Throttle("Saying yes to the gil"))
+                        if (IceFrameThrottler.Throttle("Saying yes to the gil"))
                             Yesno.Yes();
                     }
                     else if (IceThrottler.Throttle("Sending Repair Request", 2000))
@@ -163,7 +163,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("SelectIconString", out var iconString) && GenericHelpers.IsAddonReady(iconString))
             {
-                if (FrameThrottler.Throttle("Firing off repair string"))
+                if (IceFrameThrottler.Throttle("Firing off repair string"))
                 {
                     IceLogging.Debug("Selecting repair from vendor", "[Self Repair Task]");
                     ChillCore.Automation.Callback.Fire(iconString, true, 6);
@@ -215,7 +215,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("SelectYesno", out var addon) && GenericHelpers.IsAddonReady(addon))
             {
-                if (FrameThrottler.Throttle("SelectYesnoThrottle", 300))
+                if (IceFrameThrottler.Throttle("SelectYesnoThrottle", 300))
                 {
                     IceLogging.Debug("SelectYesno Callback", "Self Repair Task");
                     ChillCore.Automation.Callback.Fire(addon, true, 0);
@@ -223,7 +223,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("Repair", out var addon2) && GenericHelpers.IsAddonReady(addon2))
             {
-                if (FrameThrottler.Throttle("Firing off repair request", 300))
+                if (IceFrameThrottler.Throttle("Firing off repair request", 300))
                 {
                     IceLogging.Debug("Repair Callback", "[Self Repair Task]");
                     ChillCore.Automation.Callback.Fire(addon2, true, 0);
@@ -265,7 +265,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("SelectYesno", out var addon) && GenericHelpers.IsAddonReady(addon))
             {
-                if (FrameThrottler.Throttle("SelectYesnoThrottle", 300))
+                if (IceFrameThrottler.Throttle("SelectYesnoThrottle", 300))
                 {
                     IceLogging.Debug("SelectYesno Callback", tag);
                     ChillCore.Automation.Callback.Fire(addon, true, 0);
@@ -273,7 +273,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("Repair", out var addon2) && GenericHelpers.IsAddonReady(addon2))
             {
-                if (FrameThrottler.Throttle("Firing off repair request", 300))
+                if (IceFrameThrottler.Throttle("Firing off repair request", 300))
                 {
                     IceLogging.Debug("Repair Callback", tag);
                     ChillCore.Automation.Callback.Fire(addon2, true, 1);
@@ -285,7 +285,7 @@ namespace ICE.Scheduler.Tasks
         {
             if (GenericHelpers.TryGetAddonMaster<SelectYesno>("SelectYesno", out var Yesno) && Yesno.IsAddonReady)
             {
-                if (FrameThrottler.Throttle("Closing surprise repair window"))
+                if (IceFrameThrottler.Throttle("Closing surprise repair window"))
                 {
                     ChillCore.Automation.Callback.Fire(Yesno.Base, true, -1);
                 }

@@ -7,7 +7,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
     {
         public static unsafe void Draw()
         {
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>("WKSMissionInfomation", out var x) && x.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMissionInfomation>("WKSMissionInfomation", out var x) && x.IsAddonReady)
             {
                 var isAddonReady = AddonHelper.IsAddonActive("WKSMissionInfomation");
                 ImGui.Text($"Addon Ready: {isAddonReady}");

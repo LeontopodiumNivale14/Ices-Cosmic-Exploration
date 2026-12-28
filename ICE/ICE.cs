@@ -25,7 +25,6 @@ public sealed partial class ICE : IDalamudPlugin
     public static Config C => P.config;
     public static PctContext PictoService;
 
-    // Missing ECommons PluginService. Update to Svc when ECommons get updated
     [PluginService] public static IUnlockState UnlockState { get; set; } = null!;
     
     public MissionTimer MissionTimer { get; private set; }
@@ -57,7 +56,6 @@ public sealed partial class ICE : IDalamudPlugin
     public ICE(IDalamudPluginInterface pi)
     {
         P = this;
-        ECommons.ECommonsMain.Init(pi, P); // only still here for the addon masters + FrameThrottler
         ChillCoreMain.Init(pi);
         new ChillCore.Schedulers.TickScheduler(Load);
         PictoService = PctService.Initialize(pi);
@@ -277,7 +275,6 @@ public sealed partial class ICE : IDalamudPlugin
         GenericHelpers.Safe(Movement.StopRoute);
         GenericHelpers.Safe(PictoService.Dispose);
         GenericHelpers.Safe(ChillCoreMain.Dispose);
-        ECommons.ECommonsMain.Dispose();
     }
 
     private void OnCommand(string command, string args)

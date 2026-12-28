@@ -17,7 +17,7 @@ namespace ICE.Utilities.Cosmic_Helper;
 public static unsafe partial class CosmicHelper
 {
     public static readonly int MinimumLevel = 10;
-    public static readonly int MaximumLevel = PlayerHelper.MaxLevel;
+    public static readonly int MaximumLevel = Player.MaxLevel;
     public static readonly float ImageSize = 24;
 
     // Relic XP bar cap (highest stage across all moons + overcap headroom).

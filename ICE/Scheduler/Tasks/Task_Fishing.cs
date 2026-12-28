@@ -236,7 +236,7 @@ namespace ICE.Scheduler.Tasks
                 if (IceThrottler.Throttle("Log Throttle for fishing"))
                     IceLogging.Debug("We need to apply collector's glove", "Task_Start Fishing");
 
-                if (!PlayerHelper.IsBusy)
+                if (!Player.IsBusy)
                 {
                     if (IceThrottler.Throttle("Attempting to turn on collectability"))
                         ActionManager.Instance()->UseAction(ActionType.Action, 4101);

@@ -10,7 +10,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                 Task_Gamba.Enqueue();
             }
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSLottery>("WKSLottery", out var lotto) && lotto.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSLottery>("WKSLottery", out var lotto) && lotto.IsAddonReady)
             {
                 ImGui.Text($"Lottery addon is visible!");
 

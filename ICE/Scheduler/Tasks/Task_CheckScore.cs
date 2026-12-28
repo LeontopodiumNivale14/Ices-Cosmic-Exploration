@@ -51,7 +51,7 @@ namespace ICE.Scheduler.Tasks
             if (IceThrottler.Throttle("Fish Score Check Throttle"))
                 IceLogging.Verbose($"Score check for fish was initialized. Checking for minimum requirements: [{currentMission}]", tag);
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
             {
                 if (CosmicInfo.Missions.TryGetValue(currentMission, out var sheetInfo))
                 {
@@ -180,7 +180,7 @@ namespace ICE.Scheduler.Tasks
                     }
                 }
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>(out var moonHud) && moonHud.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>(out var moonHud) && moonHud.IsAddonReady)
             {
                 if (IceThrottler.Throttle("Opening the moon hud", 1000))
                 {
@@ -212,7 +212,7 @@ namespace ICE.Scheduler.Tasks
                 return false;
             }
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var id = CosmicHelper.CurrentLunarMission;
                 if (CosmicInfo.Missions.TryGetValue(id, out var sheet))
@@ -318,7 +318,7 @@ namespace ICE.Scheduler.Tasks
                     }
                 }
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>(out var moonHud) && moonHud.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>(out var moonHud) && moonHud.IsAddonReady)
             {
                 if (IceThrottler.Throttle("Opening the moon hud", 1000))
                 {
@@ -344,7 +344,7 @@ namespace ICE.Scheduler.Tasks
                 return true;
             }
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var id = CosmicHelper.CurrentLunarMission;
                 if (CosmicInfo.Missions.TryGetValue(id, out var sheet))
@@ -446,7 +446,7 @@ namespace ICE.Scheduler.Tasks
                     }
                 }
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>(out var moonHud) && moonHud.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>(out var moonHud) && moonHud.IsAddonReady)
             {
                 if (IceThrottler.Throttle("Opening the moon hud", 1000))
                 {
@@ -461,7 +461,7 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "Score Check: Dual Class";
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var currentScore = CosmicHandler.GetScore()
                     ;
@@ -502,7 +502,7 @@ namespace ICE.Scheduler.Tasks
                     return true;
                 }
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var moonHud))
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>("WKSHud", out var moonHud))
             {
                 if (IceThrottler.Throttle("Opening the moon hud", 1000))
                 {

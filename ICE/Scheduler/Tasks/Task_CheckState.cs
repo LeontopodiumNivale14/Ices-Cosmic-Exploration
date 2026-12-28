@@ -39,7 +39,7 @@ namespace ICE.Scheduler.Tasks
             if (CosmicHelper.CurrentLunarMission != 0)
                 UpdateMissionState(currentMissionId);
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSLottery>("WKSLottery", out var lottery) && lottery.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSLottery>("WKSLottery", out var lottery) && lottery.IsAddonReady)
             {
                 IceLogging.Info("We are currently gambling at the wheel, so going to continue on with that and wait for it to finish", tag);
                 SchedulerMain.State = IceState.Gambling;
@@ -48,7 +48,7 @@ namespace ICE.Scheduler.Tasks
             else if (currentMissionId != 0)
             {
                 IceLogging.Verbose($"Currently in the middle of a mission: {CosmicHelper.CurrentLunarMission}. Checking the state of what we should do");
-                if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
+                if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
                 {
                     IceLogging.Debug($"Mission Infomation was active, checking if a mission is timed out.");
                     if (CosmicHandler.IsMissionTimedOut())
@@ -161,7 +161,7 @@ namespace ICE.Scheduler.Tasks
                     }
                     if (C.StopOnceHitCosmoCredits && !C.BuyItems)
                     {
-                        if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var hud) && hud.IsAddonReady && (hud.CosmoCredit >= C.CosmoCreditsCap))
+                        if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>("WKSHud", out var hud) && hud.IsAddonReady && (hud.CosmoCredit >= C.CosmoCreditsCap))
                         {
                             Notification($"Stopping the plugin as you have {hud.CosmoCredit} Cosmocredits.");
                             SchedulerMain.State = IceState.Idle;

@@ -160,7 +160,7 @@ namespace ICE.Scheduler.Tasks
                         Utils.InteractWithObject(researchNpc);
                     }
 
-                    if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+                    if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
                     {
                         if (IceThrottler.Throttle("Closing shop menu"))
                         {
@@ -189,7 +189,7 @@ namespace ICE.Scheduler.Tasks
             {
                 return true;
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
             {
                 return true;
             }
@@ -229,7 +229,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (FrameThrottler.Throttle("Throttling the frames", 16))
+                if (IceFrameThrottler.Throttle("Throttling the frames", 16))
                 {
                     delay += 1;
                 }
@@ -247,7 +247,7 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "Shopping: Gear Items";
 
-            bool TryPurchaseGearItem(EcAddon.ShopExchangeCurrency shopExchange, uint amountAvailable, bool singleBuy = false, bool keepAmount = false, bool keepBuying = false)
+            bool TryPurchaseGearItem(AddonMaster.ShopExchangeCurrency shopExchange, uint amountAvailable, bool singleBuy = false, bool keepAmount = false, bool keepBuying = false)
             {
                 if (previousItemId != 0 && singleBuy)
                 {
@@ -363,7 +363,7 @@ namespace ICE.Scheduler.Tasks
                 if (IceThrottler.Throttle("SelectYesNo"))
                     YesNo.Yes();
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
             {
                 var currencyAmount = shopExchange.CurrencyAmount - (uint)C.CosmoKeepAmount;
 
@@ -385,7 +385,7 @@ namespace ICE.Scheduler.Tasks
         private static uint ItemId = 0;
         private static bool? BuyMaterialItems()
         {
-            bool TryPurchaseMaterialItem(EcAddon.ShopExchangeCurrency shopExchange, uint currencyAmount, Func<CosmoShoppingList, uint, int> getTargetAmount, Action<int> setAmount)
+            bool TryPurchaseMaterialItem(AddonMaster.ShopExchangeCurrency shopExchange, uint currencyAmount, Func<CosmoShoppingList, uint, int> getTargetAmount, Action<int> setAmount)
             {
                 foreach (var itemId in C.CosmoShoppingOrder)
                 {
@@ -437,7 +437,7 @@ namespace ICE.Scheduler.Tasks
                     }
                 }
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
             {
                 var currencyAmount = shopExchange.CurrencyAmount - (uint)C.CosmoKeepAmount;
 
@@ -481,7 +481,7 @@ namespace ICE.Scheduler.Tasks
             if (MoonRegistery.TokenIds.TryGetValue(territory, out var tokenInfo) 
                 && PlayerHelper.GetItemCount(tokenInfo.tokenId, out var tokenCount))
             {
-                if (EcHelpers.TryGetAddonMaster<EcAddon.Request>(out var request) && request.IsAddonReady)
+                if (GenericHelpers.TryGetAddonMaster<AddonMaster.Request>(out var request) && request.IsAddonReady)
                 {
                     if (IceThrottler.Throttle("Request attempt"))
                     {
@@ -509,7 +509,7 @@ namespace ICE.Scheduler.Tasks
 
                     return false;
                 }
-                else if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeItemDialog>(out var shopExchangeDialog) && shopExchangeDialog.IsAddonReady)
+                else if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeItemDialog>(out var shopExchangeDialog) && shopExchangeDialog.IsAddonReady)
                 {
                     if (IceThrottler.Throttle("Buy Item", 500))
                     {
@@ -588,7 +588,7 @@ namespace ICE.Scheduler.Tasks
             if (MoonRegistery.TokenIds.TryGetValue(territory, out var tokenInfo)
                 && PlayerHelper.GetItemCount(tokenInfo.bookletId, out var mountCount))
             {
-                if (EcHelpers.TryGetAddonMaster<EcAddon.Request>(out var request) && request.IsAddonReady)
+                if (GenericHelpers.TryGetAddonMaster<AddonMaster.Request>(out var request) && request.IsAddonReady)
                 {
                     if (IceThrottler.Throttle("Request attempt"))
                     {
@@ -616,7 +616,7 @@ namespace ICE.Scheduler.Tasks
 
                     return false;
                 }
-                else if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeItemDialog>(out var shopExchangeDialog) && shopExchangeDialog.IsAddonReady)
+                else if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeItemDialog>(out var shopExchangeDialog) && shopExchangeDialog.IsAddonReady)
                 {
                     if (IceThrottler.Throttle("Buy Item", 500))
                     {

@@ -13,7 +13,7 @@ namespace ICE.Utilities;
 /// <summary>
 /// ICE-only player helpers. Most of the old duplicates now call ChillCore (Player / GenericHelpers).
 /// Still here: cosmic zone checks, GetItemCount (HQ/NQ/+500k), repair scans, food buff, manip tracking.
-/// For distance / LocalPlayer / screen-ready, use ChillCore at the call site when you can.
+/// For distance / LocalPlayer / busy / screen-ready, use ChillCore at the call site when you can.
 /// </summary>
 public class PlayerHelper
 {
@@ -25,17 +25,6 @@ public class PlayerHelper
 
     public static bool IsInCosmicZone() =>
         MoonRegistery.IsKnownCosmicTerritory((uint)Svc.ClientState.TerritoryType);
-
-    public static unsafe int MaxLevel => PlayerState.Instance()->MaxLevel;
-
-    /// <summary>Doing literally anything (casting, moving, fighting, zoning...). ChillCore's Player doesn't have this one</summary>
-    public static unsafe bool IsBusy =>
-        GenericHelpers.IsOccupied()
-        || Player.IsCasting
-        || Player.IsMoving
-        || Player.IsAnimationLocked
-        || Svc.Condition[ConditionFlag.InCombat]
-        || GameMain.Instance()->TerritoryLoadState != 2;
 
     public static bool CustomIsBusy =>
         GenericHelpers.IsOccupied() || Player.IsCasting || Player.IsAnimationLocked;
@@ -228,7 +217,7 @@ public class PlayerHelper
 
     public static unsafe void UpdateHasManip()
     {
-        if (PlayerHelper.IsBusy)
+        if (Player.IsBusy)
             return;
 
         if (Player.Mounted || Player.IsJumping)

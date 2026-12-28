@@ -72,11 +72,11 @@ namespace ICE.Scheduler.Tasks
                     if (IceThrottler.Throttle("Dismounting"))
                         Utils.Dismount();
                 }
-                else if (IceThrottler.Throttle("Attempting to extract materia") && !PlayerHelper.IsBusy)
+                else if (IceThrottler.Throttle("Attempting to extract materia") && !Player.IsBusy)
                 {
                     if (GenericHelpers.TryGetAddonByName("MaterializeDialog", out AtkUnitBase* addonMaterializeDialog) && GenericHelpers.IsAddonReady(addonMaterializeDialog))
                     {
-                        new EcAddon.MaterializeDialog(addonMaterializeDialog).Materialize();
+                        new AddonMaster.MaterializeDialog(addonMaterializeDialog).Materialize();
                         return false;
                     }
                     if (!GenericHelpers.TryGetAddonByName("Materialize", out AtkUnitBase* addonMaterialize))
@@ -125,12 +125,12 @@ namespace ICE.Scheduler.Tasks
                 }
             }
 
-            if (PlayerHelper.IsBusy)
+            if (Player.IsBusy)
                 return false;
 
             if (GenericHelpers.TryGetAddonByName("MaterializeDialog", out AtkUnitBase* addonMaterializeDialog) && GenericHelpers.IsAddonReady(addonMaterializeDialog))
             {
-                new EcAddon.MaterializeDialog(addonMaterializeDialog).Materialize();
+                new AddonMaster.MaterializeDialog(addonMaterializeDialog).Materialize();
                 return false;
             }
             if (!GenericHelpers.TryGetAddonByName("Materialize", out AtkUnitBase* addonMaterialize))

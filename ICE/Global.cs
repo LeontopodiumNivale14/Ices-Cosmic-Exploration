@@ -20,6 +20,7 @@ global using ChillCore.GameHelpers;
 global using ChillCore.Logging;
 global using ChillCore.Services;
 global using ChillCore.Throttlers;
+global using AddonMaster = ChillCore.Automation.AddonMaster;
 global using IceColor = ChillCore.Gui.IceColor;
 global using IceGui = ChillCore.Gui.IceGui;
 global using LifestreamIPC = ChillCore.IPC.Plugins.LifestreamIPC;
@@ -30,8 +31,3 @@ global using SelectIconString = ChillCore.Automation.AddonMaster.SelectIconStrin
 global using SelectString = ChillCore.Automation.AddonMaster.SelectString;
 global using SelectYesno = ChillCore.Automation.AddonMaster.SelectYesno;
 global using Talk = ChillCore.Automation.AddonMaster.Talk;
-
-// ECommons. This is all that's left of it, for the things that ChillCore doesn't have yet
-global using EcHelpers = ECommons.GenericHelpers; // only for TryGetAddonMaster, since it needs ECommons' version for the EcAddon ones
-global using EcAddon = ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
-global using FrameThrottler = ECommons.Throttlers.FrameThrottler;

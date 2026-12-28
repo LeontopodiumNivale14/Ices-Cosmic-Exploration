@@ -28,7 +28,7 @@ namespace ICE.Utilities
             if (wks is not null && wks->IsAgentActive())
                 AgentWKSMissionEx.SetSelectedJobTab(wks, (byte)classJobId, StandardMissionTab);
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>(out var wksMission) && wksMission.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>(out var wksMission) && wksMission.IsAddonReady)
                 wksMission.BasicMissions();
         }
 
@@ -165,7 +165,7 @@ namespace ICE.Utilities
         internal unsafe static List<uint> Mastery_AvailableMissions()
         {
             List<uint> allMissions = new();
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>(out var wksMission) && wksMission.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>(out var wksMission) && wksMission.IsAddonReady)
             {
                 var wks = AgentWKSMission.Instance();
                 if (wks is null)

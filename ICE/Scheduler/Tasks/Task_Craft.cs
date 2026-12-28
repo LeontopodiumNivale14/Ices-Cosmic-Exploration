@@ -35,7 +35,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>(out var moonHud))
+                if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>(out var moonHud))
                 {
                     if (!AddonHelper.IsAddonActive("WKSMissionInfomation"))
                     {

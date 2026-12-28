@@ -14,7 +14,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
 
         public unsafe static void Draw()
         {
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var x) && x.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var x) && x.IsAddonReady)
             {
                 ImGui.Text("List of Visible Missions");
                 ImGui.Text($"Selected Mission Name: {x.SelectedMissionName}");
@@ -182,7 +182,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
 
         private static unsafe uint RelicMissionFinder()
         {
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var job = Mission_Settings.SelectedJob;
                 var relicInfo = CosmicHelper.Cosmic_ClassInfo();

@@ -202,7 +202,7 @@ namespace ICE.Scheduler.Tasks
                     talk.Click();
                 }
             }
-            else if (!PlayerHelper.IsBusy)
+            else if (!Player.IsBusy)
             {
                 IceLogging.Info("No longer busy talking to researchingway, to we're done");
                 if (Char_Info.Relic_SwapJob)

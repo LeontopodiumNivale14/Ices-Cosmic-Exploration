@@ -107,7 +107,7 @@ namespace ICE.Scheduler.Tasks
         public static void Enqueue()
         {
             EnsureGambaWeightsInitialized();
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
             {
                 P.TaskManager.EnqueueMulti
                     (
@@ -202,7 +202,7 @@ namespace ICE.Scheduler.Tasks
                     selectString.Entries[0].Select();
                 }
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
             {
                 return true;
             }
@@ -213,7 +213,7 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "Gambling Time Task";
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
             {
                 var territory = Player.Territory.RowId;
                 if (!MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
@@ -315,13 +315,13 @@ namespace ICE.Scheduler.Tasks
                 return true;
             }
         }
-        public static unsafe void SelectWheelLeft(EcAddon.WKSLottery gamba)
+        public static unsafe void SelectWheelLeft(AddonMaster.WKSLottery gamba)
         {
             gamba.WheelLeftButton->Flags = 327936U; // Checked, Enabled, Selected
             gamba.WheelRightButton->Flags = 65792U; // Not Checked, Enabled, Not Selected
             IceLogging.Debug($"[Gamba] Selecting Left Wheel");
         }
-        public static unsafe void SelectWheelRight(EcAddon.WKSLottery gamba)
+        public static unsafe void SelectWheelRight(AddonMaster.WKSLottery gamba)
         {
             gamba.WheelLeftButton->Flags = 65792U; // Not Checked, Enabled, Not Selected
             gamba.WheelRightButton->Flags = 327936U; // Checked, Enabled, Selected

@@ -216,21 +216,21 @@ namespace ICE.Scheduler.Tasks
 
                             return false;
                         }
-                        if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+                        if (GenericHelpers.TryGetAddonMaster<AddonMaster.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
                         {
                             if (IceThrottler.Throttle("Closing the gathering window"))
                                 GenericHandlers.FireCallback("Gathering", true, -1);
 
                             return false;
                         }
-                        else if (EcHelpers.TryGetAddonMaster<EcAddon.GatheringMasterpiece>("GatheringMasterpiece", out var gathMasterpiece) && gathMasterpiece.IsAddonReady)
+                        else if (GenericHelpers.TryGetAddonMaster<AddonMaster.GatheringMasterpiece>("GatheringMasterpiece", out var gathMasterpiece) && gathMasterpiece.IsAddonReady)
                         {
                             if (IceThrottler.Throttle("Closing the collectable menu"))
                                 GenericHandlers.FireCallback("GatheringMasterpiece", true, -1);
 
                             return false;
                         }
-                        else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSRecipeNotebook>("WKSRecipeNotebook", out var WksRecipe) && WksRecipe.IsAddonReady)
+                        else if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSRecipeNotebook>("WKSRecipeNotebook", out var WksRecipe) && WksRecipe.IsAddonReady)
                         {
                             if (IceThrottler.Throttle("Closing the crafting menu"))
                                 GenericHandlers.FireCallback("WKSRecipeNotebook", true, -1);
@@ -250,7 +250,7 @@ namespace ICE.Scheduler.Tasks
                             };
                         }
 
-                        if (PlayerHelper.IsBusy)
+                        if (Player.IsBusy)
                             return false;
 
                         if (IceThrottler.Throttle("Report Mission"))

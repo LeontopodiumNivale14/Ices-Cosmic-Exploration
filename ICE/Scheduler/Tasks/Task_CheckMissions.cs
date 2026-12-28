@@ -55,10 +55,10 @@ namespace ICE.Scheduler.Tasks
         }
         private static void ReOpenMissionUi(string tag)
         {
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var missionUi) && missionUi.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var missionUi) && missionUi.IsAddonReady)
                 return;
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var moonHud) && moonHud.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>("WKSHud", out var moonHud) && moonHud.IsAddonReady)
             {
                 if (IceThrottler.Throttle("Opening the mission ui"))
                 {
@@ -382,7 +382,7 @@ namespace ICE.Scheduler.Tasks
                 }
             }
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var hud) && hud.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var hud) && hud.IsAddonReady)
             {
                 IceLogging.Info("The Mission Selection Ui is visible! Continuing on", tag);
                 return true;
@@ -397,7 +397,7 @@ namespace ICE.Scheduler.Tasks
             string tag = "Check Missions: Check Tabs";
             var priority = C.MissionTypePrio;
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var x) && x.IsAddonReady
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var x) && x.IsAddonReady
                 || CosmicHandler.CanQueryMissionsWithoutUi())
             {
                 foreach (var type in C.MissionTypePrio)
@@ -547,7 +547,7 @@ namespace ICE.Scheduler.Tasks
                     $"Provisional: {provisional}", tag);
             }
 
-            if (CosmicHandler.CanQueryMissionsWithoutUi() || (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady))
+            if (CosmicHandler.CanQueryMissionsWithoutUi() || (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady))
             {
                 var basicMissionList = CosmicHandler.Basic_AvailableMissions();
                 var specialMissionList = CosmicHandler.Provisional_AvailableMissions();
@@ -1180,7 +1180,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
+                if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
                 {
                     List<uint> viableMissions = new();
                     viableMissions.Add(missionId);
@@ -1213,7 +1213,7 @@ namespace ICE.Scheduler.Tasks
                                 }
                             }
 
-                            if (FrameThrottler.Throttle("Counter added", 8))
+                            if (IceFrameThrottler.Throttle("Counter added", 8))
                                 retryCheck += 1;
 
                             if (retryCheck >= 4)
@@ -1253,7 +1253,7 @@ namespace ICE.Scheduler.Tasks
                 return true;
             }
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var testMission = missionInfo.StellerMissions.FirstOrDefault();
                 uint missionToAbandon = 0;
@@ -1265,7 +1265,7 @@ namespace ICE.Scheduler.Tasks
              
                     if (nonStandard)
                     {
-                        if (FrameThrottler.Throttle("Selecting proper tab", 8))
+                        if (IceFrameThrottler.Throttle("Selecting proper tab", 8))
                         {
                             missionInfo.BasicMissions();
                         }
@@ -1528,7 +1528,7 @@ namespace ICE.Scheduler.Tasks
                 }
                 else
                 {
-                    if (FrameThrottler.Throttle("Selecting proper tab", 8))
+                    if (IceFrameThrottler.Throttle("Selecting proper tab", 8))
                     {
                         missionInfo.BasicMissions();
                     }

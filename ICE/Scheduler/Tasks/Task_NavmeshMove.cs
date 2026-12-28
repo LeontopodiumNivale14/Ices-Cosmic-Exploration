@@ -1347,7 +1347,7 @@ namespace ICE.Scheduler.Tasks
                                 Utils.Dismount();
                                 return;
                             }
-                            else if (!PlayerHelper.IsBusy)
+                            else if (!Player.IsBusy)
                             {
                                 Utils.TargetgameObject(aethernet);
                                 Utils.InteractWithObject(aethernet);
@@ -1706,7 +1706,7 @@ namespace ICE.Scheduler.Tasks
         {
             if (IceThrottler.Throttle("Closing Extra Windows"))
             {
-                if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+                if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
                 {
                     GenericHandlers.FireCallback("ShopExchangeCurrency", true, -1);
                 }

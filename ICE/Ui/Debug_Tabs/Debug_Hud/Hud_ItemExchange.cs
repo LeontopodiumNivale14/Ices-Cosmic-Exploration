@@ -16,7 +16,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                              ImGuiTableFlags.Reorderable |         // Allow column reordering
                              ImGuiTableFlags.Hideable;             // Allow hiding columns via right-click
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.InclusionShop>("InclusionShop", out var itemExchange) && itemExchange.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.InclusionShop>("InclusionShop", out var itemExchange) && itemExchange.IsAddonReady)
             {
 
                 ImGui.Text($"Currency Amount: {itemExchange.CurrencyAmount}");
@@ -64,7 +64,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                     ImGui.EndTable();
                 }
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
             {
                 var sheet = Svc.Data.GetExcelSheet<Item>();
 
@@ -146,7 +146,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                     ImGui.EndTable();
                 }
             }
-            else if (EcHelpers.TryGetAddonMaster<EcAddon.Shop>("Shop", out var Shop) && Shop.IsAddonReady)
+            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.Shop>("Shop", out var Shop) && Shop.IsAddonReady)
             {
                 var sheet = Svc.Data.GetExcelSheet<Item>();
 

@@ -7,7 +7,7 @@ namespace ICE.Scheduler.Handlers
     {
         internal unsafe static void TaskClassChange(Job job)
         {
-            if (job == Player.Job || !IceThrottler.Throttle("Gearset", 250) || PlayerHelper.IsBusy)
+            if (job == Player.Job || !IceThrottler.Throttle("Gearset", 250) || Player.IsBusy)
                 return;
             var gearsets = RaptureGearsetModule.Instance();
             foreach (ref var gs in gearsets->Entries)

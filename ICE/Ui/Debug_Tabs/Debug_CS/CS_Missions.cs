@@ -19,7 +19,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_CS
             ImGui.Text($"Selected Tab Index {tabInfo.SelectedTabIndex}");
             ImGui.Text($"Selected Filter Index {tabInfo.SelectedFilterIndex}");
 
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var x) && x.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var x) && x.IsAddonReady)
             {
                 for (int i = 0; i < x.SelectClass.Length; i++)
                 {

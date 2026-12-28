@@ -106,7 +106,7 @@ namespace ICE.Scheduler.Tasks
                 if (!Svc.Condition[ConditionFlag.ExecutingGatheringAction])
                 {
                     // This should prevent us from actually attempting to do another gathering action, while we are currently doing one
-                    if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+                    if (GenericHelpers.TryGetAddonMaster<AddonMaster.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
                     {
                         if (IceThrottler.Throttle("Log message"))
                         {
@@ -180,7 +180,7 @@ namespace ICE.Scheduler.Tasks
                             }
                         }
                     }
-                    else if (EcHelpers.TryGetAddonMaster<EcAddon.GatheringMasterpiece>("GatheringMasterpiece", out var collectable) && collectable.IsAddonReady)
+                    else if (GenericHelpers.TryGetAddonMaster<AddonMaster.GatheringMasterpiece>("GatheringMasterpiece", out var collectable) && collectable.IsAddonReady)
                     {
                         // this is all nice and tidy in one little function. Well that is split across 3 other ones but reguardless the general gathering task will be completed via this.
                         if (Mission_Settings.item_collectableId != collectable.ItemID)
@@ -212,7 +212,7 @@ namespace ICE.Scheduler.Tasks
 
             return false;
         }
-        public static unsafe void CollectableGather(EcAddon.GatheringMasterpiece collectable)
+        public static unsafe void CollectableGather(AddonMaster.GatheringMasterpiece collectable)
         {
             var integrity = collectable.CurrentIntegrity;
             var collect_Current = collectable.CurrentCollectability;
@@ -454,7 +454,7 @@ namespace ICE.Scheduler.Tasks
                     P.TaskManager.Tasks.Clear();
                     return true;
                 }
-                else if (Svc.Condition[ConditionFlag.Gathering] && EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady || EcHelpers.TryGetAddonMaster<EcAddon.GatheringMasterpiece>("GatheringMasterpiece", out var collectable) && collectable.IsAddonReady)
+                else if (Svc.Condition[ConditionFlag.Gathering] && GenericHelpers.TryGetAddonMaster<AddonMaster.Gathering>("Gathering", out var gather) && gather.IsAddonReady || GenericHelpers.TryGetAddonMaster<AddonMaster.GatheringMasterpiece>("GatheringMasterpiece", out var collectable) && collectable.IsAddonReady)
                 {
                     IceLogging.Info($"Gathering window is now visible, continuing onto GatheringInteraction Task", "[Gathering: OpenGatheringMenu]");
                     P.TaskManager.Insert(() => GatherInteractV2(), "Gathering at the node", Utils.TaskConfig);
@@ -890,7 +890,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (EcHelpers.TryGetAddonMaster<EcAddon.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
+                if (GenericHelpers.TryGetAddonMaster<AddonMaster.Gathering>("Gathering", out var gather) && gather.IsAddonReady)
                 {
                     // we shouldn't have this open while we're desynthing. . . closing it out.
                     if (IceThrottler.Throttle("Closing gather window"))
@@ -908,16 +908,16 @@ namespace ICE.Scheduler.Tasks
                 {
                     if (IceThrottler.Throttle("Desynthing the item"))
                     {
-                        if (!PlayerHelper.IsBusy)
+                        if (!Player.IsBusy)
                             ChillCore.Automation.Callback.Fire(desynthWindow, true, 12, 0);
                     }
                 }
-                else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
+                else if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
                 {
                     if (IceThrottler.Throttle("Opening the desynth window"))
                         missionInfo.StellerReduction();
                 }
-                else if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var moonHud) && moonHud.IsAddonReady)
+                else if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>("WKSHud", out var moonHud) && moonHud.IsAddonReady)
                 {
                     if (IceThrottler.Throttle("Opening the moon hud"))
                     {

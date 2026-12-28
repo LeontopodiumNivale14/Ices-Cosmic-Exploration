@@ -5,7 +5,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
     {
         public static void Draw()
         {
-            if (EcHelpers.TryGetAddonMaster<EcAddon.WKSHud>("WKSHud", out var HudAddon))
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>("WKSHud", out var HudAddon))
             {
                 if (ImGui.Button("Mission"))
                 {

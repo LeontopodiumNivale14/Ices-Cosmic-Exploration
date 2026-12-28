@@ -80,7 +80,7 @@ namespace ICE.Scheduler.Tasks
         }
         private static bool? SelectShop()
         {
-            if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
             {
                 IceLogging.Debug("Shop Exchange Currency Addon is Ready!");
                 return true;
@@ -110,7 +110,7 @@ namespace ICE.Scheduler.Tasks
                         YesNo.Yes();
                     }
                 }
-                else if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+                else if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
                 {
                     // There's only 1 item here. So we just need to make sure we have enough to buy it
                     var currency = shopExchange.CurrencyAmount;
@@ -151,7 +151,7 @@ namespace ICE.Scheduler.Tasks
         private static bool? ExitDroneShop()
         {
             string tag = "[Task: ArtifactBuy | Exit Shop]";
-            if (EcHelpers.TryGetAddonMaster<EcAddon.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.ShopExchangeCurrency>("ShopExchangeCurrency", out var shopExchange) && shopExchange.IsAddonReady)
             {
                 if (IceThrottler.Throttle("Closing the window"))
                 {
@@ -263,7 +263,7 @@ namespace ICE.Scheduler.Tasks
 
             if (marker != null)
             {
-                if (EcHelpers.TryGetAddonMaster<EcAddon.WKSMission>("WKSMission", out var hud) && hud.IsAddonReady)
+                if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var hud) && hud.IsAddonReady)
                 {
                     if (IceThrottler.Throttle("Close mission window"))
                         GenericHandlers.FireCallback("WKSMission", true, -1);
