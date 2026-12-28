@@ -1,5 +1,6 @@
 using Dalamud.Game.Text;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility.Raii;
 using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using ICE.Ui.MainUi;
@@ -62,6 +63,11 @@ namespace ICE.Ui
             SelectableSidebar.AutoSelectMoonUpdate(C.AutoSelectMoon);
 
             MissionDetails();
+            if (SchedulerMain.State == IceState.Idle && SchedulerMain.FocusWarning is { } warning)
+            {
+                using (ImRaii.PushColor(ImGuiCol.Text, EColor.Yellow))
+                    ImGui.TextWrapped(warning);
+            }
 
             if (ImGui.BeginTable("Weather/Time Info", 4, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
             {
@@ -84,6 +90,8 @@ namespace ICE.Ui
                 ImGui.EndTable();
             }
 
+            if (SchedulerMain.State != IceState.Idle && SchedulerMain.RunStatus.Length > 0)
+                ImGui.TextWrapped(SchedulerMain.RunStatus);
             ClassExpDetails();
 
             ClassRelicDetails();
@@ -179,7 +187,7 @@ namespace ICE.Ui
             if (ImGui.IsItemHovered())
             {
                 ImGui.BeginTooltip();
-                ImGui.Text(running ? "Stop" : "Start");
+                ImGui.Text(running ? "Stop" : SchedulerMain.FocusWarning ?? "Start");
                 ImGui.EndTooltip();
             }
 

@@ -271,18 +271,7 @@ public class IceCosmicExplorationIPC
         if (battleJob is 0 or (>= 8 and <= 18))
             return "the turn-in needs a battle job to take the tool off";
 
-        var gearsets = RaptureGearsetModule.Instance();
-        var hasGearset = false;
-        foreach (ref var gearset in gearsets->Entries)
-        {
-            if (gearsets->IsValidGearset(gearset.Id) && gearset.ClassJob == battleJob)
-            {
-                hasGearset = true;
-                break;
-            }
-        }
-
-        if (!hasGearset)
+        if (!GearsetHandler.HasGearset(battleJob))
             return "no gearset for the battle job";
         if (!CosmicHelper.Cosmic_ClassInfo().TryGetValue(job, out var info) || info.Stage_Current < 1 || info.CurrentExp.Count == 0)
             return "the class has no cosmic tool yet, or its research hasn't loaded";

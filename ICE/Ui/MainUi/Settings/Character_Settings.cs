@@ -270,6 +270,17 @@ namespace ICE.Ui.MainUi.Settings
             ImGuiEx.IconWithText(FontAwesomeIcon.Wrench, "Global Artisan Settings");
             ImGui.Dummy(new Vector2(0, 5));
 
+            if (ov == null)
+            {
+                bool restricted = C.CraftConsumablesMasterOrExpertOnly;
+                if (ImGui.Checkbox("Use food and medicine only for Master missions or Expert recipes", ref restricted))
+                {
+                    C.CraftConsumablesMasterOrExpertOnly = restricted;
+                    C.Save();
+                }
+                ImGuiEx.HelpMarker("Applies to crafting on all characters, including per-recipe overrides. Other crafts skip food and medicine even if Artisan has defaults. Gathering food and manuals are unchanged.");
+            }
+
             // Resolve which artisan objects we're actually editing
             var craft_Standard = ov?.Artisan_GlobalStandard ?? C.Artisan_GlobalStandard;
             var craft_Expert = ov?.Artisan_GlobalExpert ?? C.Artisan_GlobalExpert;

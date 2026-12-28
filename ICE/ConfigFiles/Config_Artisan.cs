@@ -9,6 +9,7 @@ public partial class Config
 {
     public bool Artisan_RaphaelForce { get; set; } = true;
     public bool Artisan_RaphaelMaster { get; set; } = false;
+    public bool CraftConsumablesMasterOrExpertOnly { get; set; }
     public bool MigratedOldArtisan { get; set; } = false;
 
     public Global_Artisan Artisan_GlobalStandard { get; set; } = new();

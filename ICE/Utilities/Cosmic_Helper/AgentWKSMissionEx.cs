@@ -88,7 +88,7 @@ public static unsafe class AgentWKSMissionEx
     {
         if (_jobIndexToClassJobId == null || agent == null || agent->Data == null) return false;
 
-        byte jobIndex = 0;
+        byte jobIndex = byte.MaxValue;
         for (byte i = 0; i <= 11; i++)
         {
             if (_jobIndexToClassJobId(agent, i) != classJobId) continue;
@@ -96,6 +96,7 @@ public static unsafe class AgentWKSMissionEx
             break;
         }
 
+        if (jobIndex == byte.MaxValue) return false;
         agent->SelectedTab = categoryTab;
         agent->Data->SelectedJobIndex = jobIndex;
         agent->Data->UpdateFlags = 1;

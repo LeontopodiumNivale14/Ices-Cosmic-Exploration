@@ -14,6 +14,7 @@ namespace ICE.Ui.MainUi.Settings
         || C.StopWhenLevel
         || C.StopOnceHitCosmoCredits
         || C.StopOnceHitLunarCredits
+        || C.StopAtRelicLv
         || C.StopOnceRelicFinished
         || C.StopOnceStandardMissionsGolded
         || C.StopWhenMasteryComplete;
