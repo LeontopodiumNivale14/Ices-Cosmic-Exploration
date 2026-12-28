@@ -12,7 +12,7 @@ namespace ICE.Scheduler.Tasks
         public static void Enqueue()
         {
             var Id = CosmicHelper.CurrentLunarMission;
-            var mission = CosmicHelper.SheetMissionDict[Id];
+            var mission = CosmicInfo.Missions[Id];
 
             var jobs = mission.Jobs;
 
@@ -55,7 +55,7 @@ namespace ICE.Scheduler.Tasks
 
             if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
             {
-                if (CosmicHelper.SheetMissionDict.TryGetValue(currentMission, out var sheetInfo))
+                if (CosmicInfo.Missions.TryGetValue(currentMission, out var sheetInfo))
                 {
                     var rank = CurrentRank();
                     var currentScore = CosmicHandler.GetScore();
@@ -71,7 +71,7 @@ namespace ICE.Scheduler.Tasks
                     else if (sheetInfo.IsCritical)
                     {
                         IceLogging.Verbose($"We need to check to see if we have the minimum amount of items for the critical, checking now", tag);
-                        foreach (var fishItem in sheetInfo.Gathering_Min)
+                        foreach (var fishItem in sheetInfo.GatherItems)
                         {
                             if (PlayerHelper.GetItemCount(fishItem.Key, out var amount))
                             {
@@ -217,12 +217,12 @@ namespace ICE.Scheduler.Tasks
             if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var id = CosmicHelper.CurrentLunarMission;
-                if (CosmicHelper.SheetMissionDict.TryGetValue(id, out var sheet))
+                if (CosmicInfo.Missions.TryGetValue(id, out var sheet))
                 {
 
                     if (sheet.Attributes.HasFlag(MissionAttributes.Critical))
                     {
-                        if (currentScore < sheet.BronzeScore)
+                        if (currentScore < sheet.ScoreInfo.Bronze)
                         {
                             IceLogging.Info("We still need score for the critical mission, so going to craft some more", tag);
                             SchedulerMain.State = IceState.Craft;
@@ -262,7 +262,7 @@ namespace ICE.Scheduler.Tasks
                         {
                             var config = C.MissionConfig[id];
 
-                            var sheetInfo = CosmicHelper.SheetMissionDict[currentMission];
+                            var sheetInfo = CosmicInfo.Missions[currentMission];
 
                             if (sheetInfo.IsMaster)
                             {
@@ -274,7 +274,7 @@ namespace ICE.Scheduler.Tasks
 
                                 if (sheetInfo.Jobs.ContainsAny(CosmicHelper.CrafterJobList) && config.TurninGoal is TurninState.Master_Items)
                                 {
-                                    var craftItem = sheetInfo.Crafts_Main.FirstOrDefault();
+                                    var craftItem = sheetInfo.MainCrafts.FirstOrDefault();
                                     var itemId = craftItem.Value.ItemId;
                                     shouldTurnin = PlayerHelper.GetItemCount(itemId, out var count) && count >= config.Master_Items && rank >= MissionRank.Gold;
                                     if (EzThrottler.Throttle("Item Count Message"))
@@ -349,11 +349,11 @@ namespace ICE.Scheduler.Tasks
             if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>(out var missionInfo) && missionInfo.IsAddonReady)
             {
                 var id = CosmicHelper.CurrentLunarMission;
-                if (CosmicHelper.SheetMissionDict.TryGetValue(id, out var sheet))
+                if (CosmicInfo.Missions.TryGetValue(id, out var sheet))
                 {
                     if (sheet.Attributes.HasFlag(MissionAttributes.Critical))
                     {
-                        foreach (var item in sheet.Gathering_Min)
+                        foreach (var item in sheet.GatherItems)
                         {
                             if (PlayerHelper.GetItemCount(item.Key, out var count) && count < item.Value)
                             {
@@ -403,7 +403,7 @@ namespace ICE.Scheduler.Tasks
                         else
                         {
                             var config = C.MissionConfig[id];
-                            var sheetInfo = CosmicHelper.SheetMissionDict[id];
+                            var sheetInfo = CosmicInfo.Missions[id];
 
                             if (sheetInfo.IsMaster)
                             {

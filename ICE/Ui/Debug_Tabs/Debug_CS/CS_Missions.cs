@@ -45,7 +45,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_CS
 
                 foreach (var mission in missionList)
                 {
-                    if (CosmicHelper.SheetMissionDict.TryGetValue(mission, out var sheetInfo))
+                    if (CosmicInfo.Missions.TryGetValue(mission, out var sheetInfo))
                     {
                         ImGui.TableNextRow();
                         ImGui.TableSetColumnIndex(0);

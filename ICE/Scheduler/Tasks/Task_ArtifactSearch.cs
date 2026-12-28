@@ -4,6 +4,7 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -170,7 +171,7 @@ namespace ICE.Scheduler.Tasks
         public static bool CanBuyDroneBoxes()
         {
             var territory = Player.Territory.RowId;
-            if (!CosmicMoonRegistry.TryGetDronebit(territory, out var dronebitInfo))
+            if (!MoonRegistery.TryGetDronebit(territory, out var dronebitInfo))
                 return false;
 
             bool shouldBuyItems = false;
@@ -257,7 +258,7 @@ namespace ICE.Scheduler.Tasks
 
             var mapMarkers = GetAllEventMarkers();
             var marker = mapMarkers.Where(x => x.IconId == 63989).FirstOrDefault();
-            if (!CosmicMoonRegistry.TryGetDronebit(Player.Territory.RowId, out var dronebit))
+            if (!MoonRegistery.TryGetDronebit(Player.Territory.RowId, out var dronebit))
                 return false;
 
             uint itemId = dronebit.boxId;
@@ -351,7 +352,7 @@ namespace ICE.Scheduler.Tasks
                 }
 
                 var actionManager = ActionManager.Instance();
-                if (!CosmicMoonRegistry.TryGetDronebit(Player.Territory.RowId, out var dronebit))
+                if (!MoonRegistery.TryGetDronebit(Player.Territory.RowId, out var dronebit))
                     return false;
 
                 uint itemId = dronebit.boxId;
@@ -409,7 +410,7 @@ namespace ICE.Scheduler.Tasks
         }
         private static unsafe void UseDrone()
         {
-            if (!CosmicMoonRegistry.TryGetDronebit(Player.Territory.RowId, out var dronebit))
+            if (!MoonRegistery.TryGetDronebit(Player.Territory.RowId, out var dronebit))
                 return;
 
             uint itemId = dronebit.boxId;

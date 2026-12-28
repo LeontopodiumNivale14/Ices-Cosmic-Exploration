@@ -1,7 +1,8 @@
 ﻿using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using ICE.Utilities.Cosmic_Helper;
-using ICE.Utilities.Sheets;
+using ICE.Utility_Ex;
+using ICE.Utility_Ex.Sheets;
 
 namespace ICE.Ui.Debug_Tabs.Debug_Ui
 {
@@ -30,7 +31,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                 // In cosmic zone use where you are; otherwise Sinus so debug tools still work out of hub.
                 var territoryId = PlayerHelper.IsInCosmicZone()
                     ? Player.Territory.RowId
-                    : CosmicMoonRegistry.Sinus.TerritoryId;
+                    : MoonRegistery.Sinus.TerritoryId;
                 Utils.SetGatheringRing(territoryId, _x, _y, _radius);
             }
             ImGui.SetNextItemWidth(125);

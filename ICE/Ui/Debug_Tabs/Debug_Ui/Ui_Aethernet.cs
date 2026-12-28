@@ -82,7 +82,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
                         ImGui.TableNextColumn();
                         var unlocked = AethernetUnlocked(entry.AethernetId) ? FontAwesomeIcon.Check : FontAwesomeIcon.XmarksLines;
-                        ImGuiEx.Icon(unlocked);
+                        IceGui.Icon(unlocked);
                     }
                 }
 

@@ -1,4 +1,5 @@
 ﻿using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -114,7 +115,7 @@ public static class GatheringRouteLoader
 
     public static void SaveRoute(GatheringRoute route)
     {
-        if (!CosmicMoonRegistry.TryGetMoon(route.TerritoryId, out var moon))
+        if (!MoonRegistery.TryGetMoon(route.TerritoryId, out var moon))
         {
             PluginLog.Error($"SaveRoute: unknown territory {route.TerritoryId} for route {route.RouteId}");
             return;
@@ -136,7 +137,7 @@ public static class GatheringRouteLoader
     // ── Stubs ────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Creates stub route files for any gathering missions in SheetMissionDict
+    /// Creates stub route files for any gathering missions in CosmicInfo.Missions
     /// that don't already have a route file. Node is left null until captured in-mission.
     /// </summary>
     public static HashSet<uint> CreateMissingStubs(bool dryRun = false)
@@ -144,22 +145,22 @@ public static class GatheringRouteLoader
         var routes = LoadedRoutes;
         var created = new HashSet<uint>();
 
-        foreach (var (missionId, info) in CosmicHelper.SheetMissionDict)
+        foreach (var (missionId, info) in CosmicInfo.Missions)
         {
             if (!info.Jobs.Contains(16) && !info.Jobs.Contains(17))
                 continue;
 
-            if (routes.ContainsKey(info.Gather_MapKey))
+            if (routes.ContainsKey(info.MapInfo.GatherKey))
                 continue;
 
             uint jobId = info.Jobs.Contains(17) ? 17u : 16u;
 
-            IceLogging.Info($"Missing stub: route {info.Gather_MapKey}, territory {info.TerritoryId}, job {jobId}");
+            IceLogging.Info($"Missing stub: route {info.MapInfo.GatherKey}, territory {info.MapInfo.TerritoryId}, job {jobId}");
 
             var stub = new GatheringRoute
             {
-                RouteId = info.Gather_MapKey,
-                TerritoryId = info.TerritoryId,
+                RouteId = info.MapInfo.GatherKey,
+                TerritoryId = info.MapInfo.TerritoryId,
                 GatheringJobId = jobId,
                 Author = string.IsNullOrWhiteSpace(C.AuthorName) ? "Ice" : C.AuthorName,
                 Nodes = null
@@ -167,7 +168,7 @@ public static class GatheringRouteLoader
 
             if (!dryRun)
                 SaveRoute(stub);
-            created.Add(info.Gather_MapKey);
+            created.Add(info.MapInfo.GatherKey);
         }
 
         IceLogging.Info(dryRun

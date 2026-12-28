@@ -7,6 +7,7 @@ using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using FFXIVClientStructs.STD;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
@@ -175,7 +176,7 @@ namespace ICE.Utilities
                 if (!wks->IsAgentActive())
                     return allMissions;
 
-                if (Player.Territory.RowId != CosmicMoonRegistry.Auxesia.TerritoryId)
+                if (Player.Territory.RowId != MoonRegistery.Auxesia.TerritoryId)
                     return allMissions;
 
                 StdVector<MissionEntry> masterList = default;

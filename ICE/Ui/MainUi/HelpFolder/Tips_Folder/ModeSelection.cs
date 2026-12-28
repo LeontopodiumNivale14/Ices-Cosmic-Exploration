@@ -50,7 +50,7 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
         private static void StandardMode()
         {
             ImGui.Dummy(new(0, 5));
-            ImGuiEx.IconWithText(FontAwesomeIcon.List, "Standard");
+            IceGui.Icon(FontAwesomeIcon.List, "Standard");
             ImGui.TextWrapped(
                 "The most straightforward mode. Standard runs only the missions you have enabled " +
                 "for your current class — you pick what you want done, and it handles the rest.");
@@ -67,7 +67,7 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
         private static void RelicGrind()
         {
             ImGui.Dummy(new(0, 5));
-            ImGuiEx.IconWithText(FontAwesomeIcon.ArrowUpRightDots, "Relic Grind");
+            IceGui.Icon(FontAwesomeIcon.ArrowUpRightDots, "Relic Grind");
 
             ImGui.TextWrapped(
                 "A mode designed to automate mission selection for relic progression with minimal intervention. " +
@@ -88,7 +88,7 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
         public static void GoldCompletion()
         {
             ImGui.Dummy(new(0, 5));
-            ImGuiEx.IconWithText(FontAwesomeIcon.Trophy, "Gold Completion");
+            IceGui.Icon(FontAwesomeIcon.Trophy, "Gold Completion");
 
             ImGui.TextWrapped(
                 "A very direct mode of aiming to get a gold completion of every single mission that is not currently gold-completed." +
@@ -104,7 +104,7 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
         public static void LevelingMode()
         {
             ImGui.Dummy(new(0, 5));
-            ImGuiEx.IconWithText(FontAwesomeIcon.Leaf, "Leveling Mode");
+            IceGui.Icon(FontAwesomeIcon.Leaf, "Leveling Mode");
 
             ImGui.TextWrapped("A mode designed around selecting the best missions that give both the most experience, while also" +
                 "choosing the missions that can be done the quickest. These are all completed on bronze completion (aka the fastest you can complete a mission)" +
@@ -129,7 +129,7 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
         public static void CosmicAgenda()
         {
             ImGui.Dummy(new(0, 5));
-            ImGuiEx.IconWithText(FontAwesomeIcon.ClipboardList, "Cosmic Agenda | Agenda Mode");
+            IceGui.Icon(FontAwesomeIcon.ClipboardList, "Cosmic Agenda | Agenda Mode");
 
             ImGui.TextWrapped("The mode to help combine (most) of the other modes into one little playlist so you can set and forget." +
                 "The purpose of this is to allow you to organize when and what order you want to do things");

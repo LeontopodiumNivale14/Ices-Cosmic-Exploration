@@ -3,6 +3,7 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using ICE.ExtraUtil;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using InteropGenerator.Runtime.Attributes;
 using System.Collections.Generic;
 using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
@@ -89,7 +90,7 @@ namespace ICE.Scheduler.Tasks
             int bookletAmount = 100;
             var bookletBuyAmount = C.BookletBuy_Amount;
 
-            if (CosmicMoonRegistry.TokenIds.TryGetValue(territory, out var tokenInfo))
+            if (MoonRegistery.TokenIds.TryGetValue(territory, out var tokenInfo))
             {
                 if (PlayerHelper.GetItemCount(tokenInfo.tokenId, out var tokenCount))
                 {
@@ -105,7 +106,7 @@ namespace ICE.Scheduler.Tasks
             int mountAmount = 60;
             var mountBuyAmount = C.PlanetMount_Amount;
 
-            if (CosmicMoonRegistry.TokenIds.TryGetValue(territory, out var tokenInfo))
+            if (MoonRegistery.TokenIds.TryGetValue(territory, out var tokenInfo))
             {
                 if (PlayerHelper.GetItemCount(tokenInfo.bookletId, out var bookletCount))
                 {
@@ -479,7 +480,7 @@ namespace ICE.Scheduler.Tasks
             string tag = "Shop Exchange: Planet Booklets";
 
             var territory = Player.Territory.RowId;
-            if (CosmicMoonRegistry.TokenIds.TryGetValue(territory, out var tokenInfo) 
+            if (MoonRegistery.TokenIds.TryGetValue(territory, out var tokenInfo) 
                 && PlayerHelper.GetItemCount(tokenInfo.tokenId, out var tokenCount))
             {
                 if (GenericHelpers.TryGetAddonMaster<Request>(out var request) && request.IsAddonReady)
@@ -586,7 +587,7 @@ namespace ICE.Scheduler.Tasks
             string tag = "Shop Exchange: Planet Mount";
 
             var territory = Player.Territory.RowId;
-            if (CosmicMoonRegistry.TokenIds.TryGetValue(territory, out var tokenInfo)
+            if (MoonRegistery.TokenIds.TryGetValue(territory, out var tokenInfo)
                 && PlayerHelper.GetItemCount(tokenInfo.bookletId, out var mountCount))
             {
                 if (GenericHelpers.TryGetAddonMaster<Request>(out var request) && request.IsAddonReady)

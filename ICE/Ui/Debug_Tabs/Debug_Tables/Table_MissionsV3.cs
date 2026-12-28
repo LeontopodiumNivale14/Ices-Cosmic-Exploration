@@ -31,14 +31,14 @@ internal class Table_MissionsV3
                     ? C.MissionFilter | MissionFilter.RedAlert
                     : C.MissionFilter & ~MissionFilter.RedAlert;
                 C.SaveDebounced();
-                MissionTable.SetFilterDirty();
+                MissionTable?.SetFilterDirty();
             }
 
             try
             {
-                if (MissionTable == null && CosmicHelper.SheetMissionDict.Count > 0)
+                if (MissionTable == null && CosmicInfo.Missions.Count > 0)
                 {
-                    foreach (var mission in CosmicHelper.SheetMissionDict)
+                    foreach (var mission in CosmicInfo.Missions)
                     {
                         MissionInfo missionDetails = new() { Id = mission.Key };
                         TableItems.Add(missionDetails);
@@ -46,10 +46,7 @@ internal class Table_MissionsV3
                     ItemCount = TableItems.Count();
                     MissionTable = new(TableItems);
                 }
-                var filterActive = MissionTable.FilteredItems.Count != 0 && MissionTable.FilteredItems.Count != ItemCount;
-                var filterCount = filterActive ? $" (of {ItemCount})" : "";
-                var height = ImGui.GetFrameHeight();
-                MissionTable.Draw(height + 4f);
+                MissionTable?.Draw();
             }
             catch (Exception ex)
             {

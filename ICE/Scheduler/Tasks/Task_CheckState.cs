@@ -2,6 +2,7 @@
 using ECommons.GameHelpers;
 using ICE.Sounds;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using TerraFX.Interop.Windows;
 using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
@@ -21,7 +22,7 @@ namespace ICE.Scheduler.Tasks
             SchedulerMain.MissionState = MissionAttributes.None;
 
             // Grabbing the mission info from the dictionary entry
-            var missionDictInfo = CosmicHelper.SheetMissionDict[missionId];
+            var missionDictInfo = CosmicInfo.Missions[missionId];
 
             // Updating the Mission state to be the same as the current mission that's fired.
             SchedulerMain.MissionState = missionDictInfo.Attributes;
@@ -147,7 +148,7 @@ namespace ICE.Scheduler.Tasks
                     if (C.StopOnceHitLunarCredits)
                     {
                         var territory = Player.Territory.RowId;
-                        if (!CosmicMoonRegistry.TryGetPlanetCreditItemId(territory, out var itemId))
+                        if (!MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
                             return false;
 
                         PlayerHelper.GetItemCount(itemId, out var credits);
@@ -230,7 +231,7 @@ namespace ICE.Scheduler.Tasks
                 if (C.StopOnceHitLunarCredits)
                 {
                     var territory = Player.Territory.RowId;
-                    if (!CosmicMoonRegistry.TryGetPlanetCreditItemId(territory, out var itemId))
+                    if (!MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
                         return false;
 
                     PlayerHelper.GetItemCount(itemId, out var credits);
@@ -377,7 +378,7 @@ namespace ICE.Scheduler.Tasks
                 return null;
 
             var jobName = CosmicHelper.ClassInfoDict.TryGetValue(jobId, out var jobClass) ? jobClass.JobName : jobId.ToString();
-            var moonName = CosmicMoonRegistry.GetDisplayName(territory);
+            var moonName = MoonRegistery.GetDisplayName(territory);
             string message = $"Stop When Standard Missions Golded is enabled.\n" +
                              $"All {total} standard missions are gold for {jobName} on {moonName} ({golded}/{total}).";
             Notification(message);
@@ -396,13 +397,13 @@ namespace ICE.Scheduler.Tasks
             var territory = Player.Territory.RowId;
             if (PlayerHelper.IsInCosmicZone())
             {
-                if (CosmicMoonRegistry.TryGetPlanetCreditItemId(territory, out var planetCreditId))
+                if (MoonRegistery.TryGetPlanetCreditItemId(territory, out var planetCreditId))
                     PlayerHelper.GetItemCount(planetCreditId, out planetCreditAmount);
             }
 
             // Dronebits exist on Oizys and Auxesia only — TryGetValue avoids throwing on Sinus/Phaenna
             int dronebitAmount = 5000;
-            if (CosmicMoonRegistry.TryGetDronebit(territory, out var dronebit))
+            if (MoonRegistery.TryGetDronebit(territory, out var dronebit))
                 PlayerHelper.GetItemCount(dronebit.creditId, out dronebitAmount);
 
             IceLogging.Verbose("Checking to see which one we're going to start (if any)", tag);
@@ -437,8 +438,8 @@ namespace ICE.Scheduler.Tasks
                     }
                 }
 
-                var sheetInfo = CosmicHelper.SheetMissionDict.Where(x => x.Value.Jobs.Contains(job))
-                    .Where(x => x.Value.TerritoryId == Player.Territory.RowId);
+                var sheetInfo = CosmicInfo.Missions.Where(x => x.Value.Jobs.Contains(job))
+                    .Where(x => x.Value.MapInfo.TerritoryId == Player.Territory.RowId);
 
                 var totalCompleted = sheetInfo.Where(x => x.Value.CompletionStatus is CosmicHelper.Status.Completed).ToList().Count();
                 var totalMissions = sheetInfo.Count();
@@ -446,8 +447,8 @@ namespace ICE.Scheduler.Tasks
                 var goal = entry.SelectedOption;
                 bool achieved = false;
 
-                if (CosmicMoonRegistry.IsMaxRelicPlaylistGoal(goal))
-                    achieved = relicLevel >= CosmicMoonRegistry.GetMaxRelicGoal(goal);
+                if (MoonRegistery.IsMaxRelicPlaylistGoal(goal))
+                    achieved = relicLevel >= MoonRegistery.GetMaxRelicGoal(goal);
                 else
                 achieved = goal switch
                 {
@@ -467,7 +468,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     var progress = goal switch
                     {
-                        _ when CosmicMoonRegistry.IsMaxRelicPlaylistGoal(goal) => $"{relicLevel}/{CosmicMoonRegistry.GetMaxRelicGoal(goal)}",
+                        _ when MoonRegistery.IsMaxRelicPlaylistGoal(goal) => $"{relicLevel}/{MoonRegistery.GetMaxRelicGoal(goal)}",
                         PlaylistOptions.SelectedRelicLv => $"{relicLevel}/{entry.SelectedRelicLevel}",
                         PlaylistOptions.CreditAmount => $"{creditAmount}/{entry.CreditAmount}",
                         PlaylistOptions.PlanetAmount => $"{planetCreditAmount}/{entry.PlanetAmount}",
@@ -563,12 +564,12 @@ namespace ICE.Scheduler.Tasks
                 return true;
             }
 
-            if (CosmicMoonRegistry.TryGetDronebit(territoryId, out var dronebitAmount))
+            if (MoonRegistery.TryGetDronebit(territoryId, out var dronebitAmount))
             {
                 BuyDrones = C.Cosmodrone_Buy && Task_ArtifactSearch.CanBuyDroneBoxes();
                 IceLogging.Verbose($"Buying drones? {BuyDrones}", tag);
             }
-            if (CosmicMoonRegistry.TryGetPlanetCreditItemId(territoryId, out var gambaCredits) && PlayerHelper.GetItemCount(gambaCredits, out var gambaAmount))
+            if (MoonRegistery.TryGetPlanetCreditItemId(territoryId, out var gambaCredits) && PlayerHelper.GetItemCount(gambaCredits, out var gambaAmount))
             {
                 IceLogging.Verbose($"{C.GambaAtAmount} >= {gambaAmount} && Gamba between runs {C.GambaBetweenRuns}");
                 GambaWheel = C.GambaAtAmount <= gambaAmount && C.GambaBetweenRuns;

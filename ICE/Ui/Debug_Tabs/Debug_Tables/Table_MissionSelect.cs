@@ -64,7 +64,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
 
                     ImGui.TableHeadersRow();
 
-                    foreach (var mission in CosmicHelper.SheetMissionDict)
+                    foreach (var mission in CosmicInfo.Missions)
                     {
                         var id = mission.Key;
                         var value = mission.Value;

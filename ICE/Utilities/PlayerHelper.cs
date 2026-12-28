@@ -6,6 +6,7 @@ using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using Lumina.Excel.Sheets;
 using System.Collections.Generic;
 
@@ -25,7 +26,7 @@ public class PlayerHelper
     }
 
     public static bool IsInCosmicZone() =>
-        CosmicMoonRegistry.IsKnownCosmicTerritory((uint)Svc.ClientState.TerritoryType);
+        MoonRegistery.IsKnownCosmicTerritory((uint)Svc.ClientState.TerritoryType);
 
     public static bool CustomIsBusy =>
         GenericHelpers.IsOccupied() || Player.IsCasting || Player.IsAnimationLocked;

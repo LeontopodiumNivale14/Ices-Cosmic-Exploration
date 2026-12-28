@@ -4,6 +4,7 @@ using Dalamud.Interface.Utility.Raii;
 using ECommons.GameHelpers;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.ImGuiTools;
+using ICE.Utility_Ex;
 using Newtonsoft.Json;
 using SharpDX.Direct2D1.Effects;
 using System;
@@ -22,7 +23,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
         private static List<PlaylistOptions> BuildPlaylistOptionsOrder()
         {
             var order = new List<PlaylistOptions> { PlaylistOptions.None };
-            order.AddRange(CosmicMoonRegistry.MaxRelicPlaylistOptions);
+            order.AddRange(MoonRegistery.MaxRelicPlaylistOptions);
             order.Add(PlaylistOptions.ToolMaxExp);
             order.Add(PlaylistOptions.MasteryScore);
             order.Add(PlaylistOptions.SelectedRelicLv);
@@ -85,7 +86,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         modeIcon = FontAwesomeIcon.ClipboardList;
                     }
 
-                    ImGuiEx.IconWithText(modeIcon, $"{modeType} Mode");
+                    IceGui.Icon(modeIcon, $"{modeType} Mode");
 
                     ImGui.SameLine(0, 10 * scale);
 
@@ -95,7 +96,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                     float yOffset = (textHeight - buttonHeight) / 2f;
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() + yOffset);
 
-                    if (ImGuiEx.IconButtonWithText(FontAwesomeIcon.Play, "Mode Selection"))
+                    if (IceGui.IconButtonWithText(FontAwesomeIcon.Play, "Mode Selection"))
                     {
                         ImGui.OpenPopup("Mode Select | Select Mode Window");
                     }
@@ -191,7 +192,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         {
                             var mode = ModeSelect.Standard;
                             if (SelectedOption is PlaylistOptions.SelectedRelicLv
-                                || CosmicMoonRegistry.IsMaxRelicPlaylistGoal(SelectedOption))
+                                || MoonRegistery.IsMaxRelicPlaylistGoal(SelectedOption))
                             {
                                 mode = ModeSelect.RelicMode;
                             }
@@ -428,11 +429,11 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
             };
         }
 
-        private static ImGuiEx.RealtimeDragDrop<AgendaInfo>? _dragDrop;
+        private static IceGui.RealtimeDragDrop<AgendaInfo>? _dragDrop;
         private static void CosmicAgendaTable()
         {
             // Initialize drag/drop if it doesn't exist
-            _dragDrop ??= new ImGuiEx.RealtimeDragDrop<AgendaInfo>(
+            _dragDrop ??= new IceGui.RealtimeDragDrop<AgendaInfo>(
                 "CosmicAgendaDragDrop",
                 (info) => $"{info.SelectedJob}_{info.SelectedOption}_{info.GetHashCode()}", // Unique ID generator
                 smallButton: false
@@ -649,7 +650,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                         agendaInfo.SelectedMode = option;
                                         C.Save();
                                     }
-                                    ImGuiEx.HelpMarker(MainWindow.HelpInfoText(option));
+                                    IceGui.HelpMarker(MainWindow.HelpInfoText(option));
 
                                     if (isSelected)
                                     {
@@ -663,10 +664,10 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         // Same standard-mission check for every hub — driven by CosmicMoonRegistry, not per-moon copy/paste
                         if (currentMode == ModeSelect.Standard && PlayerHelper.IsInCosmicZone())
                         {
-                            var currentMoon = CosmicMoonRegistry.GetMoonForTerritory(Player.Territory.RowId);
+                            var currentMoon = MoonRegistery.GetMoonForTerritory(Player.Territory.RowId);
                             if (currentMoon != null)
                             {
-                                var standardCount = CosmicMoonRegistry.CountEnabledStandardMissions(currentMoon.TerritoryId, agendaInfo.SelectedJob);
+                                var standardCount = MoonRegistery.CountEnabledStandardMissions(currentMoon.TerritoryId, agendaInfo.SelectedJob);
 
                                 if (standardCount == 0)
                                 {
@@ -676,13 +677,13 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
 
                                     ImGui.SameLine();
                                     ImGui.AlignTextToFramePadding();
-                                    ImGui_Ice.IconWithTooltip(Dalamud.Interface.FontAwesomeIcon.ExclamationTriangle, tooltip, false);
+                                    IceGui.IconWithTooltip(Dalamud.Interface.FontAwesomeIcon.ExclamationTriangle, tooltip, false);
                                 }
                             }
                         }
 
                         ImGui.TableNextColumn();
-                        if (ImGuiEx.IconButton(Dalamud.Interface.FontAwesomeIcon.Trash))
+                        if (IceGui.IconButton(Dalamud.Interface.FontAwesomeIcon.Trash))
                         {
                             C.Cosmic_Agenda.Remove(agendaInfo);
                             C.Save();
@@ -697,7 +698,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                             var job = agendaInfo.SelectedJob;
                             var territory = Player.Territory.RowId;
 
-                            if (CosmicMoonRegistry.IsMaxRelicPlaylistGoal(selectedOption)
+                            if (MoonRegistery.IsMaxRelicPlaylistGoal(selectedOption)
                                 || selectedOption is PlaylistOptions.SelectedRelicLv
                                 || selectedOption is PlaylistOptions.ToolMaxExp)
                             {
@@ -709,7 +710,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                 {
                                     PlaylistOptions.ToolMaxExp => MaxToolProgress(job, false),
                                     PlaylistOptions.SelectedRelicLv => agendaInfo.SelectedRelicLevel,
-                                    _ => CosmicMoonRegistry.GetMaxRelicGoal(selectedOption),
+                                    _ => MoonRegistery.GetMaxRelicGoal(selectedOption),
                                 };
                             }
                             else if (selectedOption is PlaylistOptions.ClassLevel)
@@ -727,7 +728,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                             }
                             else if (selectedOption is PlaylistOptions.PlanetAmount)
                             {
-                                if (CosmicMoonRegistry.TryGetPlanetCreditItemId(territory, out var gambaCredits) && PlayerHelper.GetItemCount(gambaCredits, out var gambaAmount))
+                                if (MoonRegistery.TryGetPlanetCreditItemId(territory, out var gambaCredits) && PlayerHelper.GetItemCount(gambaCredits, out var gambaAmount))
                                 {
                                     current = gambaAmount;
                                     goal = agendaInfo.PlanetAmount;
@@ -735,7 +736,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                             }
                             else if (selectedOption is PlaylistOptions.DronebitAmount)
                             {
-                                if (CosmicMoonRegistry.TryGetDronebit(territory, out var dronebitAmount))
+                                if (MoonRegistery.TryGetDronebit(territory, out var dronebitAmount))
                                 {
                                     PlayerHelper.GetItemCount(dronebitAmount.creditId, out var count);
 
@@ -753,9 +754,9 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                             {
                                 var planet = Player.Territory.RowId;
 
-                                var sheetInfo = CosmicHelper.SheetMissionDict
+                                var sheetInfo = CosmicInfo.Missions
                                     .Where(x => x.Value.Jobs.Contains(agendaInfo.SelectedJob))
-                                    .Where(x => x.Value.TerritoryId == planet);
+                                    .Where(x => x.Value.MapInfo.TerritoryId == planet);
 
                                 current = sheetInfo.Where(x => x.Value.CompletionStatus is CosmicHelper.Status.Gold).ToList().Count();
                                 goal = sheetInfo.Count();

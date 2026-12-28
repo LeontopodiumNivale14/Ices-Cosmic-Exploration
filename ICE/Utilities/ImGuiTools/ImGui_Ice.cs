@@ -44,223 +44,6 @@ public static partial class ImGui_Ice
 
         return Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), greyJobIcon).GetWrapOrEmpty();
     }
-    public static bool Sidebar_CollaspableHeader(string label, SidebarTabs tab, FontAwesomeIcon? icon = null, IDalamudTextureWrap? imageTexture = null)
-    {
-        float scale = ImGuiHelpers.GlobalScale;
-
-        // Default Colors for Theming. This is really here to make sure it's formatted as I want it to be
-        var headerColor = ImGui.GetColorU32(ImGuiCol.Header);
-        var textColor = ImGui.GetColorU32(ImGuiCol.Text);
-
-        // Need these here for two reasons:
-        // 1: drawList allows me to create un-conventional things that isn't included in the Imgui Library
-        // 2: curserPos allows me to grab the absolute position, which is necessary to make sure things are lined up properly
-        var drawList = ImGui.GetWindowDrawList();
-        var cursorPos = ImGui.GetCursorScreenPos();
-
-        // This is currently how I'm going to autosize it based on the contents of the window.
-        // (as of typing this). It gets the width of the window and expands it on that (these are meant for the sidebar)
-        // Height is scaled based on the global font scale
-        float width = ImGui.GetContentRegionAvail().X;
-        float height = 30 * scale;
-
-        // Check for click, nice little rectangle area where it can be clicked at. This takes in account the above things to make sure it's only clicking within this area
-        bool isHovered = ImGui.IsMouseHoveringRect(cursorPos, new Vector2(cursorPos.X + width, cursorPos.Y + height));
-        bool isClicked = isHovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left);
-        bool isExpanded = C.ExpandedTabs.HasFlag(tab);
-
-        if (isClicked)
-        {
-            // I hate fucking ? statments lol
-            C.ExpandedTabs = isExpanded
-                ? C.ExpandedTabs & ~tab  // was on → turn off 
-                : C.ExpandedTabs | tab;  // was off → turn on
-            C.SaveDebounced();
-
-            isExpanded = C.ExpandedTabs.HasFlag(tab);
-        }
-
-        // Change header color slightly on hover, just a nice QOL
-        if (isHovered)
-            headerColor = ImGui.GetColorU32(ImGuiCol.HeaderHovered);
-
-        // Drawing the rectangle itself/ custom thingy. This is the container for all the fancy smancy stuff.
-        // Border radius scaled
-        drawList.AddRectFilled(cursorPos, new Vector2(cursorPos.X + width, cursorPos.Y + height), headerColor, 5.0f * scale);
-
-        // Calculating the vertical spacing here, need to make sure it fits within our custom box nice and cozy
-        float imageSize = 23 * scale; // Used for images specifically, since I like things being aligned with each other
-        float textHeight = ImGui.CalcTextSize(label).Y;
-        float verticalPadding = (height - textHeight) / 2;
-
-        // Adding some padding to the left, don't need it feeling like it's right against the box. We're making somewhat bubbly things
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() + verticalPadding);
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 8 * scale);
-
-        // Drawing either an image, icon, or nothing at all (should really only be the first 2, but on the off chance I decide to just use text)
-        if (imageTexture != null)
-        {
-            // Calculating the offset here to center the image with the text (OCD here)
-            float imageYOffset = (textHeight - imageSize) / 2;
-            ImGui.SetCursorPosY(ImGui.GetCursorPosY() + imageYOffset);
-
-            // Adding a little bit of padding here for the image -> text (scaled)
-            ImGui.SetCursorPosX(ImGui.GetCursorPosX() - 4 * scale); // Current set to -4 to bring it closer, but can be changed to give it more space (lowering the number) or removing more space (increasing number)
-
-            ImGui.Image(imageTexture.Handle, new Vector2(imageSize, imageSize));
-
-            // Resetting the Y position for text, to make sure it lines up (scaled spacing)
-            ImGui.SameLine(0, 2 * scale);
-            ImGui.SetCursorPosY(ImGui.GetCursorPosY() - imageYOffset);
-        }
-        else if (icon.HasValue)
-        {
-            ImGui.PushStyleColor(ImGuiCol.Text, textColor); // Disabled text color here to match the rest of it
-            ImGuiEx.Icon(icon.Value);
-            ImGui.PopStyleColor();
-            ImGui.SameLine();
-        }
-        else
-        {
-            // No icon, just adding some sameline spacing
-            ImGui.SameLine();
-        }
-
-        // Actual label here
-        ImGui.PushStyleColor(ImGuiCol.Text, textColor);
-        ImGui.Text(label);
-        ImGui.PopStyleColor();
-
-        // Replace the badge count section with the caret icon (scaled padding)
-        float iconSize = ImGui.CalcTextSize(FontAwesomeIcon.CaretDown.ToIconString()).X;
-        float rightPadding = 10 * scale;
-
-        float iconXPos = cursorPos.X + width - iconSize - rightPadding;
-        float iconYPos = cursorPos.Y + verticalPadding;
-
-        ImGui.SetCursorScreenPos(new Vector2(iconXPos, iconYPos));
-        ImGui.PushStyleColor(ImGuiCol.Text, textColor);
-        ImGuiEx.Icon(isExpanded ? FontAwesomeIcon.CaretSquareDown : FontAwesomeIcon.CaretSquareRight);
-        ImGui.PopStyleColor();
-
-        // Last but not least, resetting it for the next thing here:
-        ImGui.SetCursorScreenPos(new Vector2(cursorPos.X, cursorPos.Y + height));
-        ImGui.Spacing();
-
-        return isExpanded;
-    }
-    public static void DrawSelectable_Icon(FontAwesomeIcon icon, string label, WindowSelection tab)
-    {
-        bool isSelected = C.SelectedTab == tab;
-        float scale = ImGuiHelpers.GlobalScale;
-
-        // Change background color if selected
-        if (isSelected)
-        {
-            ImGui.PushStyleColor(ImGuiCol.Header, ImGui.GetColorU32(ImGuiCol.HeaderActive));
-        }
-
-        // Indent for items under categories (scaled)
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 16 * scale);
-
-        float width = ImGui.GetContentRegionAvail().X;
-
-        // Invisible selectable as the clickable area (scaled height)
-        if (ImGui.Selectable($"##{label}_{tab.ToString()}", isSelected, ImGuiSelectableFlags.None, new Vector2(width, 25 * scale)))
-        {
-            C.SelectedTab = tab;
-            C.SaveDebounced();
-        }
-
-        if (isSelected)
-        {
-            ImGui.PopStyleColor();
-
-            // Draw colored bar on the left side
-            var drawList = ImGui.GetWindowDrawList();
-            var rectMin = ImGui.GetItemRectMin();
-            var rectMax = ImGui.GetItemRectMax();
-
-            // Draw a 3-4 pixel wide bar on the left (scaled)
-            drawList.AddRectFilled(
-                rectMin,
-                new Vector2(rectMin.X + 3 * scale, rectMax.Y),
-                ImGui.GetColorU32(new Vector4(0.4f, 0.7f, 1.0f, 1.0f)) // Your accent color here
-            );
-        }
-
-        // Get the position of that selectable we just drew
-        float itemY = ImGui.GetItemRectMin().Y;
-
-        // Set cursor back to draw icon and text on top (scaled offsets)
-        ImGui.SetCursorScreenPos(new Vector2(ImGui.GetItemRectMin().X + 8 * scale, itemY + 4 * scale));
-
-        ImGuiEx.Icon(icon);
-        ImGui.SameLine();
-        ImGui.Text(label);
-
-        // Add small spacing between items (scaled)
-        ImGui.Dummy(new Vector2(0, 2 * scale));
-    }
-    public static void DrawSelectable_Image(uint iconId, string label, WindowSelection tab)
-    {
-        bool isSelected = C.SelectedTab == tab;
-        float scale = ImGuiHelpers.GlobalScale;
-
-        // Change background color if selected
-        if (isSelected)
-        {
-            ImGui.PushStyleColor(ImGuiCol.Header, ImGui.GetColorU32(ImGuiCol.HeaderActive));
-        }
-
-        // Indent for items under categories (scaled)
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 16 * scale);
-
-        float width = ImGui.GetContentRegionAvail().X;
-
-        // Invisible selectable as the clickable area (scaled height)
-        if (ImGui.Selectable($"##{label}_{tab.ToString()}", isSelected, ImGuiSelectableFlags.None, new Vector2(width, 25 * scale)))
-        {
-            C.SelectedTab = tab;
-            C.SaveDebounced();
-        }
-
-        if (isSelected)
-        {
-            ImGui.PopStyleColor();
-
-            // Draw colored bar on the left side
-            var drawList = ImGui.GetWindowDrawList();
-            var rectMin = ImGui.GetItemRectMin();
-            var rectMax = ImGui.GetItemRectMax();
-
-            // Draw a 3-4 pixel wide bar on the left (scaled)
-            drawList.AddRectFilled(
-                rectMin,
-                new Vector2(rectMin.X + 3 * scale, rectMax.Y),
-                ImGui.GetColorU32(new Vector4(0.4f, 0.7f, 1.0f, 1.0f)) // Your accent color here
-            );
-        }
-
-        // Get the position of that selectable we just drew
-        float itemY = ImGui.GetItemRectMin().Y;
-
-        // Set cursor back to draw image and text on top (scaled offsets)
-        // Match the Icon version's offset pattern
-        ImGui.SetCursorScreenPos(new Vector2(ImGui.GetItemRectMin().X + 8 * scale, itemY + 4 * scale));
-
-        Svc.Texture.TryGetFromGameIcon(iconId, out var iconImage);
-        if (iconImage != null)
-        {
-            var image = iconImage.GetWrapOrEmpty();
-            Vector2 imageSize = new Vector2(25 * scale, 25 * scale);
-            // Remove the vertical centering - just draw at current position
-            ImGui.Image(image.Handle, imageSize);
-        }
-
-        ImGui.SameLine();
-        ImGui.Text(label);
-    }
     public static bool DrawStyledImageButton(IDalamudTextureWrap? icon, Vector2 size, bool enabled = true)
     {
         Vector4 buttonColor, borderColor;
@@ -431,7 +214,7 @@ public static partial class ImGui_Ice
         // Draw icon if provided
         if (icon.HasValue)
         {
-            ImGuiEx.Icon(icon.Value);
+            IceGui.Icon(icon.Value);
             ImGui.SameLine(0, iconTextSpacing);
         }
 
@@ -439,7 +222,7 @@ public static partial class ImGui_Ice
         ImGui.SameLine(0, 8);
 
         // Draw caret icon based on expanded state
-        ImGuiEx.Icon(isExpanded ? FontAwesomeIcon.CaretDown : FontAwesomeIcon.CaretRight);
+        IceGui.Icon(isExpanded ? FontAwesomeIcon.CaretDown : FontAwesomeIcon.CaretRight);
 
         ImGui.SameLine(0, 8);
         ImGui.Dummy(Vector2.Zero);
@@ -449,62 +232,6 @@ public static partial class ImGui_Ice
         ImGui.Spacing();
 
         return isExpanded;
-    }
-    public static void DrawJobButtons(uint jobId, CosmicHelper.JobClass classInfo)
-    {
-        float scale = ImGuiHelpers.GlobalScale;
-
-        uint selectedJob = C.SelectedJob;
-        bool state = C.JobFilter.HasFlag(classInfo.JobFlag);
-        var iconEnabled = classInfo.JobIcon;
-        var iconDisabled = GetGreyscaleJob(jobId);
-        Vector2 size = new Vector2(26 * scale, 26 * scale);
-        bool autoPickCurrentJob = C.AutoPickCurrentJob;
-
-        if (state)
-        {
-            if (DrawStyledImageButton(iconEnabled, size, state))
-            {
-                if (autoPickCurrentJob)
-                {
-                    autoPickCurrentJob = false;
-                    C.AutoPickCurrentJob = autoPickCurrentJob;
-                }
-
-                C.JobFilter = state
-                    ? C.JobFilter & ~classInfo.JobFlag
-                    : C.JobFilter | classInfo.JobFlag;
-                C.Save();
-
-                if (Mission_Setup.MissionTable != null)
-                    Mission_Setup.MissionTable.SetFilterDirty();
-            }
-        }
-        else if (!state)
-        {
-            if (DrawStyledImageButton(iconDisabled, size, state))
-            {
-                if (autoPickCurrentJob)
-                {
-                    autoPickCurrentJob = false;
-                    C.AutoPickCurrentJob = autoPickCurrentJob;
-                }
-
-                C.JobFilter = state
-                    ? C.JobFilter & ~classInfo.JobFlag
-                    : C.JobFilter | classInfo.JobFlag;
-                C.Save();
-
-                if (Mission_Setup.MissionTable != null)
-                    Mission_Setup.MissionTable.SetFilterDirty();
-            }
-        }
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.BeginTooltip();
-            ImGui.Text(classInfo.shortName);
-            ImGui.EndTooltip();
-        }
     }
     public static bool DrawJobIconButton(string id, List<uint> jobs)
     {
@@ -718,7 +445,7 @@ public static partial class ImGui_Ice
         // Draw icon if provided
         if (icon.HasValue)
         {
-            ImGuiEx.Icon(icon.Value);
+            IceGui.Icon(icon.Value);
             ImGui.SameLine(0, iconTextSpacing);
         }
 
@@ -793,7 +520,7 @@ public static partial class ImGui_Ice
         // Draw icon if provided
         if (icon.HasValue)
         {
-            ImGuiEx.Icon(icon.Value);
+            IceGui.Icon(icon.Value);
             ImGui.SameLine(0, iconTextSpacing);
         }
 
@@ -892,51 +619,6 @@ public static partial class ImGui_Ice
         // Add spacing after the button (scaled) - matches DrawCategoryButton
         ImGui.SameLine(0, spacingAfter * scale);
     }
-    public static bool ImageButtonWithText(IDalamudTextureWrap texture, string label, string id, Vector2 imageSize, float padding = 4f, float sidePadding = 4f)
-    {
-        var frameHeight = ImGui.GetFrameHeight();
-        var textSize = ImGui.CalcTextSize(label);
-
-        // Always fit image to frame height, ignore passed height for sizing
-        var iconHeight = frameHeight - sidePadding;
-        // Preserve aspect ratio from the passed imageSize
-        var aspect = imageSize.X / imageSize.Y;
-        var scaledImage = new Vector2(iconHeight * aspect, iconHeight);
-
-        var buttonSize = new Vector2(
-            sidePadding + scaledImage.X + padding + textSize.X + sidePadding,
-            frameHeight
-        );
-
-        var pos = ImGui.GetCursorScreenPos();
-        bool clicked = ImGui.InvisibleButton($"##{id}", buttonSize);
-
-        bool hovered = ImGui.IsItemHovered();
-        bool active = ImGui.IsItemActive();
-
-        var drawList = ImGui.GetWindowDrawList();
-        var rounding = ImGui.GetStyle().FrameRounding;
-
-        uint bgColor = active ? ImGui.GetColorU32(ImGuiCol.ButtonActive) :
-                       hovered ? ImGui.GetColorU32(ImGuiCol.ButtonHovered) :
-                                 ImGui.GetColorU32(ImGuiCol.Button);
-        drawList.AddRectFilled(pos, pos + buttonSize, bgColor, rounding);
-        drawList.AddRect(pos, pos + buttonSize, ImGui.GetColorU32(ImGuiCol.Border), rounding);
-
-        var imagePos = new Vector2(
-            pos.X + sidePadding,
-            pos.Y + (frameHeight - scaledImage.Y) / 2f
-        );
-        drawList.AddImage(texture.Handle, imagePos, imagePos + scaledImage);
-
-        var textPos = new Vector2(
-            imagePos.X + scaledImage.X + padding,
-            pos.Y + (frameHeight - textSize.Y) / 2f
-        );
-        drawList.AddText(textPos, ImGui.GetColorU32(ImGuiCol.Text), label);
-
-        return clicked;
-    }
     public static void EndCategoryButtonRow()
     {
         ImGui.NewLine();
@@ -950,22 +632,6 @@ public static partial class ImGui_Ice
         ImGui.TextUnformatted(icon.ToIconString());
         ImGui.PopFont();
         ImGui.PopStyleColor();
-
-        if (tooltip != null)
-        {
-            if (ImGui.IsItemHovered())
-            {
-                ImGui.SetTooltip(tooltip);
-            }
-        }
-    }
-    public static void IconWithTooltip(FontAwesomeIcon icon, string? tooltip = null, bool sameLine = true)
-    {
-        if (sameLine)
-            ImGui.SameLine();
-        ImGui.PushFont(UiBuilder.IconFont);
-        ImGui.TextUnformatted(icon.ToIconString());
-        ImGui.PopFont();
 
         if (tooltip != null)
         {

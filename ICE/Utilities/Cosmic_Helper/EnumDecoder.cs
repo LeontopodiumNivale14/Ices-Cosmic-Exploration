@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ICE.Utility_Ex;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -8,7 +9,7 @@ public static unsafe partial class CosmicHelper
 {
     public static string PlaylistOptionString(PlaylistOptions option)
     {
-        if (CosmicMoonRegistry.TryGetMoonForMaxRelicOption(option, out var moon))
+        if (MoonRegistery.TryGetMoonForMaxRelicOption(option, out var moon))
             return $"Max {moon.DisplayName} Relic [Lv. {moon.MaxRelicStage}]";
 
         return option switch

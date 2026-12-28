@@ -7,6 +7,7 @@ using ICE.Ui.MainUi.Settings;
 using ICE.Ui.MainUi.Settings.Settings_Misc;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.ImGuiTools;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -14,7 +15,7 @@ using static ICE.Utilities.Cosmic_Helper.CosmicHelper;
 
 namespace ICE.Ui
 {
-    internal class OverlayWindow : Window
+    internal class OverlayWindow : ThemedWindow
     {
         public OverlayWindow() : base("ICE Overlay")
         {
@@ -34,6 +35,8 @@ namespace ICE.Ui
 
         public override void PreDraw()
         {
+            base.PreDraw();
+
             Flags = C.Overlay_AutoResize
                 ? ImGuiWindowFlags.AlwaysAutoResize
                 : ImGuiWindowFlags.None;
@@ -58,8 +61,8 @@ namespace ICE.Ui
                 ImGui.EndPopup();
             }
 
-            SelectableSidebar.AutoSelectClass(C.AutoPickCurrentJob);
-            SelectableSidebar.AutoSelectMoonUpdate(C.AutoSelectMoon);
+            MissionFilterBar.AutoSelectClass(C.AutoPickCurrentJob);
+            MissionFilterBar.AutoSelectMoon(C.AutoSelectMoon);
 
             MissionDetails();
 
@@ -105,7 +108,7 @@ namespace ICE.Ui
             var iconWidth = ImGui.CalcTextSize(FontAwesomeIcon.Cogs.ToIconString()).X;
             ImGui.PopFont();
             var buttonSize = new Vector2(iconWidth + ImGui.GetStyle().FramePadding.X * 2, 0);
-            if (ImGuiEx.IconButton(settingsIcon, "##OpenICE", buttonSize))
+            if (IceGui.IconButton(settingsIcon, "##OpenICE", buttonSize))
             {
                 P.mainWindow.IsOpen = true;
             }
@@ -116,7 +119,7 @@ namespace ICE.Ui
                 ImGui.EndTooltip();
             }
             ImGui.SameLine();
-            if (ImGuiEx.IconButton(FontAwesomeIcon.ListUl, "##OverlayModeSelect", buttonSize))
+            if (IceGui.IconButton(FontAwesomeIcon.ListUl, "##OverlayModeSelect", buttonSize))
             {
                 ImGui.OpenPopup("Overlay Mode Select");
             }
@@ -128,13 +131,13 @@ namespace ICE.Ui
             }
             DrawModeSelectPopup("Overlay Mode Select");
             // Cosmodrome drone search — any hub with HasCosmodrome (Oizys, Auxesia); same button logic for all
-            if (CosmicMoonRegistry.TryGetMoon(Player.Territory.RowId, out var hubMoon) && hubMoon.HasCosmodrome)
+            if (MoonRegistery.TryGetMoon(Player.Territory.RowId, out var hubMoon) && hubMoon.HasCosmodrome)
             {
                 ImGui.SameLine();
                 bool droneActive = SchedulerMain.State == IceState.ArtifactSearch;
                 if (droneActive)
                     ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.2f, 0.6f, 0.2f, 1.0f));
-                if (ImGuiEx.IconButton(FontAwesomeIcon.SearchLocation, "##DroneFinder", buttonSize))
+                if (IceGui.IconButton(FontAwesomeIcon.SearchLocation, "##DroneFinder", buttonSize))
                 {
                     if (droneActive)
                         SchedulerMain.DisablePlugin();
@@ -167,7 +170,7 @@ namespace ICE.Ui
             bool running = SchedulerMain.State != IceState.Idle;
             if (running)
                 ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.2f, 0.6f, 0.2f, 1.0f));
-            if (ImGuiEx.IconButton(running ? FontAwesomeIcon.Stop : FontAwesomeIcon.Play, "##StartStop", buttonSize))
+            if (IceGui.IconButton(running ? FontAwesomeIcon.Stop : FontAwesomeIcon.Play, "##StartStop", buttonSize))
             {
                 if (running)
                     SchedulerMain.DisablePlugin();
@@ -188,7 +191,7 @@ namespace ICE.Ui
             bool stopAfter = Mission_Settings.StopAfterCurrent;
             if (stopAfter)
                 ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.8f, 0.5f, 0.0f, 1.0f));
-            if (ImGuiEx.IconButton(FontAwesomeIcon.StepForward, "##StopAfterCurrent", buttonSize))
+            if (IceGui.IconButton(FontAwesomeIcon.StepForward, "##StopAfterCurrent", buttonSize))
             {
                 Mission_Settings.StopAfterCurrent = !Mission_Settings.StopAfterCurrent;
             }
@@ -203,7 +206,7 @@ namespace ICE.Ui
 
             ImGui.SameLine();
 
-            if (CosmicHelper.SheetMissionDict.TryGetValue(CosmicHelper.CurrentLunarMission, out var missionName) && SchedulerMain.State != IceState.AbandonMission)
+            if (CosmicInfo.Missions.TryGetValue(CosmicHelper.CurrentLunarMission, out var missionName) && SchedulerMain.State != IceState.AbandonMission)
             {
                 var missionText = $"[{CosmicHelper.CurrentLunarMission}] {missionName.Name}";
                 if (missionText.Length > 35)
@@ -212,7 +215,7 @@ namespace ICE.Ui
             }
             else if (SchedulerMain.State == IceState.ArtifactSearch)
             {
-                if (CosmicMoonRegistry.TryGetDronebit(Player.Territory.RowId, out var dronebit))
+                if (MoonRegistery.TryGetDronebit(Player.Territory.RowId, out var dronebit))
                 {
                     PlayerHelper.GetItemCount(dronebit.boxId, out var count);
 
@@ -240,29 +243,29 @@ namespace ICE.Ui
             return null;
         }
 
-        private static Dictionary<uint, List<KeyValuePair<uint, CosmicInfo>>> GetExPlusTokenWeatherMissions(uint territoryId)
+        private static Dictionary<uint, List<KeyValuePair<uint, CosmicInfo.MissionEntry>>> GetExPlusTokenWeatherMissions(uint territoryId)
         {
             var jobFilter = GetOverlayJobFilter();
-            var result = new Dictionary<uint, List<KeyValuePair<uint, CosmicInfo>>>();
-            foreach (var kvp in SheetMissionDict)
+            var result = new Dictionary<uint, List<KeyValuePair<uint, CosmicInfo.MissionEntry>>>();
+            foreach (var kvp in CosmicInfo.Missions)
             {
                 var mission = kvp.Value;
-                if (mission.TerritoryId == territoryId
+                if (mission.MapInfo.TerritoryId == territoryId
                     && mission.Rank >= 6
                     && mission.Weather != CosmicWeather.None
-                    && mission.TokenItemId != 0
+                    && mission.RewardInfo.TokenItemId != 0
                     && (jobFilter == null || mission.Jobs.Any(j => jobFilter.Contains(j)))
                     && CosmicHelper.WeatherIds.TryGetValue(mission.Weather, out var iconId))
                 {
                     var key = (uint)iconId;
                     if (!result.ContainsKey(key))
-                        result[key] = new List<KeyValuePair<uint, CosmicInfo>>();
+                        result[key] = new List<KeyValuePair<uint, CosmicInfo.MissionEntry>>();
                     result[key].Add(kvp);
                 }
             }
             return result;
         }
-        private void DrawWeatherIcon(WeatherForecast forecast, Dictionary<uint, List<KeyValuePair<uint, CosmicInfo>>> weatherMissions, string extraTooltip = null)
+        private void DrawWeatherIcon(WeatherForecast forecast, Dictionary<uint, List<KeyValuePair<uint, CosmicInfo.MissionEntry>>> weatherMissions, string extraTooltip = null)
         {
             if (!Svc.Texture.TryGetFromGameIcon(forecast.IconId, out var weatherIcon))
                 return;
@@ -300,7 +303,7 @@ namespace ICE.Ui
                             }
                         }
                         ImGui.AlignTextToFramePadding();
-                        ImGui.Text($"[{mission.Key}] {mission.Value.Name} ({mission.Value.TokenItemAmount}x tokens)");
+                        ImGui.Text($"[{mission.Key}] {mission.Value.Name} ({mission.Value.RewardInfo.TokenItemAmount}x tokens)");
                     }
                 }
                 if (C.Overlay_WeatherSelected)
@@ -311,7 +314,7 @@ namespace ICE.Ui
                         if (!mission.Value.Enabled)
                             continue;
 
-                        var sheetInfo = CosmicHelper.SheetMissionDict[mission.Key];
+                        var sheetInfo = CosmicInfo.Missions[mission.Key];
                         if (sheetInfo.Weather == CosmicWeather.None)
                             continue;
 
@@ -328,7 +331,7 @@ namespace ICE.Ui
                             ImGui.TableSetupColumn("Name");
                             foreach (var mission in enabledWeathers)
                             {
-                                var sheetInfo = CosmicHelper.SheetMissionDict[mission];
+                                var sheetInfo = CosmicInfo.Missions[mission];
                                 ImGui.TableNextRow();
                                 ImGui.TableSetColumnIndex(0);
                                 foreach (var job in sheetInfo.Jobs)
@@ -360,7 +363,7 @@ namespace ICE.Ui
 
             var weatherMissions = C.Overlay_HighlightTokenWeather
                 ? GetExPlusTokenWeatherMissions(territoryId)
-                : new Dictionary<uint, List<KeyValuePair<uint, CosmicInfo>>>();
+                : new Dictionary<uint, List<KeyValuePair<uint, CosmicInfo.MissionEntry>>>();
 
             ImGui.TableNextRow();
             ImGui.TableSetColumnIndex(0);
@@ -390,9 +393,9 @@ namespace ICE.Ui
 
             var jobFilter = GetOverlayJobFilter();
 
-            var currentHourMissions = SheetMissionDict
+            var currentHourMissions = CosmicInfo.Missions
                 .Where(kvp => IsAvailableAtHour(kvp.Value, currentHour))
-                .Where(kvp => kvp.Value.TerritoryId == territoryId)
+                .Where(kvp => kvp.Value.MapInfo.TerritoryId == territoryId)
                 .Where(kvp => jobFilter == null || kvp.Value.Jobs.Any(j => jobFilter.Contains(j)))
                 .OrderBy(kvp => kvp.Value.Jobs.FirstOrDefault())
                 .ToList();
@@ -401,16 +404,16 @@ namespace ICE.Ui
             var currentMissionKeys = currentHourMissions.Select(kvp => kvp.Key).ToHashSet();
 
             // Search forward for the next "interesting" hour
-            List<KeyValuePair<uint, CosmicHelper.CosmicInfo>> nextHourMissions = new();
+            List<KeyValuePair<uint, CosmicInfo.MissionEntry>> nextHourMissions = new();
             int nextHour = -1;
 
             for (int offset = 1; offset <= 24; offset++)
             {
                 int candidateHour = (currentHour + offset) % 24;
 
-                var candidates = SheetMissionDict
+                var candidates = CosmicInfo.Missions
                     .Where(kvp => IsAvailableAtHour(kvp.Value, candidateHour))
-                    .Where(kvp => kvp.Value.TerritoryId == territoryId)
+                    .Where(kvp => kvp.Value.MapInfo.TerritoryId == territoryId)
                     .Where(kvp => jobFilter == null || kvp.Value.Jobs.Any(j => jobFilter.Contains(j)))
                     .OrderBy(kvp => kvp.Value.Jobs.FirstOrDefault())
                     .ToList();
@@ -485,7 +488,7 @@ namespace ICE.Ui
         }
         // Overlay weather/timed rows — one entry per moon from registry (stays in sync when filters change)
         private static (uint TerritoryId, string Asset, string Name, Func<bool> IsEnabled)[] Planets =>
-            CosmicMoonRegistry.All
+            MoonRegistery.All
                 .Select(m => (
                     m.TerritoryId,
                     m.IconResource,
@@ -531,7 +534,7 @@ namespace ICE.Ui
             int seconds = totalSeconds % 60;
             return minutes > 0 ? $"{minutes}m {seconds:D2}s" : $"{seconds}s";
         }
-        private bool IsAvailableAtHour(CosmicInfo mission, int hour)
+        private bool IsAvailableAtHour(CosmicInfo.MissionEntry mission, int hour)
         {
             // If StartTime <= EndTime: normal range (e.g., 8-16)
             if (mission.StartTime <= mission.EndTime)
@@ -550,7 +553,7 @@ namespace ICE.Ui
 
             if (C.ShowCurrentScore)
             {
-                if (CosmicHelper.SheetMissionDict.TryGetValue(CosmicHelper.CurrentLunarMission, out var sheetInfo))
+                if (CosmicInfo.Missions.TryGetValue(CosmicHelper.CurrentLunarMission, out var sheetInfo))
                 {
                     foreach (var job in sheetInfo.Jobs)
                     {

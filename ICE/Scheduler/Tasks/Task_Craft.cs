@@ -3,7 +3,7 @@ using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using ICE.Utilities.Cosmic_Helper;
-using ICE.Utilities.Sheets;
+using ICE.Utility_Ex.Sheets;
 using System.Collections.Generic;
 using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
@@ -51,7 +51,7 @@ namespace ICE.Scheduler.Tasks
         }
 
         private static uint throttleCounter = 0;
-        private static void InsertArtisanWait(KeyValuePair<ushort, CosmicHelper.CraftingInfo> item, int amount)
+        private static void InsertArtisanWait(KeyValuePair<ushort, CosmicInfo.CraftItem> item, int amount)
         {
             P.TaskManager.InsertMulti(
                 new(() => ThrottleArtisanTaskV2(item, amount), "Telling artisan to craft"),
@@ -59,7 +59,7 @@ namespace ICE.Scheduler.Tasks
             );
         }
 
-        private static bool? ThrottleArtisanTaskV2(KeyValuePair<ushort, CosmicHelper.CraftingInfo> item, int amount)
+        private static bool? ThrottleArtisanTaskV2(KeyValuePair<ushort, CosmicInfo.CraftItem> item, int amount)
         {
             int delay = C.DelayCraft ? C.DelayCraftIncrease : 25;
 
@@ -111,18 +111,18 @@ namespace ICE.Scheduler.Tasks
         private static bool? CheckMaterials()
         {
             var id = CosmicHelper.CurrentLunarMission;
-            var mission = CosmicHelper.SheetMissionDict[id];
+            var mission = CosmicInfo.Missions[id];
 
             bool provisional = mission.IsProvisional;
 
             if (!P.Artisan.IsBusy())
             {
-                if (mission.Crafts_Pre.Count > 0)
+                if (mission.PreCrafts.Count > 0)
                 {
                     // Mission has pre-crafts that are required. 
                     // Checking to see if you have enough pre-crafts first
-                    var preCraft = mission.Crafts_Pre.FirstOrDefault();
-                    var mainCraft = mission.Crafts_Main.FirstOrDefault();
+                    var preCraft = mission.PreCrafts.FirstOrDefault();
+                    var mainCraft = mission.MainCrafts.FirstOrDefault();
 
                     var preItemId = preCraft.Value.ItemId;
                     var mainItemId = mainCraft.Value.ItemId;
@@ -183,7 +183,7 @@ namespace ICE.Scheduler.Tasks
                 else
                 {
                     // This is the case when you need multiple items, or even just a single item.
-                    foreach (var craft in mission.Crafts_Main)
+                    foreach (var craft in mission.MainCrafts)
                     {
                         PlayerHelper.GetItemCount(craft.Value.ItemId, out var reqAmount);
                         if (reqAmount < craft.Value.RequiredAmount)
@@ -211,7 +211,7 @@ namespace ICE.Scheduler.Tasks
                         }
                     }
 
-                    var moreCraft = mission.Crafts_Main.FirstOrDefault();
+                    var moreCraft = mission.MainCrafts.FirstOrDefault();
                     // If you've gotten this far, that means you still need scoring. Just going to queue up the first mission (if possible)
                     // If you need less than what is necessary, this should change the count to be proper
                     var AdditionalItem = 1;

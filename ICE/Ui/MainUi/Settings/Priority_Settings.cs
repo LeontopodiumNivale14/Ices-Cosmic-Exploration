@@ -35,11 +35,11 @@ namespace ICE.Ui.MainUi.Settings
             }
         }
 
-        private static ImGuiEx.RealtimeDragDrop<ProvisionalTypes>? _dragDrop_ProvisionalType;
+        private static IceGui.RealtimeDragDrop<ProvisionalTypes>? _dragDrop_ProvisionalType;
 
         private static void TypePriorityUi()
         {
-            _dragDrop_ProvisionalType ??= new ImGuiEx.RealtimeDragDrop<ProvisionalTypes>(
+            _dragDrop_ProvisionalType ??= new IceGui.RealtimeDragDrop<ProvisionalTypes>(
                 "ProvisionalTypeDragDrop",
                 (info) => $"{info}_{info.GetHashCode()}",
                 smallButton: false
@@ -77,7 +77,7 @@ namespace ICE.Ui.MainUi.Settings
                         _ => FontAwesomeIcon.Question,
                     };
 
-                    ImGuiEx.Icon(icon);
+                    IceGui.Icon(icon);
 
                     ImGui.TableNextColumn();
                     ImGui.AlignTextToFramePadding();
@@ -99,17 +99,17 @@ namespace ICE.Ui.MainUi.Settings
             _dragDrop_ProvisionalType.End();
         }
 
-        private static ImGuiEx.RealtimeDragDrop<MissionTypes>? _dragDrop_MissionType;
+        private static IceGui.RealtimeDragDrop<MissionTypes>? _dragDrop_MissionType;
 
         private static void MissionTypeOrderUi()
         {
             ImGui.Text("Mission Search Priority");
-            ImGui_Ice.IconWithTooltip(
+            IceGui.IconWithTooltip(
                 FontAwesomeIcon.InfoCircle, 
                 "Order you would like to do the actions. It will work from the top down.\n" +
                 "So if you Have Red Arert -> Drone Search, if a red alert isn't available, it will proceed to use a drone box if it can");
 
-            _dragDrop_MissionType ??= new ImGuiEx.RealtimeDragDrop<MissionTypes>(
+            _dragDrop_MissionType ??= new IceGui.RealtimeDragDrop<MissionTypes>(
                 "MissionTypeDragDrop",
                 (info) => $"{info}_{info.GetHashCode()}",
                 smallButton: false
@@ -148,7 +148,7 @@ namespace ICE.Ui.MainUi.Settings
                         MissionTypes.ToolMastery => FontAwesomeIcon.Meteor,
                         _ => FontAwesomeIcon.Question
                     };
-                    ImGuiEx.Icon(icon);
+                    IceGui.Icon(icon);
 
                     ImGui.TableNextColumn();
                     ImGui.AlignTextToFramePadding();
@@ -164,7 +164,7 @@ namespace ICE.Ui.MainUi.Settings
                     if (entry == MissionTypes.DroneSearch && !C.Cosmodrone_Run)
                     {
                         ImGui.SameLine();
-                        ImGui_Ice.IconWithTooltip(FontAwesomeIcon.ExclamationTriangle,
+                        IceGui.IconWithTooltip(FontAwesomeIcon.ExclamationTriangle,
                             "Finding drone locations is turned off, so we're just going to ignore this. If you want to run this, please enable it");
                     }
 
@@ -177,12 +177,12 @@ namespace ICE.Ui.MainUi.Settings
             _dragDrop_MissionType.End();
         }
 
-        private static ImGuiEx.RealtimeDragDrop<uint>? _dragDrop_JobPrio;
+        private static IceGui.RealtimeDragDrop<uint>? _dragDrop_JobPrio;
 
         private static void JobPriorityUi()
         {
             ImGui.Text("Provisional Job Priority");
-            ImGui_Ice.IconWithTooltip(FontAwesomeIcon.InfoCircle,
+            IceGui.IconWithTooltip(FontAwesomeIcon.InfoCircle,
                 "Order you would like to do the provisional mission in, if multiple are selected and the option to do multiple classes is enabled");
 
             bool provisionalAllJobs = C.GrindAllProvisionals;
@@ -192,7 +192,7 @@ namespace ICE.Ui.MainUi.Settings
                 C.Save();
             }
 
-            _dragDrop_JobPrio ??= new ImGuiEx.RealtimeDragDrop<uint>(
+            _dragDrop_JobPrio ??= new IceGui.RealtimeDragDrop<uint>(
                 "JobPrioDragDrop",
                 (info) => ($"{info}_{info.GetHashCode()}"),
                 smallButton: false

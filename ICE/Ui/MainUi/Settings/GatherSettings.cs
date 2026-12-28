@@ -144,7 +144,7 @@ namespace ICE.Ui.MainUi.Settings
 
                 foreach (var mission in C.MissionConfig)
                 {
-                    if (!CosmicHelper.SheetMissionDict.TryGetValue(mission.Key, out var missionDict))
+                    if (!CosmicInfo.Missions.TryGetValue(mission.Key, out var missionDict))
                         continue;
 
                     var attrs = missionDict.Attributes;
@@ -185,7 +185,7 @@ namespace ICE.Ui.MainUi.Settings
                     C.Save();
                 }
             }
-            ImGuiEx.HelpMarker("Enabling this will make it to where pandora's cordial feature won't be auto-paused.");
+            IceGui.HelpMarker("Enabling this will make it to where pandora's cordial feature won't be auto-paused.");
 
             bool AutoCordial = C.AutoCordial;
             if (ImGui.Checkbox("Auto Cordial", ref AutoCordial))
@@ -193,7 +193,7 @@ namespace ICE.Ui.MainUi.Settings
                 C.AutoCordial = AutoCordial;
                 C.Save();
             }
-            ImGuiEx.HelpMarker("Will only work while using ICE and not manual mode\n" +
+            IceGui.HelpMarker("Will only work while using ICE and not manual mode\n" +
                                "Will also pause pandora cordial usage while on the moon");
             if (ImGui.CollapsingHeader("Cordial Settings"))
             {
@@ -226,7 +226,7 @@ namespace ICE.Ui.MainUi.Settings
                     C.SaveDebounced();
                 }
                 ImGui.SameLine();
-                ImGuiEx.HelpMarker("What's the minimum gp you can have before it uses a cordial.\n" +
+                IceGui.HelpMarker("What's the minimum gp you can have before it uses a cordial.\n" +
                                    "If set to 0, it'll never use a cordial even with it enabled (because... you'll never have 0 gp)");
             }
 
@@ -324,7 +324,7 @@ namespace ICE.Ui.MainUi.Settings
                 C.SaveDebounced();
             }
             ImGui.SameLine();
-            ImGui_Ice.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
+            IceGui.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
                 "This will disable the pathfinding between the nodes WHILE in the mission\n" +
                 "But still allow the automation of skills/gathering actions/desynth between missions\n" +
                 "This is VERY testing beta, so there might be issues\n" +
@@ -429,7 +429,7 @@ namespace ICE.Ui.MainUi.Settings
                 {
                     foreach (var mission in C.MissionConfig)
                     {
-                        if (!CosmicHelper.SheetMissionDict.TryGetValue(mission.Key, out var missionDict))
+                        if (!CosmicInfo.Missions.TryGetValue(mission.Key, out var missionDict))
                             continue;
 
                         var attrs = missionDict.Attributes;
@@ -498,7 +498,7 @@ namespace ICE.Ui.MainUi.Settings
                     string ActionInfo = "Apply a 30% buff to your boon chance.";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -540,7 +540,7 @@ namespace ICE.Ui.MainUi.Settings
                     string ActionInfo = "Apply a 10% buff to your boon chance.";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -561,7 +561,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MaxUse = maxActionUsage;
                         C.SaveDebounced();
                     }
-                    ImGuiEx.HelpMarker("Set to -1 to allow for infinite uses \n" +
+                    IceGui.HelpMarker("Set to -1 to allow for infinite uses \n" +
                                        "Set to 1-> X to set maximum amount of uses per mission");
 
                     ImGui.PopID();
@@ -584,7 +584,7 @@ namespace ICE.Ui.MainUi.Settings
                     string ActionInfo = "Increases item yield from Gatherer's Boon by 1";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -605,7 +605,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MaxUse = maxActionUsage;
                         C.SaveDebounced();
                     }
-                    ImGuiEx.HelpMarker("Set to -1 to allow for infinite uses \n" +
+                    IceGui.HelpMarker("Set to -1 to allow for infinite uses \n" +
                                        "Set to 1-> X to set maximum amount of uses per mission");
 
                     ImGui.PopID();
@@ -630,7 +630,7 @@ namespace ICE.Ui.MainUi.Settings
                                         "Will only apply when the gathering node has full durability";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -651,7 +651,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MinUsableDurability = minUsableDurability;
                         C.SaveDebounced();
                     }
-                    ImGui_Ice.IconWithTooltip(Dalamud.Interface.FontAwesomeIcon.InfoCircle,
+                    IceGui.IconWithTooltip(Dalamud.Interface.FontAwesomeIcon.InfoCircle,
                         "What's the minimum durability a node can have before this action is activated?\n" +
                         "Mainly used for missions where you can chain durability refresh");
 
@@ -661,7 +661,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MaxUse = maxActionUsage;
                         C.SaveDebounced();
                     }
-                    ImGuiEx.HelpMarker("Set to -1 to allow for infinite uses \n" +
+                    IceGui.HelpMarker("Set to -1 to allow for infinite uses \n" +
                                        "Set to 1-> X to set maximum amount of uses per mission");
 
                     ImGui.PopID();
@@ -686,7 +686,7 @@ namespace ICE.Ui.MainUi.Settings
                                         "Will only apply when the gathering node has full durability";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -707,7 +707,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MinUsableDurability = minUsableDurability;
                         C.SaveDebounced();
                     }
-                    ImGui_Ice.IconWithTooltip(Dalamud.Interface.FontAwesomeIcon.InfoCircle,
+                    IceGui.IconWithTooltip(Dalamud.Interface.FontAwesomeIcon.InfoCircle,
                         "What's the minimum durability a node can have before this action is activated?\n" +
                         "Mainly used for missions where you can chain durability refresh");
 
@@ -717,7 +717,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MaxUse = maxActionUsage;
                         C.SaveDebounced();
                     }
-                    ImGuiEx.HelpMarker("Set to -1 to allow for infinite uses \n" +
+                    IceGui.HelpMarker("Set to -1 to allow for infinite uses \n" +
                                        "Set to 1-> X to set maximum amount of uses per mission");
 
                     ImGui.PopID();
@@ -742,7 +742,7 @@ namespace ICE.Ui.MainUi.Settings
                                         "50% chance to grant Eureka Moment";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -770,7 +770,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MaxUse = maxActionUsage;
                         C.SaveDebounced();
                     }
-                    ImGuiEx.HelpMarker("Set to -1 to allow for infinite uses \n" +
+                    IceGui.HelpMarker("Set to -1 to allow for infinite uses \n" +
                                        "Set to 1-> X to set maximum amount of uses per mission");
 
                     ImGui.PopID();
@@ -794,7 +794,7 @@ namespace ICE.Ui.MainUi.Settings
                                         "Will only apply when the gathering node has full durability";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -815,7 +815,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MaxUse = maxActionUsage;
                         C.SaveDebounced();
                     }
-                    ImGuiEx.HelpMarker("Set to -1 to allow for infinite uses \n" +
+                    IceGui.HelpMarker("Set to -1 to allow for infinite uses \n" +
                                        "Set to 1-> X to set maximum amount of uses per mission");
 
                     ImGui.Text("Minumum Items To Gather");
@@ -851,7 +851,7 @@ namespace ICE.Ui.MainUi.Settings
                                         "100% the cheapest will be applied";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -872,7 +872,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MaxUse = maxActionUsage;
                         C.SaveDebounced();
                     }
-                    ImGuiEx.HelpMarker("Set to -1 to allow for infinite uses \n" +
+                    IceGui.HelpMarker("Set to -1 to allow for infinite uses \n" +
                                        "Set to 1-> X to set maximum amount of uses per mission");
 
                     ImGui.PopID();
@@ -897,7 +897,7 @@ namespace ICE.Ui.MainUi.Settings
                                         "100% the cheapest will be applied";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -918,7 +918,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MaxUse = maxActionUsage;
                         C.SaveDebounced();
                     }
-                    ImGuiEx.HelpMarker("Set to -1 to allow for infinite uses \n" +
+                    IceGui.HelpMarker("Set to -1 to allow for infinite uses \n" +
                                        "Set to 1-> X to set maximum amount of uses per mission");
 
                     ImGui.PopID();
@@ -943,7 +943,7 @@ namespace ICE.Ui.MainUi.Settings
                                         "100% the cheapest will be applied";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -964,7 +964,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MaxUse = maxActionUsage;
                         C.SaveDebounced();
                     }
-                    ImGuiEx.HelpMarker("Set to -1 to allow for infinite uses \n" +
+                    IceGui.HelpMarker("Set to -1 to allow for infinite uses \n" +
                                        "Set to 1-> X to set maximum amount of uses per mission");
 
                     ImGui.PopID();
@@ -988,7 +988,7 @@ namespace ICE.Ui.MainUi.Settings
                                         "This can be applied with normal field mastery, but will only apply per hit";
 
                     ImGui.Text($"Action Info: ");
-                    ImGuiEx.HelpMarker(ActionInfo);
+                    IceGui.HelpMarker(ActionInfo);
 
                     if (ImGui.Checkbox("Enable", ref currentlyEnabled))
                     {
@@ -1009,7 +1009,7 @@ namespace ICE.Ui.MainUi.Settings
                         entry.GatherBuffs.Buffs[buffName].MaxUse = maxActionUsage;
                         C.SaveDebounced();
                     }
-                    ImGuiEx.HelpMarker("Set to -1 to allow for infinite uses \n" +
+                    IceGui.HelpMarker("Set to -1 to allow for infinite uses \n" +
                                        "Set to 1-> X to set maximum amount of uses per mission");
 
                     ImGui.PopID();
@@ -1058,7 +1058,7 @@ namespace ICE.Ui.MainUi.Settings
                     C.Save();
                 }
             }
-            ImGuiEx.HelpMarker("PLEASE NOTE:\n" +
+            IceGui.HelpMarker("PLEASE NOTE:\n" +
                                "This will wipe out all your current profiles, and apply what I would suggest for each one.\n" +
                                "For most of you this would be fine, this is really only here if you don't know what to apply for each one." +
                                "If you're okay with this, hold left shift and apply");
@@ -1070,7 +1070,7 @@ namespace ICE.Ui.MainUi.Settings
                     ResetAllFisherProfiles();
                 }
             }
-            ImGuiEx.HelpMarker("Will reset all fishing presets to their default internal settings\n" +
+            IceGui.HelpMarker("Will reset all fishing presets to their default internal settings\n" +
                 "Hold Left Shift to allow applying");
         }
 

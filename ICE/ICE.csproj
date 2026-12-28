@@ -64,7 +64,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\OtterGui\OtterGui.csproj" />
+		<ProjectReference Include="..\ChillCore\ChillCore\ChillCore.csproj" />
 		<ProjectReference Include="..\Glamourer.Api\Glamourer.Api.csproj" />
 	</ItemGroup>
 
@@ -75,11 +75,12 @@
 
 	<ItemGroup>
 	  <Folder Include="Resources\GatherRoutes\" />
+	  <Folder Include="Utility_Ex\Helpers\" />
 	</ItemGroup>
 
-	<!-- OtterGui depends on nested submodule OtterGuiInternal; init recursively if missing -->
-	<Target Name="EnsureOtterGuiSubmodules" BeforeTargets="BeforeBuild" Condition="!Exists('$(MSBuildThisFileDirectory)..\OtterGui\OtterGuiInternal\OtterGuiInternal.csproj')">
-		<Exec Command="git submodule update --init --recursive OtterGui" WorkingDirectory="$(MSBuildThisFileDirectory).." />
+	<!-- Shared UI/utilities live in the ChillCore submodule -->
+	<Target Name="EnsureChillCoreSubmodule" BeforeTargets="BeforeBuild" Condition="!Exists('$(MSBuildThisFileDirectory)..\ChillCore\ChillCore\ChillCore.csproj')">
+		<Exec Command="git submodule update --init ChillCore" WorkingDirectory="$(MSBuildThisFileDirectory).." />
 	</Target>
 
 	<!-- Glamourer IPC types live in the Glamourer.Api submodule -->

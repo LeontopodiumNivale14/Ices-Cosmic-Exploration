@@ -8,6 +8,7 @@ using ICE.Scheduler.Handlers.PictoStuff;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.GatheringHelper.RouteLoader;
+using ICE.Utility_Ex;
 using Lumina.Excel.Sheets;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -433,7 +434,7 @@ namespace ICE.Scheduler.Tasks
         public static Dictionary<uint, List<AethernetSystem>> PlanetAethernet = new()
         {
             // Keys must match CosmicMoonRegistry.*.TerritoryId — validated in CosmicMoonContent.ValidateRegistry()
-            [CosmicMoonRegistry.Sinus.TerritoryId] = new()
+            [MoonRegistery.Sinus.TerritoryId] = new()
             {
                 new()
                 {
@@ -471,7 +472,7 @@ namespace ICE.Scheduler.Tasks
                     Location = new(629.80f, -73.95f, -572.78f),
                 }
             },
-            [CosmicMoonRegistry.Phaenna.TerritoryId] = new()
+            [MoonRegistery.Phaenna.TerritoryId] = new()
             {
                 new()
                 {
@@ -509,7 +510,7 @@ namespace ICE.Scheduler.Tasks
                     LandZone = new(-591.95f, 28.50f, 722.10f),
                 }
             },
-            [CosmicMoonRegistry.Oizys.TerritoryId] = new()
+            [MoonRegistery.Oizys.TerritoryId] = new()
             {
                 new()
                 {
@@ -548,7 +549,7 @@ namespace ICE.Scheduler.Tasks
                     RequiredLogLv = 14,
                 }
             },
-            [CosmicMoonRegistry.Auxesia.TerritoryId] = new()
+            [MoonRegistery.Auxesia.TerritoryId] = new()
             {
                 new()
                 {
@@ -843,7 +844,7 @@ namespace ICE.Scheduler.Tasks
             string tag = "Navmesh: Position -> Red Alert";
             var territoryId = Player.Territory.RowId;
 
-            var criticalKey = CosmicHelper.SheetMissionDict[missionId].Critical_MapKey;
+            var criticalKey = CosmicInfo.Missions[missionId].MapInfo.CriticalKey;
 
             if (!C.UseRedAlertNpc)
             {
@@ -856,7 +857,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     if (!GatheringUtil.CriticalSpots.TryGetValue(criticalKey, out var approxStart))
                     {
-                        IceLogging.Warning($"No red-alert turn-in coords for critical route: {criticalKey} on {CosmicMoonRegistry.GetDisplayName(territoryId)} — add to RedAlert_Selection", tag);
+                        IceLogging.Warning($"No red-alert turn-in coords for critical route: {criticalKey} on {MoonRegistery.GetDisplayName(territoryId)} — add to RedAlert_Selection", tag);
                         return true;
                     }
 
@@ -931,7 +932,7 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "[Navmesh: Calculate Hub Path]";
 
-            if (CosmicMoonRegistry.TryGetHubCenter(Player.Territory.RowId, out var HubCenter))
+            if (MoonRegistery.TryGetHubCenter(Player.Territory.RowId, out var HubCenter))
             {
                 var method = TravelMethods[TravelTypes.Hub_Return];
 
@@ -1007,7 +1008,7 @@ namespace ICE.Scheduler.Tasks
             var territoryId = Player.Territory.RowId;
             var planetProgress = WorldProgress();
 
-            if (CosmicMoonRegistry.TryGetHubCenter(Player.Territory.RowId, out var HubCenter))
+            if (MoonRegistery.TryGetHubCenter(Player.Territory.RowId, out var HubCenter))
             {
                 var method = TravelMethods[TravelTypes.Hub_Aethernet];
 
@@ -1130,7 +1131,7 @@ namespace ICE.Scheduler.Tasks
             var territoryId = Player.Territory.RowId;
             var method = TravelMethods[TravelTypes.Hub_RedAlert];
 
-            var criticalKey = CosmicHelper.SheetMissionDict[missionId].Critical_MapKey;
+            var criticalKey = CosmicInfo.Missions[missionId].MapInfo.CriticalKey;
 
             if (!C.UseHubReturn)
                 return true;
@@ -1138,7 +1139,7 @@ namespace ICE.Scheduler.Tasks
             if (!C.UseRedAlertNpc)
                 return true;
 
-            if (!CosmicHelper.SheetMissionDict[missionId].IsCritical)
+            if (!CosmicInfo.Missions[missionId].IsCritical)
                 return true;
 
             if (!GatheringUtil.CriticalSpots.TryGetValue(criticalKey, out var criticalInfo))
@@ -1147,7 +1148,7 @@ namespace ICE.Scheduler.Tasks
                 return true;
             }
 
-            if (CosmicMoonRegistry.TryGetHubCenter(Player.Territory.RowId, out var HubCenter))
+            if (MoonRegistery.TryGetHubCenter(Player.Territory.RowId, out var HubCenter))
             {
                 if (NpcData.MoonNpcs.TryGetValue(territoryId, out var planetInfo))
                 {
@@ -1276,7 +1277,7 @@ namespace ICE.Scheduler.Tasks
             {
                 if (!NpcData.TryGetNpc(Player.Territory.RowId, NpcData.NpcType.RedAlert, out var redAlertNpc))
                 {
-                    IceLogging.Warning($"No red-alert NPC configured for {CosmicMoonRegistry.GetDisplayName(Player.Territory.RowId)}");
+                    IceLogging.Warning($"No red-alert NPC configured for {MoonRegistery.GetDisplayName(Player.Territory.RowId)}");
                     P.TaskManager.Insert(() => DestinationPathing(destination, waitForBusy, distance), "Pathing to our destination: Basic");
                     return true;
                 }
@@ -1292,7 +1293,7 @@ namespace ICE.Scheduler.Tasks
             {
                 if (!NpcData.TryGetNpc(Player.Territory.RowId, NpcData.NpcType.RedAlert, out var redAlertNpc))
                 {
-                    IceLogging.Warning($"No red-alert NPC configured for {CosmicMoonRegistry.GetDisplayName(Player.Territory.RowId)}");
+                    IceLogging.Warning($"No red-alert NPC configured for {MoonRegistery.GetDisplayName(Player.Territory.RowId)}");
                     P.TaskManager.Insert(() => DestinationPathing(destination, waitForBusy, distance), "Pathing to our destination: Basic");
                     return true;
                 }
@@ -1403,7 +1404,7 @@ namespace ICE.Scheduler.Tasks
             string tag = "Travel: Via RedAlert NPC";
 
             IceLogging.Verbose("Travel via Npc commenced", tag);
-            var criticalKey = CosmicHelper.SheetMissionDict[missionId].Critical_MapKey;
+            var criticalKey = CosmicInfo.Missions[missionId].MapInfo.CriticalKey;
 
             if (GatheringUtil.CriticalSpots.TryGetValue(criticalKey, out var criticalInfo))
             {

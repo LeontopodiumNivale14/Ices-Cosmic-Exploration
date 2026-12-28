@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using FFXIVClientStructs.FFXIV.Client.Game;
-using ICE.Utilities.Sheets;
+using ICE.Utility_Ex.Sheets;
 using Lumina.Excel.Sheets;
 
 namespace ICE.Scheduler.Handlers

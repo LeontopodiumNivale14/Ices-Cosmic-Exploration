@@ -1,5 +1,6 @@
 ﻿using ECommons.GameHelpers;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 
 namespace ICE.Scheduler.Tasks
 {
@@ -17,7 +18,7 @@ namespace ICE.Scheduler.Tasks
                 var missionId = CosmicHelper.CurrentLunarMission;
                 P.MissionTimer.StartMission(missionId);
 
-                var mission = CosmicHelper.SheetMissionDict[missionId];
+                var mission = CosmicInfo.Missions[missionId];
                 bool fishingMission = mission.Jobs.Contains(18);
                 bool gatherMission = mission.Jobs.Contains(16) || mission.Jobs.Contains(17);
                 bool craftMission = mission.Jobs.Any(x => CosmicHelper.CrafterJobList.Contains(x));
@@ -25,7 +26,7 @@ namespace ICE.Scheduler.Tasks
                 C.MissionConfig.TryGetValue(missionId, out var config);
                 bool dualClass = (gatherMission && craftMission) || (fishingMission && craftMission);
 
-                bool notUpdatedFisher = !P.AutoHook.UpdatedPlugin() && CosmicMoonRegistry.Auxesia.TerritoryId == Player.Territory.RowId && mission.Jobs.Contains(18);
+                bool notUpdatedFisher = !P.AutoHook.UpdatedPlugin() && MoonRegistery.Auxesia.TerritoryId == Player.Territory.RowId && mission.Jobs.Contains(18);
 
                 if (C.OnlyGrabMission_Debug || UnsupportedMissions.Ids.Contains(missionId) || notUpdatedFisher)
                 {
@@ -122,7 +123,7 @@ namespace ICE.Scheduler.Tasks
         }
         private static void ImportPresetsSequentially(uint missionId)
         {
-            var presetList = CosmicHelper.SheetMissionDict[missionId].Fish_Presets;
+            var presetList = CosmicInfo.Missions[missionId].FishPresets;
 
             if (presetList.Count == 0)
                 return;

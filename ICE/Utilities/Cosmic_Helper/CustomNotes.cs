@@ -15,7 +15,7 @@ public static partial class CosmicHelper
         public float SPM { get; set; } = 0;
     };
 
-    // public static Dictionary<uint, CustomNotes> CustomMissionNotes = CreateMissionNotes();
+    public static Dictionary<uint, CustomNotes> MissionNotes = new();
 
     public static void CreateMissionNotes()
     {
@@ -133,10 +133,7 @@ public static partial class CosmicHelper
             $"Set to turnin after x6 crafts, will net you ~30k mastery points every 6 minutes",
             1396, 1424, 1452, 1480, 1508, 1536, 1564, 1592);
 
-        foreach (var mission in notesDictonary)
-        {
-            SheetMissionDict[mission.Key].BestSPM = mission.Value;
-        }
+        MissionNotes = notesDictonary;
     }
 
     private static void AddMissions(Dictionary<uint, CustomNotes> dict, float spm, string note, params uint[] missionIds)

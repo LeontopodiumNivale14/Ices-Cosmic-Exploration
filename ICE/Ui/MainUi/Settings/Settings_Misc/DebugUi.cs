@@ -1,7 +1,8 @@
-﻿using Dalamud.Game.Text;
+﻿using ChillCore.Gui.Settings;
+using Dalamud.Game.Text;
 using Dalamud.Interface.Utility.Raii;
 using ECommons.GameHelpers;
-using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -52,13 +53,13 @@ public static partial class SettingsUi
     {
         var territoryId = PlayerHelper.IsInCosmicZone()
             ? Player.Territory.RowId
-            : CosmicMoonRegistry.Sinus.TerritoryId;
+            : MoonRegistery.Sinus.TerritoryId;
 
         List<WeatherForecast> forecast = WeatherForecastHandler.GetTerritoryForecast((ushort)territoryId);
         if (forecast.Count == 0)
             return;
 
-        var hubName = CosmicMoonRegistry.GetDisplayName(territoryId);
+        var hubName = MoonRegistery.GetDisplayName(territoryId);
         Echo($"{hubName} Weather - {forecast[0].Name}");
 
         // i < forecast.Count: keep looping while i is still smaller than Count.

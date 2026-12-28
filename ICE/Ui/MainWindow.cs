@@ -1,6 +1,5 @@
-﻿using Dalamud.Interface;
-using Dalamud.Interface.Colors;
-using Dalamud.Interface.Textures;
+﻿using ChillCore.Gui.Windows;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using ECommons.GameHelpers;
 using ICE.Ui.MainUi;
@@ -9,14 +8,15 @@ using ICE.Ui.MainUi.ModeSelect_Modes;
 using ICE.Ui.MainUi.Settings;
 using ICE.Ui.MainUi.Settings.Settings_Misc;
 using ICE.Ui.MainUi.Settings.Settings_Table;
-using System.Collections.Generic;
-using System.Reflection;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.ToolTip;
+using ICE.Utilities.Cosmic_Helper;
 
 namespace ICE.Ui
 {
-    internal class MainWindow : Window
+    // The sidebar, theme, and animations all come from ChillCore. This is just the tabs + the icon on top of the sidebar
+    internal class MainWindow : IceTabWindow<WindowSelection>
     {
+        protected override WindowSelection SelectedTab { get => C.SelectedTab; set => C.SelectedTab = value; }
+
         public MainWindow() :
 #if DEBUG
         base($"Ice's Cosmic Exploration {P.GetType().Assembly.GetName().Version} [Debug Build] ###ICEMainWindow2")
@@ -30,12 +30,41 @@ namespace ICE.Ui
                 MinimumSize = new Vector2(500, 500),
                 MaximumSize = new Vector2(4000, 4000),
             };
-            TitleBarButtons.Add(new() { ShowTooltip = () => ImGui.SetTooltip("♥ Ko-fi (Buy me an ice coffee)"), Icon = FontAwesomeIcon.Heart, IconOffset = new(1, 1), Click = _ => GenericHelpers.ShellStart("https://ko-fi.com/ice643269") });
+            AddTitleBarLink(FontAwesomeIcon.Heart, "♥ Ko-fi (Buy me an ice coffee)", "https://ko-fi.com/ice643269");
 
             P.windowSystem.AddWindow(this);
 
             AllowPinning = true;
             AllowClickthrough = true;
+
+            // Missions
+            AddTab(WindowSelection.MissionSetup, FontAwesomeIcon.List, "Mission Setup", Page(Mission_Setup.Draw, false));
+            AddTab(WindowSelection.CosmicAgenda, FontAwesomeIcon.ClipboardList, "Cosmic Agenda", Page(Cosmic_Agenda.Draw));
+            AddTab(WindowSelection.ExpeditionLogs, FontAwesomeIcon.Trophy, "Expedition Log", Page(Expedition_Log.Draw, false));
+
+            // Hub Activities
+            AddTab(WindowSelection.CreditShopping, FontAwesomeIcon.ShoppingCart, "Credit Shopping", Page(Shop_Credits.Draw));
+            AddTab(WindowSelection.GambaShopping, FontAwesomeIcon.Dice, "Gambling Settings", Page(GambaWheel.Draw));
+            AddTab(WindowSelection.DroneShopping, FontAwesomeIcon.Robot, "Dronebit Settings", Page(Shop_Dronebit.Draw));
+            AddTab(WindowSelection.MountShopping, FontAwesomeIcon.Horse, "Mount Tokens", Page(Shop_Tokens.Draw));
+
+            // How it runs
+            AddTab(WindowSelection.StopWhen, FontAwesomeIcon.Stop, "Stop When...", Page(StopWhen.Draw));
+            AddTab(WindowSelection.GatheringProfiles, FontAwesomeIcon.Leaf, "Gathering Profile", Page(GatherSettings.Draw));
+            AddTab(WindowSelection.MissionPriority, FontAwesomeIcon.SortAmountUp, "Mission Priority", Page(Priority_Settings.Draw));
+            AddTab(WindowSelection.TravelSettings, FontAwesomeIcon.Route, "Travel & Pathfinding", Page(TravelSettings.Draw));
+            AddTab(WindowSelection.CharacterSettings, FontAwesomeIcon.PersonBurst, "Character Settings", Page(Character_Settings.Draw));
+
+            // Help
+            AddTab(WindowSelection.Plugin_Install, FontAwesomeIcon.Wrench, "Plugin Requirements", Page(helpSelect_Required.Draw));
+            AddTab(WindowSelection.Plugin_Logs, FontAwesomeIcon.Clipboard, "Plugin Logs", helpSelect_Logs.Draw_Helper);
+
+            SetFooterTab(WindowSelection.MiscSettings, new()
+            {
+                Icon = FontAwesomeIcon.Cog,
+                Label = "Settings",
+                Draw = SettingsUi.Draw,
+            });
         }
 
         public void Dispose()
@@ -43,61 +72,52 @@ namespace ICE.Ui
             P.windowSystem.RemoveWindow(this);
         }
 
-        public override void Draw()
+        private void AddTab(WindowSelection id, FontAwesomeIcon icon, string label, Action draw)
+            => Tabs[id] = new() { Icon = icon, Label = label, Draw = draw };
+
+        // Gives the page its own spot to scroll in. Border is off for the ones that already have their own boxes in them
+        // Don't rename the child, the saved column order/widths of the mission tables are tied to it
+        private static Action Page(Action draw, bool border = true) => () =>
         {
-            using var style = ImRaii.PushStyle(ImGuiStyleVar.ChildRounding, 10).Push(ImGuiStyleVar.ChildBorderSize, 1);
-
-            SelectableSidebar.Draw();
-
-            ImGui.SameLine(0, 5);
-
-            var windowSizeRemaining = ImGui.GetContentRegionAvail();
-            using (var mainBody = ImRaii.Child("mainBody_WindowV3", windowSizeRemaining, true))
-            {
-                if (!mainBody.Success) return;
-                MainBody();
-            }
-        }
-
-        private static readonly Dictionary<WindowSelection, Action> SelectedView = new()
-        {
-            // Cosmic Helper
-            [WindowSelection.MissionSetup] = () =>  Mission_Setup.Draw(),
-            [WindowSelection.CosmicAgenda] = () => Cosmic_Agenda.Draw(),
-            [WindowSelection.ExpeditionLogs] = () => Expedition_Log.Draw(),
-
-            // Settings
-            [WindowSelection.StopWhen] = () => StopWhen.Draw(),
-            [WindowSelection.GatheringProfiles] = () => GatherSettings.Draw(),
-            [WindowSelection.MissionPriority] = () => Priority_Settings.Draw(),
-            [WindowSelection.CharacterSettings] = () => Character_Settings.Draw(),
-            [WindowSelection.MiscSettings] = () => SettingsUi.Draw(),
-            [WindowSelection.TravelSettings] = () => TravelSettings.Draw(),
-
-            // Hub Activities
-            [WindowSelection.CreditShopping] = () => Shop_Credits.Draw(),
-            [WindowSelection.GambaShopping] = () => GambaWheel.Draw(),
-            [WindowSelection.DroneShopping] = () => Shop_Dronebit.Draw(),
-            [WindowSelection.MountShopping] = () => Shop_Tokens.Draw(),
-
-            // Help Section
-            [WindowSelection.Plugin_Install] = () => helpSelect_Required.Draw(),
-            [WindowSelection.Plugin_Logs] = () => helpSelect_Logs.Draw_Helper(),
-            [WindowSelection.Plugin_Tips] = () => helpSelect_Tips.Draw(),
+            using var page = ImRaii.Child("mainBody_WindowV3", ImGui.GetContentRegionAvail(), border);
+            if (page.Success)
+                draw();
         };
 
-        private static void MainBody()
+        public override void Draw()
         {
-            var selectedWindow = C.SelectedTab;
+            // These need to keep up while the window is open, no matter which tab you're on
+            MissionFilterBar.AutoSelectMoon(C.AutoSelectMoon);
+            MissionFilterBar.AutoSelectClass(C.AutoPickCurrentJob);
+            UpdateSelectedJob();
 
-            if (SelectedView.TryGetValue(selectedWindow, out var drawAction))
+            base.Draw();
+        }
+
+        private static void UpdateSelectedJob()
+        {
+            var currentJob = (uint)Player.Job;
+            if (C.SelectedJob == currentJob || !CosmicHelper.ClassInfoDict.ContainsKey(currentJob))
+                return;
+
+            C.SelectedJob = currentJob;
+            C.SaveDebounced();
+        }
+
+        protected override void DrawSidebarHeader(bool compact)
+        {
+            DrawPluginIcon("ICE.Resources.Icon.png", 0.35f, compact);
+            if (ImGui.IsItemHovered())
             {
-                drawAction();
+                if (Window_ExternalDetails.jokeId == -1)
+                    Window_ExternalDetails.jokeId = Random.Shared.Next(0, Window_ExternalDetails.JokeList.Count);
+                ImGui.SetTooltip(Window_ExternalDetails.JokeList[Window_ExternalDetails.jokeId]);
             }
             else
             {
-                ImGui.Text("Hehe");
+                Window_ExternalDetails.jokeId = -1;
             }
+            SidebarSeparator();
         }
 
         public static void ModeSelection()
@@ -116,32 +136,32 @@ namespace ICE.Ui
                 C.SelectedMode = ModeSelect.Standard;
                 C.Save();
             }
-            ImGuiEx.HelpMarker(HelpInfoText(ModeSelect.Standard));
+            IceGui.HelpMarker(HelpInfoText(ModeSelect.Standard));
             if (ImGui.RadioButton("Relic Grind", relicMode))
             {
                 C.SelectedMode = ModeSelect.RelicMode;
                 C.Save();
             }
-            ImGuiEx.HelpMarker(HelpInfoText(ModeSelect.RelicMode));
+            IceGui.HelpMarker(HelpInfoText(ModeSelect.RelicMode));
 
             if (ImGui.RadioButton("Leveling Grind", xpLeveling))
             {
                 C.SelectedMode = ModeSelect.LevelMode;
                 C.Save();
             }
-            ImGuiEx.HelpMarker(HelpInfoText(ModeSelect.LevelMode));
+            IceGui.HelpMarker(HelpInfoText(ModeSelect.LevelMode));
             if (ImGui.RadioButton("Gold Completion Grind", goldMode))
             {
                 C.SelectedMode = ModeSelect.MissionGoldMode;
                 C.Save();
             }
-            ImGuiEx.HelpMarker(HelpInfoText(ModeSelect.MissionGoldMode));
+            IceGui.HelpMarker(HelpInfoText(ModeSelect.MissionGoldMode));
             if (ImGui.RadioButton("Agenda Mode", agendaMode))
             {
                 C.SelectedMode = ModeSelect.AgendaMode;
                 C.Save();
             }
-            ImGuiEx.HelpMarker(HelpInfoText(ModeSelect.AgendaMode));
+            IceGui.HelpMarker(HelpInfoText(ModeSelect.AgendaMode));
         }
         public static string HelpInfoText(ModeSelect mode)
         {

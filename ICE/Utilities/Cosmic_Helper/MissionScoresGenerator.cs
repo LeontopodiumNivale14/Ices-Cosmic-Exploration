@@ -26,25 +26,25 @@ public static class MissionScoresGenerator
         [18] = "FSH",
     };
 
-    /// <summary>Missions in SheetMissionDict with no embedded CSV row — score from BronzeScore.</summary>
+    /// <summary>Missions in CosmicInfo.Missions with no embedded CSV row — score from BronzeScore.</summary>
     public static List<string> GetMissingCsvRows(uint? territoryId = null)
     {
         var rows = new List<string>();
 
-        foreach (var (missionId, info) in CosmicHelper.SheetMissionDict.OrderBy(x => x.Key))
+        foreach (var (missionId, info) in CosmicInfo.Missions.OrderBy(x => x.Key))
         {
             if (CosmicHelper.MissionScoreDict.ContainsKey(missionId))
                 continue;
-            if (info.BronzeScore == 0)
+            if (info.ScoreInfo.Bronze == 0)
                 continue;
-            if (territoryId is uint tid && info.TerritoryId != tid)
+            if (territoryId is uint tid && info.MapInfo.TerritoryId != tid)
                 continue;
             if (info.Jobs.Count == 0)
                 continue;
 
             var jobCode = GetJobAbbreviation(info.Jobs[0]);
             var name = EscapeCsvField(info.Name);
-            rows.Add($"{missionId},{jobCode},{name},{info.BronzeScore}");
+            rows.Add($"{missionId},{jobCode},{name},{info.ScoreInfo.Bronze}");
         }
 
         return rows;

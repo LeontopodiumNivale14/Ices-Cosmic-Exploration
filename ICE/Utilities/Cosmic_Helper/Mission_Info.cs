@@ -1,15 +1,40 @@
 ﻿using System.Collections.Generic;
 using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game.WKS;
-using ICE.Utilities.Cosmic_Helper;
-using ICE.Utilities.Sheets;
+using ICE.Utility_Ex;
+using ICE.Utility_Ex.Sheets;
 using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 
 namespace ICE.Utilities.Cosmic_Helper;
 
 public static partial class CosmicHelper
 {
-    public static CosmicInfo CurrentMissionInfo => SheetMissionDict[CurrentLunarMission];
+    public static CosmicInfo.MissionEntry CurrentMissionInfo => CosmicInfo.Missions[CurrentLunarMission];
+
+    public enum Status
+    {
+        None,
+        Completed,
+        Gold,
+    }
+
+    public class MissionInfo
+    {
+        public uint Id { get; set; } = 0;
+        public bool Enabled()
+        {
+            if (C.MissionConfig.TryGetValue(Id, out var config))
+            {
+                return config.Enabled;
+            }
+            else
+            {
+                C.MissionConfig[Id] = new();
+                return false;
+            }
+        }
+        public CosmicInfo.MissionEntry SheetInfo => CosmicInfo.Missions[Id];
+    }
 
     /// <summary>
     /// Gives the current mission that is active
@@ -179,7 +204,7 @@ public static partial class CosmicHelper
             var score = wks->State.Scores[arrayIndex];
             var currentStage = researchModule->CurrentStages[arrayIndex];
             // Cap next stage by current hub (Auxesia allows higher than old flat 17).
-            var maxStage = CosmicMoonRegistry.GetMaxRelicStage((uint)Svc.ClientState.TerritoryType);
+            var maxStage = MoonRegistery.GetMaxRelicStage((uint)Svc.ClientState.TerritoryType);
             var nextStage = currentStage >= maxStage
                 ? maxStage
                 : (byte)(currentStage + 1);
@@ -224,17 +249,17 @@ public static partial class CosmicHelper
     }
     public unsafe static void Update_MissionCompletion()
     {
-        foreach (var mission in CosmicHelper.SheetMissionDict)
-            mission.Value.CompletionStatus = CosmicHandler.MissionStatus(mission.Key);
+        foreach (var (missionId, mission) in CosmicInfo.Missions)
+            mission.CompletionStatus = CosmicHandler.MissionStatus(missionId);
     }
 
     /// <summary>Counts gold vs total for missions that are not provisional or critical on a hub/job.</summary>
     public static (int Golded, int Total) CountStandardMissionGold(uint jobId, uint territoryId)
     {
         int golded = 0, total = 0;
-        foreach (var (_, info) in SheetMissionDict)
+        foreach (var (_, info) in CosmicInfo.Missions)
         {
-            if (info.TerritoryId != territoryId || !info.Jobs.Contains(jobId))
+            if (info.MapInfo.TerritoryId != territoryId || !info.Jobs.Contains(jobId))
                 continue;
             if (info.IsProvisional || info.IsCritical)
                 continue;

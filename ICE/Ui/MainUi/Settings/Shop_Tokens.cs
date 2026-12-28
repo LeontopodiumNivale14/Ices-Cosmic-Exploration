@@ -1,7 +1,7 @@
 ﻿using Dalamud.Interface;
-using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.ImGuiTools;
-using ICE.Utilities.Sheets;
+using ICE.Utility_Ex;
+using ICE.Utility_Ex.Sheets;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -59,21 +59,21 @@ namespace ICE.Ui.MainUi.Settings
 
                 ImGui.TableHeadersRow();
 
-                foreach (var entry in CosmicMoonRegistry.TokenIds)
+                foreach (var entry in MoonRegistery.TokenIds)
                 {
-                    var planet = CosmicMoonRegistry.ByTerritoryId[entry.Key];
+                    var planet = MoonRegistery.ByTerritoryId[entry.Key];
                     var planetIcon = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), planet.IconResource).GetWrapOrEmpty();
 
                     ImGui.TableNextRow();
                     ImGui.TableSetColumnIndex(0);
-                    ImGui_Ice.ImageButtonWithText(planetIcon, planet.DisplayName, planet.DisplayName, new(24, 24));
+                    IceGui.ImageButtonWithText(planetIcon, planet.DisplayName, planet.DisplayName, new(24, 24));
 
                     ImGui.TableNextColumn();
                     if (ExcelHelper.ItemSheet.TryGetRow(entry.Value.tokenId, out var tokenSheet))
                     {
                         if (Svc.Texture.TryGetFromGameIcon((int)tokenSheet.Icon, out var icon) && PlayerHelper.GetItemCount(entry.Value.tokenId, out var count))
                         {
-                            ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{count:N0}", $"{tokenSheet.Name}", new(24));
+                            IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{count:N0}", $"{tokenSheet.Name}", new(24));
                             if (ImGui.IsItemHovered())
                             {
                                 ImGui.BeginTooltip();
@@ -89,7 +89,7 @@ namespace ICE.Ui.MainUi.Settings
                     {
                         if (Svc.Texture.TryGetFromGameIcon((int)bookletSheet.Icon, out var icon) && PlayerHelper.GetItemCount(entry.Value.bookletId, out var count))
                         {
-                            ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{count:N0}", $"{bookletSheet.Name}", new(24));
+                            IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{count:N0}", $"{bookletSheet.Name}", new(24));
                             if (ImGui.IsItemHovered())
                             {
                                 ImGui.BeginTooltip();
@@ -105,7 +105,7 @@ namespace ICE.Ui.MainUi.Settings
                     {
                         if (Svc.Texture.TryGetFromGameIcon((int)mountSheet.Icon, out var icon) && PlayerHelper.GetItemCount(entry.Value.mountId, out var count))
                         {
-                            ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{count:N0}", $"{mountSheet.Name}", new(24));
+                            IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{count:N0}", $"{mountSheet.Name}", new(24));
                             if (ImGui.IsItemHovered())
                             {
                                 ImGui.BeginTooltip();
@@ -120,7 +120,7 @@ namespace ICE.Ui.MainUi.Settings
                     bool unlocked = UnlockState.IsItemUnlocked(mountSheet);
                     var fontIcon = unlocked ? FontAwesomeIcon.Check : FontAwesomeIcon.Times;
                     var color = unlocked ? EColor.Green : EColor.Red;
-                    ImGuiEx.Icon(color, fontIcon);
+                    IceGui.Icon(color, fontIcon);
                 }
 
                 ImGui.EndTable();

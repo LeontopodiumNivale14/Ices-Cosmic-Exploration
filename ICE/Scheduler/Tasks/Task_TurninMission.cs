@@ -38,13 +38,13 @@ namespace ICE.Scheduler.Tasks
             string tag = "Red Alert Check";
 
             var id = CosmicHelper.CurrentLunarMission;
-            if (CosmicHelper.SheetMissionDict.TryGetValue(id, out var sheetInfo))
+            if (CosmicInfo.Missions.TryGetValue(id, out var sheetInfo))
             {
                 if (sheetInfo.IsCritical)
                 {
                     IceLogging.Verbose("Critical mission was found, checking for location info", tag);
 
-                    if (GatheringUtil.CriticalSpots.TryGetValue(sheetInfo.Critical_MapKey, out var criticalInfo) && criticalInfo.WorldCords != Vector3.Zero)
+                    if (GatheringUtil.CriticalSpots.TryGetValue(sheetInfo.MapInfo.CriticalKey, out var criticalInfo) && criticalInfo.WorldCords != Vector3.Zero)
                     {
                         if (Player.DistanceTo(criticalInfo.WorldCords) < 75)
                         {
@@ -149,7 +149,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
-                if (CosmicHelper.SheetMissionDict.TryGetValue(id, out var sheetInfo))
+                if (CosmicInfo.Missions.TryGetValue(id, out var sheetInfo))
                 {
                     PreviousMissionId = id;
 
@@ -275,7 +275,7 @@ namespace ICE.Scheduler.Tasks
         }
         public static bool? JobSwapCheck()
         {
-            if (CosmicHelper.SheetMissionDict[PreviousMissionId].Jobs.Count == 2)
+            if (CosmicInfo.Missions[PreviousMissionId].Jobs.Count == 2)
             {
                 if (Player.Job != (Job)Mission_Settings.SelectedJob && Mission_Settings.SelectedJob != 0)
                 {
@@ -301,7 +301,7 @@ namespace ICE.Scheduler.Tasks
 
             var isGold = managerPtr->IsMissionGolded(PreviousMissionId);
 
-            var sheetInfo = CosmicHelper.SheetMissionDict[PreviousMissionId];
+            var sheetInfo = CosmicInfo.Missions[PreviousMissionId];
 
             if (C.RemoveAfterGold && isGold)
             {
@@ -316,7 +316,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     foreach (var mission in seqMissions)
                     {
-                        if (CosmicHelper.SheetMissionDict.TryGetValue(mission, out var missionInfo))
+                        if (CosmicInfo.Missions.TryGetValue(mission, out var missionInfo))
                         {
                             bool special = missionInfo.IsCritical || missionInfo.IsProvisional;
 
@@ -438,9 +438,9 @@ namespace ICE.Scheduler.Tasks
 
                 if (scoreDifference < 1000)
                 {
-                    if (CosmicHelper.SheetMissionDict.TryGetValue(PreviousMissionId, out var missionInfo))
+                    if (CosmicInfo.Missions.TryGetValue(PreviousMissionId, out var missionInfo))
                     {
-                        missionInfo.ClassScore = (uint)scoreDifference;
+                        missionInfo.RewardInfo.ClassScore = (uint)scoreDifference;
                     }
                     C.Save();
                 }

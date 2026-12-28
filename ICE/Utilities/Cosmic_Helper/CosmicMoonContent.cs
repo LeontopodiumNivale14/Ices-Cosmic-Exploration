@@ -1,6 +1,7 @@
 using ICE.Utilities.GatheringHelper;
 using System.Collections.Generic;
 using ICE.Utilities.GatheringHelper.RouteLoader;
+using ICE.Utility_Ex;
 
 namespace ICE.Utilities.Cosmic_Helper;
 
@@ -9,22 +10,18 @@ namespace ICE.Utilities.Cosmic_Helper;
 /// </summary>
 public static class CosmicMoonContent
 {
-    public static bool HasGatheringRoutes(uint territoryId)
-    {
-        if (!GatheringRouteLoader.LoadedRoutes.TryGetValue(territoryId, out var flags))
-            return false;
-
-        return flags.Nodes.Count > 0;
-    }
+    // LoadedRoutes is keyed by route ID, so match on the route's own territory
+    public static bool HasGatheringRoutes(uint territoryId) =>
+        GatheringRouteLoader.LoadedRoutes.Values.Any(r => r.TerritoryId == territoryId && r.Nodes is { Count: > 0 });
 
     public static bool HasFishingHoles(uint territoryId) =>
         GatheringUtil.MoonFishingLocations.ContainsKey(territoryId);
 
     public static bool HasFishingPresets(uint territoryId)
     {
-        foreach (var (missionId, info) in CosmicHelper.SheetMissionDict)
+        foreach (var (missionId, info) in CosmicInfo.Missions)
         {
-            if (info.TerritoryId != territoryId || !info.Jobs.Contains(18))
+            if (info.MapInfo.TerritoryId != territoryId || !info.Jobs.Contains(18))
                 continue;
 
             if (GatheringUtil.FishingPreset.TryGetValue(missionId, out var presets) && presets.Count > 0)
@@ -45,31 +42,29 @@ public static class CosmicMoonContent
         AnnouncementHandlers.HasRedAlertData(territoryId);
 
     public static int CountCriticalMissions(uint territoryId) =>
-        CosmicHelper.SheetMissionDict.Count(x =>
-            x.Value.TerritoryId == territoryId && x.Value.IsCritical);
+        CosmicInfo.Missions.Count(x =>
+            x.Value.MapInfo.TerritoryId == territoryId && x.Value.IsCritical);
 
     public static int CountCriticalMissionsWithCoords(uint territoryId) =>
-        CosmicHelper.SheetMissionDict.Count(x =>
-            x.Value.TerritoryId == territoryId
+        CosmicInfo.Missions.Count(x =>
+            x.Value.MapInfo.TerritoryId == territoryId
             && x.Value.IsCritical
             && GatheringUtil.CriticalSpots.Any(x => x.Value.TerritoryId == territoryId));
 
     public static (int withRoutes, int total) CountGatherMissionsWithRoutes(uint territoryId)
     {
-        var routes = GatheringRouteLoader.LoadedRoutes;
         var total = 0;
         var withRoutes = 0;
 
-        foreach (var (_, info) in CosmicHelper.SheetMissionDict)
+        foreach (var (_, info) in CosmicInfo.Missions)
         {
-            if (info.TerritoryId != territoryId)
+            if (info.MapInfo.TerritoryId != territoryId)
                 continue;
             if (!info.Jobs.Contains(16) && !info.Jobs.Contains(17))
                 continue;
 
             total++;
-            if (routes.TryGetValue(territoryId, out var zoneRoutes)
-                && zoneRoutes.RouteId == info.Gather_MapKey)
+            if (GatheringRouteLoader.HasNode(info.MapInfo.GatherKey))
                 withRoutes++;
         }
 
@@ -79,14 +74,14 @@ public static class CosmicMoonContent
     /// <summary>Logs one line per hub after dictionary build — highlights missing authored content.</summary>
     public static void LogContentSummary()
     {
-        foreach (var moon in CosmicMoonRegistry.All)
+        foreach (var moon in MoonRegistery.All)
         {
             var territoryId = moon.TerritoryId;
             var tags = new List<string>();
 
-            if (CosmicMoonRegistry.HasLevelingContent(moon))
+            if (MoonRegistery.HasLevelingContent(moon))
                 tags.Add("leveling");
-            if (CosmicMoonRegistry.HasUnlockContent(moon))
+            if (MoonRegistery.HasUnlockContent(moon))
                 tags.Add("unlock list");
             if (HasPlanetAethernet(territoryId))
                 tags.Add("aethernet");
@@ -137,7 +132,7 @@ public static class CosmicMoonContent
             NpcData.NpcType.RedAlert,
         ];
 
-        foreach (var moon in CosmicMoonRegistry.All)
+        foreach (var moon in MoonRegistery.All)
         {
             var territoryId = moon.TerritoryId;
 
@@ -160,11 +155,11 @@ public static class CosmicMoonContent
                 IceLogging.Warning($"[CosmicMoonRegistry] {moon.DisplayName} ({territoryId}) has no PlanetAethernet entries");
 
             // Colleague-owned gaps — info only, not a hard failure
-            if (!HasFishingHoles(territoryId) && CosmicHelper.SheetMissionDict.Values.Any(x => x.TerritoryId == territoryId && x.Jobs.Contains(18)))
+            if (!HasFishingHoles(territoryId) && CosmicInfo.Missions.Values.Any(x => x.MapInfo.TerritoryId == territoryId && x.Jobs.Contains(18)))
                 IceLogging.Info($"[CosmicMoonRegistry] {moon.DisplayName} has fisher missions but no MoonFishingLocations entry yet");
 
-            if (!HasGatheringRoutes(territoryId) && CosmicHelper.SheetMissionDict.Values.Any(x =>
-                    x.TerritoryId == territoryId && (x.Jobs.Contains(16) || x.Jobs.Contains(17))))
+            if (!HasGatheringRoutes(territoryId) && CosmicInfo.Missions.Values.Any(x =>
+                    x.MapInfo.TerritoryId == territoryId && (x.Jobs.Contains(16) || x.Jobs.Contains(17))))
                 IceLogging.Info($"[CosmicMoonRegistry] {moon.DisplayName} has gather missions but no gathering route YAML yet");
 
             if (!GatheringUtil.HasFishingRegistrar(territoryId))
@@ -182,19 +177,19 @@ public static class CosmicMoonContent
         // Catch stray territory IDs that aren't in CosmicMoonRegistry.All
         foreach (var territoryId in NpcData.MoonNpcs.Keys)
         {
-            if (!CosmicMoonRegistry.IsKnownCosmicTerritory(territoryId))
+            if (!MoonRegistery.IsKnownCosmicTerritory(territoryId))
                 IceLogging.Warning($"[CosmicMoonRegistry] NpcInfo has territory {territoryId} but it is not in CosmicMoonRegistry.All");
         }
 
         foreach (var territoryId in Task_NavmeshMove.PlanetAethernet.Keys)
         {
-            if (!CosmicMoonRegistry.IsKnownCosmicTerritory(territoryId))
+            if (!MoonRegistery.IsKnownCosmicTerritory(territoryId))
                 IceLogging.Warning($"[CosmicMoonRegistry] PlanetAethernet has territory {territoryId} but it is not in CosmicMoonRegistry.All");
         }
 
         foreach (var territoryId in GatheringUtil.MoonFishingLocations.Keys)
         {
-            if (!CosmicMoonRegistry.IsKnownCosmicTerritory(territoryId))
+            if (!MoonRegistery.IsKnownCosmicTerritory(territoryId))
                 IceLogging.Warning($"[CosmicMoonRegistry] MoonFishingLocations has territory {territoryId} but it is not in CosmicMoonRegistry.All");
         }
     }

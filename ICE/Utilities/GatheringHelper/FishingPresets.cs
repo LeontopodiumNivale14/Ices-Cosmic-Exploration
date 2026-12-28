@@ -1,4 +1,5 @@
 ﻿using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System;
 using System.Collections.Generic;
 
@@ -10,15 +11,15 @@ public static partial class GatheringUtil
 
     private static readonly Dictionary<uint, Action> FishingRegistrars = new()
     {
-        [CosmicMoonRegistry.Sinus.TerritoryId] = RegisterSinus,
-        [CosmicMoonRegistry.Phaenna.TerritoryId] = RegisterPhaenna,
-        [CosmicMoonRegistry.Oizys.TerritoryId] = RegisterOizys,
-        [CosmicMoonRegistry.Auxesia.TerritoryId] = RegisterAuxesia,
+        [MoonRegistery.Sinus.TerritoryId] = RegisterSinus,
+        [MoonRegistery.Phaenna.TerritoryId] = RegisterPhaenna,
+        [MoonRegistery.Oizys.TerritoryId] = RegisterOizys,
+        [MoonRegistery.Auxesia.TerritoryId] = RegisterAuxesia,
     };
 
     public static void RegisterPresets()
     {
-        foreach (var moon in CosmicMoonRegistry.All)
+        foreach (var moon in MoonRegistery.All)
         {
             if (FishingRegistrars.TryGetValue(moon.TerritoryId, out var register))
             {

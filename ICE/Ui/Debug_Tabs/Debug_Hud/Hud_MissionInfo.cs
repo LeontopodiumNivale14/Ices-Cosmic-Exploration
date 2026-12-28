@@ -39,7 +39,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                     ImGui.TableNextColumn();
                     ImGui.Text($"{missionId}");
 
-                    if (CosmicHelper.SheetMissionDict.TryGetValue(missionId, out var mission))
+                    if (CosmicInfo.Missions.TryGetValue(missionId, out var mission))
                     {
                         ImGui.TableNextColumn();
                         ImGui.TableSetColumnIndex(0);

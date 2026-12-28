@@ -2,6 +2,7 @@
 using Dalamud.Interface.Utility.Raii;
 using FFXIVClientStructs.FFXIV.Common.Lua;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -48,7 +49,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
         private static void MissionSelector()
         {
-            var list = CosmicHelper.SheetMissionDict.Where(x => x.Value.Jobs.Contains(18));
+            var list = CosmicInfo.Missions.Where(x => x.Value.Jobs.Contains(18));
 
             if (search_MissionId != string.Empty)
             {
@@ -64,9 +65,9 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             foreach (var mission in list)
             {
                 bool isSelected = mission.Key == selectedMission;
-                if (mission.Value.Fish_Presets.Count == 0)
+                if (mission.Value.FishPresets.Count == 0)
                 {
-                    ImGuiEx.Icon(FontAwesomeIcon.ExclamationTriangle);
+                    IceGui.Icon(FontAwesomeIcon.ExclamationTriangle);
                     ImGui.SameLine();
                 }
 
@@ -79,14 +80,14 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
         private static void Mission_DetailedView()
         {
-            if (CosmicHelper.SheetMissionDict.TryGetValue(selectedMission, out var missionInfo))
+            if (CosmicInfo.Missions.TryGetValue(selectedMission, out var missionInfo))
             {
-                for (int i = 0; i < CosmicMoonRegistry.All.Length; i++)
+                for (int i = 0; i < MoonRegistery.All.Length; i++)
                 {
-                    var moon = CosmicMoonRegistry.All[i];
+                    var moon = MoonRegistery.All[i];
                     ImGui.RadioButton(moon.DisplayName, ref _selectedPlanetIndex, i);
 
-                    if (i < CosmicMoonRegistry.All.Length - 1)
+                    if (i < MoonRegistery.All.Length - 1)
                         ImGui.SameLine();
                 }
 
@@ -123,7 +124,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                     var clipboard = ImGui.GetClipboardText();
                     if (clipboard.StartsWith("AH"))
                     {
-                        missionInfo.Fish_Presets.Add(clipboard);
+                        missionInfo.FishPresets.Add(clipboard);
                     }
                     else
                     {
@@ -136,7 +137,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                 if (ImGui.Button("Temp Set Presets"))
                 {
                     P.AutoHook.DeleteAllAnonymousPresets();
-                    var preset = missionInfo.Fish_Presets[0];
+                    var preset = missionInfo.FishPresets[0];
                     if (preset.StartsWith("AHFOLDER"))
                     {
                         IceLogging.Verbose("We found a folder! We're going to import that", "AH Import");
@@ -150,9 +151,9 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                 }
                 if (ImGui.BeginTable("Autohook Presets", 3, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg))
                 {
-                    for (int i = 0; i < missionInfo.Fish_Presets.Count; i++)
+                    for (int i = 0; i < missionInfo.FishPresets.Count; i++)
                     {
-                        var preset = missionInfo.Fish_Presets[i];
+                        var preset = missionInfo.FishPresets[i];
                         ImGui.TableNextRow();
                         ImGui.TableSetColumnIndex(0);
                         ImGui.Text($"{i}");
@@ -162,9 +163,9 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                         ImGui.InputText($"##{i}_{preset}", ref preset, 1000);
 
                         ImGui.TableNextColumn();
-                        if (ImGuiEx.IconButton(FontAwesomeIcon.Trash, $"##{i}"))
+                        if (IceGui.IconButton(FontAwesomeIcon.Trash, $"##{i}"))
                         {
-                            missionInfo.Fish_Presets.RemoveAt(i);
+                            missionInfo.FishPresets.RemoveAt(i);
                         }
                     }
 
@@ -180,16 +181,16 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
         private static string ExportAllMissions()
         {
             var sb = new StringBuilder();
-            var selectedMoon = CosmicMoonRegistry.All[_selectedPlanetIndex];
-            foreach (var mission in CosmicHelper.SheetMissionDict
+            var selectedMoon = MoonRegistery.All[_selectedPlanetIndex];
+            foreach (var mission in CosmicInfo.Missions
                 .Where(x => x.Value.Jobs.Contains(18))
-                .Where(x => x.Value.TerritoryId == selectedMoon.TerritoryId))
+                .Where(x => x.Value.MapInfo.TerritoryId == selectedMoon.TerritoryId))
             {
 
                 sb.AppendLine($"\t\tFishingPreset[{mission.Key}] = new()");
                 sb.AppendLine("\t\t{");
 
-                foreach (var preset in mission.Value.Fish_Presets)
+                foreach (var preset in mission.Value.FishPresets)
                 {
                     sb.AppendLine($"\t\t\t\"{preset}\",");
                 }
@@ -203,12 +204,12 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
         private static string ExportSelected()
         {
             var sb = new StringBuilder();
-            if (CosmicHelper.SheetMissionDict.TryGetValue(selectedMission, out var mission))
+            if (CosmicInfo.Missions.TryGetValue(selectedMission, out var mission))
             {
                 sb.AppendLine($"\t\tFishingPreset[{selectedMission}] = new()");
                 sb.AppendLine("\t\t{");
 
-                foreach (var preset in mission.Fish_Presets)
+                foreach (var preset in mission.FishPresets)
                 {
                     sb.AppendLine($"\t\t\t\"{preset}\",");
                 }
@@ -222,10 +223,10 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
         private static string ExportWiki()
         {
             var sb = new StringBuilder();
-            if (CosmicHelper.SheetMissionDict.TryGetValue(selectedMission, out var mission))
+            if (CosmicInfo.Missions.TryGetValue(selectedMission, out var mission))
             {
                 sb.AppendLine($"### [{selectedMission}] {mission.Name}");
-                foreach (var preset in mission.Fish_Presets)
+                foreach (var preset in mission.FishPresets)
                 {
                     sb.AppendLine("```");
                     sb.AppendLine($"{preset}");

@@ -99,7 +99,7 @@ public static partial class ImGui_Ice
         ImGui.SetCursorPosX(cursorPosX + (availWidth - actualButtonSize.X) * 0.5f);
         return ImGui.Button(label, actualButtonSize);
     }
-    public static void CompletionStatusButton(CosmicHelper.CosmicInfo missionInfo)
+    public static void CompletionStatusButton(CosmicInfo.MissionEntry missionInfo)
     {
         const float imageSize = 23f;
 
@@ -130,7 +130,7 @@ public static partial class ImGui_Ice
             Table_FullCenterText(FontAwesome.Cross, EColor.Red);
         }
     }
-    public static void CompletionStatusIcon(CosmicHelper.CosmicInfo missionInfo)
+    public static void CompletionStatusIcon(CosmicInfo.MissionEntry missionInfo)
     {
         const float imageSize = 23f;
 

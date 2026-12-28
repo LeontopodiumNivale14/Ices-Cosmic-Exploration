@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ChillCore.Gui.Settings;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -22,7 +23,7 @@ public static partial class SettingsUi
                 C.Save();
             }
 
-            ImGuiEx.HelpMarker(
+            IceGui.HelpMarker(
                 "This is here for safety! If you want to decrease the delay between missions be my guest.\n" +
                 "Safety is around... 250? If you're having animation locks you can absolutely increase it higher\n" +
                 "Or if you're feeling daredevil. Lower it. I'm not your dad (will tell dad jokes though.");
@@ -55,7 +56,7 @@ public static partial class SettingsUi
                 C.Save();
             }
 
-            ImGuiEx.HelpMarker(
+            IceGui.HelpMarker(
                 "This is here for safety! If you want to decrease the delay before turnin be my guest.\n" +
                 "Safety is around... 2500? If you're having animation locks you can absolutely increase it higher\n" +
                 "Or if you're feeling daredevil. Lower it. I'm not your dad (will tell dad jokes though.");

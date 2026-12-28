@@ -30,14 +30,14 @@ namespace ICE.Scheduler.Tasks
             }
 
             var id = CosmicHelper.CurrentLunarMission;
-            var mission = CosmicHelper.SheetMissionDict[id];
+            var mission = CosmicInfo.Missions[id];
             var missionConfig = C.MissionConfig[id];
             var crafterJobId = mission.Jobs.Where(x => CosmicHelper.CrafterJobList.Contains(x)).FirstOrDefault();
             var gatheringJobId = mission.Jobs.Where(x => CosmicHelper.GatheringJobList.Contains(x)).FirstOrDefault();
 
             // Should only be one of these existing here for dual crafts.
-            var mainCraft = mission.Crafts_Main.Values.FirstOrDefault();
-            var recipeId = mission.Crafts_Main.Keys.FirstOrDefault();
+            var mainCraft = mission.MainCrafts.Values.FirstOrDefault();
+            var recipeId = mission.MainCrafts.Keys.FirstOrDefault();
             var itemId = mainCraft.ItemId;
 
             var gatherProfileId = C.MissionConfig[id].GProfileId;
@@ -147,7 +147,7 @@ namespace ICE.Scheduler.Tasks
             IceLogging.Debug("Starting 'Check Gather State'");
 
             var id = CosmicHelper.CurrentLunarMission;
-            var mission = CosmicHelper.SheetMissionDict[id];
+            var mission = CosmicInfo.Missions[id];
             var crafterJobId = mission.Jobs.Where(x => CosmicHelper.CrafterJobList.Contains(x)).FirstOrDefault();
             var gatheringJobId = mission.Jobs.Where(x => CosmicHelper.GatheringJobList.Contains(x)).FirstOrDefault();
 
@@ -404,8 +404,8 @@ namespace ICE.Scheduler.Tasks
                     {
                         IceLogging.Debug("Our current fishing position isn't viable. So going to move to the next fishing spot");
                         var mission = CosmicHelper.CurrentMissionInfo;
-                        var flag = mission.MapPosition;
-                        var territoryId = mission.TerritoryId;
+                        var flag = mission.MapInfo.MapPosition;
+                        var territoryId = mission.MapInfo.TerritoryId;
 
                         var nextFishingSpot = Task_Fishing.GetNextFishingSpot(territoryId, flag, Player.Position);
                         if (nextFishingSpot != null)
@@ -450,7 +450,7 @@ namespace ICE.Scheduler.Tasks
                 var mission = CosmicHelper.CurrentMissionInfo;
                 if (EzThrottler.Throttle("Checking for current item count"))
                 {
-                    var mainCraft = mission.Crafts_Main.Values.FirstOrDefault();
+                    var mainCraft = mission.MainCrafts.Values.FirstOrDefault();
                     var missionConfig = C.MissionConfig[CosmicHelper.CurrentLunarMission];
 
                     // Need to really figure out what all we need... 

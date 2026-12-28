@@ -5,6 +5,7 @@ using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using ICE.Enums;
 using ICE.IPC;
+using ICE.Utility_Ex;
 using Lumina.Excel.Sheets;
 using System.Collections.Generic;
 using System.IO;
@@ -21,7 +22,7 @@ public static unsafe partial class CosmicHelper
     public static readonly float ImageSize = 24;
 
     // Relic XP bar cap (highest stage across all moons + overcap headroom).
-    public static readonly float MaxRelicExpStatus = CosmicMoonRegistry.MaxRelicExpBarCap;
+    public static readonly float MaxRelicExpStatus = MoonRegistery.MaxRelicExpBarCap;
 
     // Shared cosmo credits (45690) — not the per-planet gamba tokens. Use this instead of hardcoding the ID.
     public const uint CosmoCreditItemId = 45690;
@@ -147,15 +148,15 @@ public static unsafe partial class CosmicHelper
     };
 
     private static List<ArtisanIPC.MacroInfo> ArtisanMacros = new();
-    public static void CrafterManagement(CosmicHelper.CosmicInfo mission, uint id, ImGuiTreeNodeFlags openDefault = ImGuiTreeNodeFlags.DefaultOpen)
+    public static void CrafterManagement(CosmicInfo.MissionEntry mission, uint id, ImGuiTreeNodeFlags openDefault = ImGuiTreeNodeFlags.DefaultOpen)
     {
         var job = mission.Jobs.First(x => CosmicHelper.CrafterJobList.Contains(x));
         ImGui.Text("Recipe Detailed Info");
 
-        Dictionary<ushort, CosmicHelper.CraftingInfo> missionCrafts = new();
-        foreach (var craft in mission.Crafts_Main)
+        Dictionary<ushort, CosmicInfo.CraftItem> missionCrafts = new();
+        foreach (var craft in mission.MainCrafts)
             missionCrafts[craft.Key] = craft.Value;
-        foreach (var craft in mission.Crafts_Pre)
+        foreach (var craft in mission.PreCrafts)
             missionCrafts[craft.Key] = craft.Value;
 
         bool massApplyButton = ImGui.IsKeyDown(ImGuiKey.LeftShift) || ImGui.IsKeyDown(ImGuiKey.RightShift);
@@ -168,23 +169,23 @@ public static unsafe partial class CosmicHelper
 
                 if (ImGui.Button("Apply to similar missions"))
                 {
-                    var currentMission = CosmicHelper.SheetMissionDict[id];
+                    var currentMission = CosmicInfo.Missions[id];
                     var recipeConfig = C.MissionConfig[id];
 
                     var currentRecipeSettings = new Dictionary<(int, int, int), MissionSettings.ArtisanSettings>();
 
-                    foreach (var (key, craft) in currentMission.Crafts_Main)
+                    foreach (var (key, craft) in currentMission.MainCrafts)
                         if (recipeConfig.CraftSettings.TryGetValue(key, out var settings))
                             currentRecipeSettings[(craft.RecipeInfo.Durability, craft.RecipeInfo.Progress, craft.RecipeInfo.Quality)] = settings;
 
-                    foreach (var (key, craft) in currentMission.Crafts_Pre)
+                    foreach (var (key, craft) in currentMission.PreCrafts)
                         if (recipeConfig.CraftSettings.TryGetValue(key, out var settings))
                             currentRecipeSettings[(craft.RecipeInfo.Durability, craft.RecipeInfo.Progress, craft.RecipeInfo.Quality)] = settings;
 
                     int appliedMissions = 0;
                     int appliedCrafts = 0;
 
-                    void ApplyMatchingCrafts(Dictionary<ushort, CosmicHelper.CraftingInfo> crafts, MissionSettings targetConfig, ref int craftCount)
+                    void ApplyMatchingCrafts(Dictionary<ushort, CosmicInfo.CraftItem> crafts, MissionSettings targetConfig, ref int craftCount)
                     {
                         foreach (var (key, craft) in crafts)
                         {
@@ -211,7 +212,7 @@ public static unsafe partial class CosmicHelper
                         }
                     }
 
-                    foreach (var sheetMission in CosmicHelper.SheetMissionDict)
+                    foreach (var sheetMission in CosmicInfo.Missions)
                     {
                         if (!sheetMission.Value.Attributes.HasFlag(MissionAttributes.Craft))
                             continue;
@@ -226,8 +227,8 @@ public static unsafe partial class CosmicHelper
                         }
 
                         int craftsBeforeApply = appliedCrafts;
-                        ApplyMatchingCrafts(sheetMission.Value.Crafts_Main, targetConfig, ref appliedCrafts);
-                        ApplyMatchingCrafts(sheetMission.Value.Crafts_Pre, targetConfig, ref appliedCrafts);
+                        ApplyMatchingCrafts(sheetMission.Value.MainCrafts, targetConfig, ref appliedCrafts);
+                        ApplyMatchingCrafts(sheetMission.Value.PreCrafts, targetConfig, ref appliedCrafts);
 
                         if (appliedCrafts > craftsBeforeApply)
                             appliedMissions++;
@@ -376,7 +377,7 @@ public static unsafe partial class CosmicHelper
                         {
                             ImGui.SameLine();
                             ImGui.AlignTextToFramePadding();
-                            ImGuiEx.Icon(new Vector4(1.0f, 0.4f, 0.0f, 1.0f), FontAwesomeIcon.Diamond);
+                            IceGui.Icon(new Vector4(1.0f, 0.4f, 0.0f, 1.0f), FontAwesomeIcon.Diamond);
                             if (ImGui.IsItemHovered())
                             {
                                 ImGui.SetTooltip("Expert Craft");
@@ -713,7 +714,7 @@ public static unsafe partial class CosmicHelper
                             ImGui.TableNextRow();
                             ImGui.TableSetColumnIndex(0);
                             var name = actionInfo.Name;
-                            var icon = actionInfo.Icon.GetWrapOrEmpty();
+                            var icon = Svc.Texture.GetFromGameIcon((int)actionInfo.IconId).GetWrapOrEmpty();
                             ImGui.Image(icon.Handle, new(24, 24));
                             ImGui.AlignTextToFramePadding();
                             ImGui.SameLine();

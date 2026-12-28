@@ -50,7 +50,7 @@ public static class Settings_TableColumns
             C.Save();
         }
 
-        ImGuiEx.HelpMarker("Only enable this if you want plan on doing missions YOURSELF. AND NOT AUTOMATING IT. " +
+        IceGui.HelpMarker("Only enable this if you want plan on doing missions YOURSELF. AND NOT AUTOMATING IT. " +
                            "Or if you're letting a different plugin do all the automating of turning in, craftings, gathering... and not letting I.C.E. handle interacting with those plugins");
     }
 
@@ -141,7 +141,7 @@ public static class Settings_TableColumns
                 var amountApplied = 0;
                 foreach (var mission in C.MissionConfig)
                 {
-                    if (CosmicHelper.SheetMissionDict.TryGetValue(mission.Key, out var sheetInfo))
+                    if (CosmicInfo.Missions.TryGetValue(mission.Key, out var sheetInfo))
                     {
                         if (ApplyToSpecicClass && !sheetInfo.Jobs.Contains((uint)SpecificClass))
                             continue;

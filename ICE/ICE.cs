@@ -1,3 +1,4 @@
+using ChillCore.Gui;
 using ECommons.Automation.NeoTaskManager;
 using ECommons.Configuration;
 using ECommons.GameHelpers;
@@ -13,7 +14,7 @@ using ICE.Scheduler.Handlers.PictoStuff;
 using ICE.Utilities.GatheringHelper.RouteLoader;
 using System.Diagnostics;
 using System.Threading.Tasks;
-using ICE.Utilities.Sheets;
+using ICE.Utility_Ex.Sheets;
 
 namespace ICE;
 
@@ -59,6 +60,7 @@ public sealed partial class ICE : IDalamudPlugin
     {
         P = this;
         ECommonsMain.Init(pi, P, Module.DalamudReflector, ECommons.Module.ObjectFunctions);
+        ChillCore.ChillCoreMain.Init(pi);
         new ECommons.Schedulers.TickScheduler(Load);
         PictoService = PctService.Initialize(pi);
     }
@@ -75,6 +77,7 @@ public sealed partial class ICE : IDalamudPlugin
 
         EzConfig.Migrate<Config>();
         config = EzConfig.Init<Config>();
+        IceUi.Init(C, () => C.SaveDebounced());
 
         //IPC's that are used (subscribers only, cheap to set up)
         Lifestream = new();
@@ -114,8 +117,8 @@ public sealed partial class ICE : IDalamudPlugin
 
             ExcelHelper.Init();
             ConsumableInfo.Init();
+            GatheringRouteLoader.LoadAllRoutes(routeBasePath); // Before the sheets, their startup summary checks the routes
             BuildSheetData();
-            GatheringRouteLoader.LoadAllRoutes(routeBasePath);
             UpdateMissingGathering();
 
             IceLogging.Info($"Background data load took {bgTimer.ElapsedMilliseconds}ms");
@@ -188,11 +191,7 @@ public sealed partial class ICE : IDalamudPlugin
 
     private void OpenMainUi() => mainWindow.IsOpen = true;
 
-    private void OpenConfigUi()
-    {
-        mainWindow.IsOpen = true;
-        C.SelectedTab = WindowSelection.MiscSettings;
-    }
+    private void OpenConfigUi() => mainWindow.OpenTab(WindowSelection.MiscSettings);
 
     private void Tick(object _)
     {
@@ -279,6 +278,7 @@ public sealed partial class ICE : IDalamudPlugin
         GenericHelpers.Safe(GatherChillManager.Resume);
         GenericHelpers.Safe(Movement.StopRoute);
         GenericHelpers.Safe(PictoService.Dispose);
+        GenericHelpers.Safe(ChillCore.ChillCoreMain.Dispose);
         ECommonsMain.Dispose();
     }
 
@@ -306,8 +306,7 @@ public sealed partial class ICE : IDalamudPlugin
         }
         else if (firstArg.ToLower() == "s" || firstArg.ToLower() == "settings")
         {
-            mainWindow.IsOpen = true;
-            C.SelectedTab = WindowSelection.MiscSettings;
+            mainWindow.OpenTab(WindowSelection.MiscSettings);
             return;
         }
         else if (firstArg.ToLower() == "clear")
@@ -395,11 +394,11 @@ public sealed partial class ICE : IDalamudPlugin
             if (!PlayerHelper.IsInCosmicZone()) return;
 
             int missionId = int.Parse(subcommands[1]);
-            var info = CosmicHelper.SheetMissionDict.FirstOrDefault(mission => mission.Key == missionId);
+            var info = CosmicInfo.Missions.FirstOrDefault(mission => mission.Key == missionId);
             if (info.Value == default) return;
-            if (info.Value.MarkerId == 0) return;
+            if (info.Value.MapInfo.MarkerId == 0) return;
 
-            Utils.SetGatheringRing(info.Value.TerritoryId, (int)info.Value.MapPosition.X, (int)info.Value.MapPosition.Y, info.Value.Radius, info.Value.Name);
+            Utils.SetGatheringRing(info.Value.MapInfo.TerritoryId, (int)info.Value.MapInfo.MapPosition.X, (int)info.Value.MapInfo.MapPosition.Y, info.Value.MapInfo.Radius, info.Value.Name);
         }
         else if (firstArg.ToLower() == "help")
         {

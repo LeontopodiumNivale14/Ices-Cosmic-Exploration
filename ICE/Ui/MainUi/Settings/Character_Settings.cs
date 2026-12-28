@@ -149,7 +149,7 @@ namespace ICE.Ui.MainUi.Settings
         // -------------------------------------------------------------------------
         private static void RepairSettings(CharacterOverride? ov)
         {
-            ImGuiEx.IconWithText(FontAwesomeIcon.Hammer, "Repair Settings");
+            IceGui.Icon(FontAwesomeIcon.Hammer, "Repair Settings");
             ImGui.Dummy(new Vector2(0, 5));
 
             if (ov == null)
@@ -267,7 +267,7 @@ namespace ICE.Ui.MainUi.Settings
         // -------------------------------------------------------------------------
         private static void ArtisanSettingsV2(CharacterOverride? ov)
         {
-            ImGuiEx.IconWithText(FontAwesomeIcon.Wrench, "Global Artisan Settings");
+            IceGui.Icon(FontAwesomeIcon.Wrench, "Global Artisan Settings");
             ImGui.Dummy(new Vector2(0, 5));
 
             // Resolve which artisan objects we're actually editing
@@ -768,7 +768,7 @@ namespace ICE.Ui.MainUi.Settings
 
         private static unsafe void MountSelection(CharacterOverride? ov)
         {
-            ImGuiEx.IconWithText(FontAwesomeIcon.Feather, "Mount Settings");
+            IceGui.Icon(FontAwesomeIcon.Feather, "Mount Settings");
             ImGui.Dummy(new Vector2(0, 5));
 
             // Resolve effective values for display
@@ -955,7 +955,7 @@ namespace ICE.Ui.MainUi.Settings
         // -------------------------------------------------------------------------
         private static void RelicJobSwap(CharacterOverride? ov)
         {
-            ImGuiEx.IconWithText(FontAwesomeIcon.Toolbox, "Class Swap");
+            IceGui.Icon(FontAwesomeIcon.Toolbox, "Class Swap");
             ImGui.Dummy(new(0, 5));
             if (ov == null)
             {

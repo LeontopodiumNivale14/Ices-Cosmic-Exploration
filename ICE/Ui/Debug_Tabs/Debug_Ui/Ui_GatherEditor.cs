@@ -8,6 +8,7 @@ using ICE.Scheduler.Handlers.PictoStuff;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.GatheringHelper.RouteLoader;
+using ICE.Utility_Ex;
 using KamiToolKit;
 using System;
 using System.Collections.Generic;
@@ -50,16 +51,16 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             ImGui.SameLine();
             ImGui.Text($"{C.CustomRoutePath}");
 
-            for (int i = 0; i < CosmicMoonRegistry.All.Length; i++)
+            for (int i = 0; i < MoonRegistery.All.Length; i++)
             {
-                var moon = CosmicMoonRegistry.All[i];
+                var moon = MoonRegistery.All[i];
                 ImGui.RadioButton(moon.DisplayName, ref _selectedPlanetIndex, i);
 
-                if (i < CosmicMoonRegistry.All.Length - 1)
+                if (i < MoonRegistery.All.Length - 1)
                     ImGui.SameLine();
             }
 
-            var selected = CosmicMoonRegistry.All[_selectedPlanetIndex];
+            var selected = MoonRegistery.All[_selectedPlanetIndex];
             
             if (ImGui.BeginTable("Gather Route Editor Table", 2, ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.SizingFixedFit, ImGui.GetContentRegionAvail()))
             {
@@ -81,7 +82,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
         private static void RouteSelector()
         {
-            var planet = CosmicMoonRegistry.All[_selectedPlanetIndex];
+            var planet = MoonRegistery.All[_selectedPlanetIndex];
 
             ImGui.SetNextItemWidth(-1);
             ImGui.InputTextWithHint("##routeSearch", "Search...", ref _routeSearch, 64);
@@ -132,7 +133,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             if (!GatheringUtil.GatherSpots.TryGetValue(_selectedRoute, out var mapInfo))
                 return;
 
-            if (ImGuiEx.IconButton(FontAwesomeIcon.Flag, $"{_selectedRoute}_{mapInfo.X}_{mapInfo.Y}"))
+            if (IceGui.IconButton(FontAwesomeIcon.Flag, $"{_selectedRoute}_{mapInfo.X}_{mapInfo.Y}"))
             {
                 Utils.SetGatheringRing(mapInfo.TerritoryId, mapInfo.X, mapInfo.Y, mapInfo.Radius, $"Route {_selectedRoute}");
             }
@@ -145,7 +146,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                 ImGui.EndTooltip();
             }
             ImGui.SameLine();
-            if (ImGuiEx.IconButton(FontAwesomeIcon.Running, "Move To Navmesh"))
+            if (IceGui.IconButton(FontAwesomeIcon.Running, "Move To Navmesh"))
             {
                 Svc.Commands.ProcessCommand("/vnav moveflag");
             }
@@ -157,7 +158,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
                 foreach (var mission in mapInfo.MissionIds)
                 {
-                    if (!CosmicHelper.SheetMissionDict.TryGetValue(mission, out var sheetInfo))
+                    if (!CosmicInfo.Missions.TryGetValue(mission, out var sheetInfo))
                         continue;
 
                     for (int i = 0; i < sheetInfo.Jobs.Count; i++)
@@ -255,7 +256,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                                 }
                             }
                             ImGui.SameLine();
-                            if (ImGuiEx.IconButton(FontAwesomeIcon.Trash, $"Remove {node.NodeId}"))
+                            if (IceGui.IconButton(FontAwesomeIcon.Trash, $"Remove {node.NodeId}"))
                             {
                                 removeNode = node;
                             }

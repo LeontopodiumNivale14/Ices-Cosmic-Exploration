@@ -169,7 +169,7 @@ namespace ICE.Ui.MainUi.Settings
                 C.StopOnceStandardMissionsGolded = standardGoldStop;
                 C.Save();
             }
-            ImGuiEx.HelpMarker(
+            IceGui.HelpMarker(
                 "Stops when every non-provisional, non-critical mission for your selected job on the current moon is gold.\n" +
                 "Timed, weather, sequence, and red alert missions are not counted.");
 

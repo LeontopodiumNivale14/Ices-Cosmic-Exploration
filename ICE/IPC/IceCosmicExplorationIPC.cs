@@ -2,6 +2,7 @@
 using ECommons.GameHelpers;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -132,11 +133,11 @@ public class IceCosmicExplorationIPC
     /// <param name="id"></param>
     [EzIPC] public void FlagMissionArea(uint id)
     {
-        var info = CosmicHelper.SheetMissionDict.FirstOrDefault(x => x.Key == id);
+        var info = CosmicInfo.Missions.FirstOrDefault(x => x.Key == id);
         if (info.Value == default) return;
-        if (info.Value.MarkerId == 0) return;
+        if (info.Value.MapInfo.MarkerId == 0) return;
 
-        Utils.SetGatheringRing(info.Value.TerritoryId, (int)info.Value.MapPosition.X, (int)info.Value.MapPosition.Y, info.Value.Radius, info.Value.Name);
+        Utils.SetGatheringRing(info.Value.MapInfo.TerritoryId, (int)info.Value.MapInfo.MapPosition.X, (int)info.Value.MapInfo.MapPosition.Y, info.Value.MapInfo.Radius, info.Value.Name);
     }
 
     /// <summary>
@@ -288,7 +289,7 @@ public class IceCosmicExplorationIPC
             return "the class has no cosmic tool yet, or its research hasn't loaded";
         if (targetStage <= info.Stage_Current)
             return "the class is already at that stage";
-        if (targetStage > CosmicMoonRegistry.GetMaxRelicStage((uint)Svc.ClientState.TerritoryType))
+        if (targetStage > MoonRegistery.GetMaxRelicStage((uint)Svc.ClientState.TerritoryType))
             return "this zone can't take the tool that far";
         return null;
     }

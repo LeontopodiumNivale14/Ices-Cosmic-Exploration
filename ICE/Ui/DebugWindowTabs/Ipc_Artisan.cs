@@ -172,8 +172,8 @@ namespace ICE.Ui.DebugWindowTabs
                 P.Artisan.ChangeSquadronManual(RecipeId, SelectedSquadronManual.Id, true);
             }
 
-            var mission = CosmicHelper.SheetMissionDict.FirstOrNull(kvp => kvp.Value.Crafts_Main.ContainsKey((ushort)RecipeId)
-                                                                    || kvp.Value.Crafts_Pre.ContainsKey((ushort)RecipeId));
+            var mission = CosmicInfo.Missions.FirstOrNull(kvp => kvp.Value.MainCrafts.ContainsKey((ushort)RecipeId)
+                                                                    || kvp.Value.PreCrafts.ContainsKey((ushort)RecipeId));
 
             if (mission != null)
             {
@@ -183,7 +183,7 @@ namespace ICE.Ui.DebugWindowTabs
                 if (actionInfo.ActionId != 0)
                 {
                     var name = actionInfo.Name;
-                    var icon = actionInfo.Icon.GetWrapOrEmpty();
+                    var icon = Svc.Texture.GetFromGameIcon((int)actionInfo.IconId).GetWrapOrEmpty();
                     ImGui.Image(icon.Handle, new(24, 24));
                     ImGui.AlignTextToFramePadding();
                     ImGui.SameLine();

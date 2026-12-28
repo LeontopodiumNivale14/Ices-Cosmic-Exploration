@@ -2,7 +2,7 @@
 using ECommons.GameHelpers;
 using ICE.Scheduler.Handlers;
 using ICE.Utilities;
-using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,10 +23,10 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
                 // Same fallback as other debug tabs: current hub, or Sinus when not in cosmic.
                 var territoryId = PlayerHelper.IsInCosmicZone()
                     ? Player.Territory.RowId
-                    : CosmicMoonRegistry.Sinus.TerritoryId;
+                    : MoonRegistery.Sinus.TerritoryId;
                 List<WeatherForecast> forecast = WeatherForecastHandler.GetTerritoryForecast((ushort)territoryId);
                 Func<WeatherForecast, string> formatTime = (forecast) => WeatherForecastHandler.FormatForecastTime(forecast.Time);
-                var hubName = CosmicMoonRegistry.GetDisplayName(territoryId);
+                var hubName = MoonRegistery.GetDisplayName(territoryId);
 
                 Svc.Chat.Print(new Dalamud.Game.Text.XivChatEntry()
                 {

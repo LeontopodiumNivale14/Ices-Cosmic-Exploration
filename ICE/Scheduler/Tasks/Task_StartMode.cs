@@ -1,5 +1,6 @@
 ﻿using ECommons.GameHelpers;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -64,7 +65,7 @@ namespace ICE.Scheduler.Tasks
             var territory = Player.Territory.RowId;
             if (PlayerHelper.IsInCosmicZone())
             {
-                if (CosmicMoonRegistry.TryGetPlanetCreditItemId(territory, out var planetCreditId))
+                if (MoonRegistery.TryGetPlanetCreditItemId(territory, out var planetCreditId))
                 {
                     PlayerHelper.GetItemCount(planetCreditId, out planetCreditAmount);
                 }
@@ -72,7 +73,7 @@ namespace ICE.Scheduler.Tasks
 
             // Same as AgendaCheck — only moons with a cosmodrome have dronebit currency
             int dronebitAmount = 5000;
-            if (CosmicMoonRegistry.TryGetDronebit(territory, out var dronebit))
+            if (MoonRegistery.TryGetDronebit(territory, out var dronebit))
                 PlayerHelper.GetItemCount(dronebit.creditId, out dronebitAmount);
 
             foreach (var entry in agenda)
@@ -91,8 +92,8 @@ namespace ICE.Scheduler.Tasks
                 var goal = entry.SelectedOption;
                 bool achieved = false;
 
-                if (CosmicMoonRegistry.IsMaxRelicPlaylistGoal(goal))
-                    achieved = relicLevel >= CosmicMoonRegistry.GetMaxRelicGoal(goal);
+                if (MoonRegistery.IsMaxRelicPlaylistGoal(goal))
+                    achieved = relicLevel >= MoonRegistery.GetMaxRelicGoal(goal);
                 else
                 achieved = goal switch
                 {

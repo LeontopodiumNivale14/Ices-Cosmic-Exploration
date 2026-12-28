@@ -1,6 +1,6 @@
 ﻿using Dalamud.Interface.Utility;
 using ECommons.GameHelpers;
-using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using Lumina.Excel.Sheets;
 using static ICE.ConfigFiles.Config;
 
@@ -20,7 +20,7 @@ namespace ICE.Ui.MainUi.Settings
                 C.GambaEnabled = gambaEnabled;
                 C.Save();
             }
-            ImGuiEx.HelpMarker("If you want to let it auto select the wheels and gamba, enable this. If you want to not auto run when you're running the gamble wheel, disable this.");
+            IceGui.HelpMarker("If you want to let it auto select the wheels and gamba, enable this. If you want to not auto run when you're running the gamble wheel, disable this.");
             ImGui.SetNextItemWidth(150);
             if (ImGui.SliderInt("Mininum credits to keep", ref gambaCreditsMinimum, 0, 10000))
             {
@@ -47,12 +47,12 @@ namespace ICE.Ui.MainUi.Settings
                 C.GambaPreferSmallerWheel = gambaPreferSmallerWheel;
                 C.Save();
             }
-            ImGuiEx.HelpMarker("This will make the Gamba prefer wheels with less items.");
+            IceGui.HelpMarker("This will make the Gamba prefer wheels with less items.");
 
             if (PlayerHelper.IsInCosmicZone())
             {
                 var territory = Player.Territory.RowId;
-                if (CosmicMoonRegistry.TryGetPlanetCreditItemId(territory, out var itemId))
+                if (MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
                 {
                     PlayerHelper.GetItemCount(itemId, out var credits);
                     ImGui.Text($"Current location: {territory} | Currency Amount: {credits}");
@@ -98,7 +98,7 @@ namespace ICE.Ui.MainUi.Settings
                 C.GambaEnabled = gambaEnabled;
                 C.Save();
             }
-            ImGuiEx.HelpMarker("If you want to let it auto select the wheels and gamba, enable this. If you want to not auto run when you're running the gamble wheel, disable this.");
+            IceGui.HelpMarker("If you want to let it auto select the wheels and gamba, enable this. If you want to not auto run when you're running the gamble wheel, disable this.");
             ImGui.SetNextItemWidth(150);
             if (ImGui.SliderInt("Mininum credits to keep", ref gambaCreditsMinimum, 0, 10000))
             {
@@ -124,12 +124,12 @@ namespace ICE.Ui.MainUi.Settings
                 C.GambaPreferSmallerWheel = gambaPreferSmallerWheel;
                 C.Save();
             }
-            ImGuiEx.HelpMarker("This will make the Gamba prefer wheels with less items.");
+            IceGui.HelpMarker("This will make the Gamba prefer wheels with less items.");
 
             if (PlayerHelper.IsInCosmicZone())
             {
                 var territory = Player.Territory.RowId;
-                if (CosmicMoonRegistry.TryGetPlanetCreditItemId(territory, out var itemId))
+                if (MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
                 {
                     PlayerHelper.GetItemCount(itemId, out var credits);
                     ImGui.Text($"Current location: {territory} | Currency Amount: {credits}");

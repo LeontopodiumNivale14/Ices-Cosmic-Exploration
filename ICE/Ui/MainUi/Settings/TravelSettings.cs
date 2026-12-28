@@ -40,7 +40,7 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
 
         private static void PathfindingSettings()
         {
-            ImGuiEx.IconWithText(FontAwesomeIcon.Route, "Pathfinding");
+            IceGui.Icon(FontAwesomeIcon.Route, "Pathfinding");
             ImGui.Dummy(new Vector2(0, 5));
 
             bool stellarSprint = C.MoonSprint;
@@ -97,7 +97,7 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
                 C.SaveDebounced();
             }
             ImGui.SameLine();
-            ImGui_Ice.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
+            IceGui.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
                 "This will adjust how much of the center point of the fan it will randomize from.\n" +
                 "360 = the whole fan will be available for selection\n" +
                 "Anything besides that will chose within that fan (if it's available)", false);
@@ -109,7 +109,7 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
                 C.SaveDebounced();
             }
             ImGui.SameLine();
-            ImGui_Ice.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
+            IceGui.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
                 "This will disable the pathfinding between the nodes WHILE in the mission\n" +
                 "But still allow the automation of skills/gathering actions/desynth between missions\n" +
                 "This is VERY testing beta, so there might be issues\n" +
@@ -193,12 +193,12 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
                 C.Delay_Aethernet = delayAether;
                 C.Save();
             }
-            ImGuiEx.HelpMarker("Adds a random delay before interacting with the aethershard / red alert npc travel.\n" +
+            IceGui.HelpMarker("Adds a random delay before interacting with the aethershard / red alert npc travel.\n" +
                 "The delays will be before, and a little bit inbetween interacting with menus");
         }
         private static void StuckSettings()
         {
-            ImGuiEx.IconWithText(FontAwesomeIcon.ExclamationTriangle, "Stuck Detection");
+            IceGui.Icon(FontAwesomeIcon.ExclamationTriangle, "Stuck Detection");
             ImGui.Dummy(new Vector2(0, 5));
 
             bool unstuckEnabled = C.JumpIfStuck_V2 || C.RetargetIfStuck;
@@ -214,7 +214,7 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
                 C.Save();
             }
             ImGui.SameLine();
-            ImGuiEx.HelpMarker(
+            IceGui.HelpMarker(
                 "When stuck during navmesh movement for the configured delay:\n" +
                 "- Jump: attempts to jump over the obstacle\n" +
                 "- Retarget: stops and re-pathfinds to the destination (re-randomizes if enabled)\n" +
@@ -250,7 +250,7 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
         }
         private static void CraftingLocations()
         {
-            ImGuiEx.IconWithText(FontAwesomeIcon.MapPin, "Crafting Return Spot");
+            IceGui.Icon(FontAwesomeIcon.MapPin, "Crafting Return Spot");
             ImGui.Dummy(new Vector2(0, 5));
 
             bool usePersonalLocations = C.PersonalReturnSpot;
@@ -288,9 +288,9 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
         }
         private static void FishingLocations()
         {
-            ImGuiEx.IconWithText(FontAwesomeIcon.Fish, "Personalized Fishing Spots");
+            IceGui.Icon(FontAwesomeIcon.Fish, "Personalized Fishing Spots");
             ImGui.SameLine();
-            ImGui_Ice.IconWithTooltip(FontAwesomeIcon.QuestionCircle, "A way for you to save your own positions if you choose to not use a randomized spot that's included in the plugin\n" +
+            IceGui.IconWithTooltip(FontAwesomeIcon.QuestionCircle, "A way for you to save your own positions if you choose to not use a randomized spot that's included in the plugin\n" +
                 "You don't have to use this, it will just use a random spot if:\n" +
                 "1: A position is saved:\n" +
                 "2: A random spot even is saved", false);
@@ -329,10 +329,10 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
 
                     ImGui.PushID($"{hole}_Flag");
 
-                    if (ImGuiEx.IconButtonWithText(FontAwesomeIcon.Flag, $"  X: {hole.X:N2} Y: {hole.Y:N2}"))
+                    if (IceGui.IconButtonWithText(FontAwesomeIcon.Flag, $"  X: {hole.X:N2} Y: {hole.Y:N2}"))
                     {
-                        var mission = CosmicHelper.SheetMissionDict.Where(x => x.Value.MapPosition == hole).FirstOrDefault();
-                        Utils.SetGatheringRing(mission.Value.TerritoryId, (int)hole.X, (int)hole.Y, mission.Value.Radius, $"{hole.X:N2} {hole.Y:N2}");
+                        var mission = CosmicInfo.Missions.Where(x => x.Value.MapInfo.MapPosition == hole).FirstOrDefault();
+                        Utils.SetGatheringRing(mission.Value.MapInfo.TerritoryId, (int)hole.X, (int)hole.Y, mission.Value.MapInfo.Radius, $"{hole.X:N2} {hole.Y:N2}");
                     }
                     ImGui.SameLine();
 

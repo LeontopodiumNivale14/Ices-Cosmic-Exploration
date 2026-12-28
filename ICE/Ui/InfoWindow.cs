@@ -14,7 +14,7 @@ using System.Windows.Forms;
 
 namespace ICE.Ui
 {
-    internal class InfoWindow : Window
+    internal class InfoWindow : ThemedWindow
     {
         public InfoWindow() : base($"Ice's Cosmic Exploration - Info")
         {
@@ -48,7 +48,7 @@ namespace ICE.Ui
 
             ImGui.Separator();
 
-            ImGuiEx.IconWithText(FontAwesomeIcon.Feather, "Gathering Setup");
+            IceGui.Icon(FontAwesomeIcon.Feather, "Gathering Setup");
             ImGui.Dummy(new Vector2(0, 5));
 
             ImGui.Text("If you would like to auto setup gathering to where all missions have their gathering buffs to what I would recommend");

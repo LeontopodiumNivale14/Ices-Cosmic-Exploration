@@ -31,10 +31,10 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
             if (ImGui.Button("Add Missing Fishing Holes"))
             {
-                foreach (var mission in CosmicHelper.SheetMissionDict.Where(x => x.Value.Jobs.Contains(18)))
+                foreach (var mission in CosmicInfo.Missions.Where(x => x.Value.Jobs.Contains(18)))
                 {
-                    var zoneId = mission.Value.TerritoryId;
-                    var flag = mission.Value.MapPosition;
+                    var zoneId = mission.Value.MapInfo.TerritoryId;
+                    var flag = mission.Value.MapInfo.MapPosition;
                     if (GatheringUtil.MoonFishingLocations.TryGetValue(zoneId, out var moon))
                     {
                         if (!moon.ContainsKey(flag))
@@ -124,24 +124,24 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                     {
                         if (ImGui.Button("Open map position"))
                         {
-                            var missionEntry = CosmicHelper.SheetMissionDict.Where(x => x.Value.MapPosition == selectedFlag
-                                                                                 && x.Value.TerritoryId == selectedZone).FirstOrDefault();
+                            var missionEntry = CosmicInfo.Missions.Where(x => x.Value.MapInfo.MapPosition == selectedFlag
+                                                                                 && x.Value.MapInfo.TerritoryId == selectedZone).FirstOrDefault();
                             if (missionEntry.Key != 0)
                             {
                                 var mission = missionEntry.Value;
-                                Utils.SetGatheringRing(mission.TerritoryId, (int)mission.MapPosition.X, (int)mission.MapPosition.Y, mission.Radius, mission.Name);
+                                Utils.SetGatheringRing(mission.MapInfo.TerritoryId, (int)mission.MapInfo.MapPosition.X, (int)mission.MapInfo.MapPosition.Y, mission.MapInfo.Radius, mission.Name);
                             }
                         }
                         if (ImGui.CollapsingHeader("All Missions for this hole"))
                         {
                             if (ImGui.BeginTable("Mission Viewer", 2, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
                             {
-                                foreach (var mission in CosmicHelper.SheetMissionDict)
+                                foreach (var mission in CosmicInfo.Missions)
                                 {
                                     if (!mission.Value.Jobs.Contains(18))
                                         continue;
 
-                                    if (mission.Value.MapPosition != selectedFlag)
+                                    if (mission.Value.MapInfo.MapPosition != selectedFlag)
                                         continue;
 
                                     var key = mission.Key;

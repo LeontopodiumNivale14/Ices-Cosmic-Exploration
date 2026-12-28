@@ -9,6 +9,7 @@ using ICE.Ui.MainUi.ModeSelect_Modes.CosmicTable;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.ImGuiTools;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -26,7 +27,6 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
 
         private static CosmicTables.Completion_Table? CompletionTable;
         private static List<CosmicHelper.MissionInfo> TableItems = [];
-        private static int ItemCount = 0;
         private static string newListName = string.Empty;
 
         public static void Draw()
@@ -94,7 +94,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 ImGui.EndTable();
             }
         }
-        private static Dictionary<uint, List<uint>> MissionList = CosmicMoonRegistry.All.ToDictionary(m => m.TerritoryId, _ => new List<uint>());
+        private static Dictionary<uint, List<uint>> MissionList = MoonRegistery.All.ToDictionary(m => m.TerritoryId, _ => new List<uint>());
 
         private static uint TabIdForMoon(CosmicMoonDefinition moon) => moon.TerritoryId;
         private static void ClassDetails()
@@ -117,7 +117,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                     DrawImageTabButton("All Class progresses", ProgressTabId, ref selectedTabId, allClassTexture);
                 }
 
-                foreach (var moon in CosmicMoonRegistry.All.OrderBy(m => m.ExpeditionTabIndex))
+                foreach (var moon in MoonRegistery.All)
                 {
                     var tabId = TabIdForMoon(moon);
                     if (tabId == ProgressTabId)
@@ -128,7 +128,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
 
                     if (SelectedJob != 0)
                     {
-                        foreach (var mission in CosmicHelper.SheetMissionDict.Where(x => x.Value.Jobs.Contains(SelectedJob)).Where(x => x.Value.TerritoryId == moon.TerritoryId))
+                        foreach (var mission in CosmicInfo.Missions.Where(x => x.Value.Jobs.Contains(SelectedJob)).Where(x => x.Value.MapInfo.TerritoryId == moon.TerritoryId))
                         {
                             missions.Add(mission.Key);
                             if (mission.Value.CompletionStatus is CosmicHelper.Status.Gold)
@@ -137,7 +137,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                     }
                     else
                     {
-                        foreach (var mission in CosmicHelper.SheetMissionDict.Where(x => x.Value.TerritoryId == moon.TerritoryId))
+                        foreach (var mission in CosmicInfo.Missions.Where(x => x.Value.MapInfo.TerritoryId == moon.TerritoryId))
                         {
                             missions.Add(mission.Key);
                             if (mission.Value.CompletionStatus is CosmicHelper.Status.Gold)
@@ -174,11 +174,11 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 {
                     try
                     {
-                        if (CompletionTable == null && CosmicHelper.SheetMissionDict.Count > 0)
+                        if (CompletionTable == null && CosmicInfo.Missions.Count > 0)
                         {
-                            foreach (var mission in CosmicHelper.SheetMissionDict)
+                            foreach (var mission in CosmicInfo.Missions)
                             {
-                                if (mission.Value.TerritoryId != selectedTabId)
+                                if (mission.Value.MapInfo.TerritoryId != selectedTabId)
                                     continue;
 
                                 if (HideCompleted && mission.Value.CompletionStatus == CosmicHelper.Status.Gold)
@@ -202,13 +202,9 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                     }
                                 }
                             }
-                            ItemCount = TableItems.Count();
                             CompletionTable = new(TableItems);
                         }
-                        var filterActive = CompletionTable.FilteredItems.Count != 0 && CompletionTable.FilteredItems.Count != ItemCount;
-                        var filterCount = filterActive ? $" (of {ItemCount})" : "";
-                        var height = ImGui.GetFrameHeight();
-                        CompletionTable.Draw(height + 4f);
+                        CompletionTable?.Draw();
                     }
                     catch (Exception ex)
                     {
@@ -285,7 +281,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
 
             if (SelectedJob == 0)
             {
-                var researchTypes = CosmicMoonRegistry.All
+                var researchTypes = MoonRegistery.All
                     .Where(m => m.ResearchIconResource != null)
                     .Select(m => (Name: m.DisplayName, Asset: m.ResearchIconResource!, MaxRelicStage: m.MaxRelicStage))
                     .ToArray();
@@ -351,7 +347,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                         completedSubStages++;
                                 }
                                 // Bar max is highest relic stage across all moons (20 on Auxesia; was hardcoded 17).
-                                currentExpStage = CosmicMoonRegistry.HighestMaxRelicStage + (completedSubStages / 10f);
+                                currentExpStage = MoonRegistery.HighestMaxRelicStage + (completedSubStages / 10f);
                             }
 
                             ImGui.TableNextColumn();
@@ -370,7 +366,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                             float offsetY = (rowHeight - barHeight) / 2f;
                             ImGui.SetCursorScreenPos(new Vector2(cellMin.X, cellMin.Y + offsetY));
 
-                            ImGui_Ice.Draw_XPBar(currentExpStage, CosmicMoonRegistry.HighestMaxRelicStage, CosmicHelper.MaxRelicExpStatus, size: new Vector2(200, barHeight));
+                            ImGui_Ice.Draw_XPBar(currentExpStage, MoonRegistery.HighestMaxRelicStage, CosmicHelper.MaxRelicExpStatus, size: new Vector2(200, barHeight));
                             if (ImGui.IsItemHovered())
                             {
                                 ImGui.BeginTooltip();
@@ -405,7 +401,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
             }
             else
             {
-                var maxRelicStage = CosmicMoonRegistry.GetMaxRelicStage((uint)Svc.ClientState.TerritoryType);
+                var maxRelicStage = MoonRegistery.GetMaxRelicStage((uint)Svc.ClientState.TerritoryType);
                 var jobStatus = expInfo[SelectedJob];
                 if (ImGui.BeginTable("Specific Class Details", 2, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
                 {

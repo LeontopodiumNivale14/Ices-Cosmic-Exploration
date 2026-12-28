@@ -5,6 +5,7 @@ using ICE.Sounds;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.GatheringHelper.RouteLoader;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Linq;
 using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
@@ -121,7 +122,7 @@ namespace ICE.Scheduler.Tasks
             SchedulerMain.State = IceState.GrabMission;
             return true;
         }
-        private static MissionKind LibraryInfo(KeyValuePair<uint, CosmicHelper.CosmicInfo> mission)
+        private static MissionKind LibraryInfo(KeyValuePair<uint, CosmicInfo.MissionEntry> mission)
         {
             MissionKind entry = MissionKind.Unknown;
             var attribute = mission.Value.Attributes;
@@ -164,8 +165,8 @@ namespace ICE.Scheduler.Tasks
             var playerTerritory = Player.Territory.RowId;
 
             var enabledPerMoon = string.Join("\n",
-                CosmicMoonRegistry.All.Select(m =>
-                    $"{m.DisplayName} [{m.TerritoryId}] = [{CosmicMoonRegistry.CountEnabledMissions(m.TerritoryId)}]"));
+                MoonRegistery.All.Select(m =>
+                    $"{m.DisplayName} [{m.TerritoryId}] = [{MoonRegistery.CountEnabledMissions(m.TerritoryId)}]"));
 
             IceLogging.Info("This is just general message to let me know WHAT planet you're on, and where you have things enabled\n" +
                 "If you're not running things that requires these to be enabled, you can ignore this if you're reading this.\n" +
@@ -173,9 +174,9 @@ namespace ICE.Scheduler.Tasks
                 $"Current TerritoryID: {playerTerritory}");
 
             var modeSelected = Mission_Settings.Mode;
-            foreach (var mission in CosmicHelper.SheetMissionDict)
+            foreach (var mission in CosmicInfo.Missions)
             {
-                if (mission.Value.TerritoryId != Player.Territory.RowId)
+                if (mission.Value.MapInfo.TerritoryId != Player.Territory.RowId)
                     continue;
 
                 bool provisional = mission.Value.IsProvisional;
@@ -283,13 +284,13 @@ namespace ICE.Scheduler.Tasks
                                 {
                                     foreach (var prevSeqMission in mission.Value.SequenceMissions_Previous)
                                     {
-                                        var seqMission = CosmicHelper.SheetMissionDict.Where(x => x.Key == prevSeqMission).FirstOrDefault();
+                                        var seqMission = CosmicInfo.Missions.Where(x => x.Key == prevSeqMission).FirstOrDefault();
                                         if (!MissionLibrary[LibraryInfo(seqMission)].Contains(prevSeqMission))
                                             MissionLibrary[LibraryInfo(seqMission)].Add(prevSeqMission);
                                     }
                                     foreach (var nextSeqMission in mission.Value.SequenceMissions_Next)
                                     {
-                                        var seqMission = CosmicHelper.SheetMissionDict.Where(x => x.Key == nextSeqMission).FirstOrDefault();
+                                        var seqMission = CosmicInfo.Missions.Where(x => x.Key == nextSeqMission).FirstOrDefault();
                                         if (!MissionLibrary[LibraryInfo(seqMission)].Contains(nextSeqMission))
                                             MissionLibrary[LibraryInfo(seqMission)].Add(nextSeqMission);
                                     }
@@ -341,7 +342,7 @@ namespace ICE.Scheduler.Tasks
                     MissionLibrary[key] = MissionLibrary[key]
                         .OrderBy(x =>
                         {
-                            var jobs = CosmicHelper.SheetMissionDict[x].Jobs;
+                            var jobs = CosmicInfo.Missions[x].Jobs;
                             var bestIndex = jobs
                                 .Select(job => C.JobPrio.IndexOf(job))
                                 .Where(i => i >= 0)
@@ -433,7 +434,7 @@ namespace ICE.Scheduler.Tasks
                                         // Add missions that match this provisional type AND this job
                                         foreach (var missionId in missionList)
                                         {
-                                            if (CosmicHelper.SheetMissionDict.TryGetValue(missionId, out var missionInfo) && missionInfo.Jobs.Contains(jobId) && !provisionals.Contains(missionId))
+                                            if (CosmicInfo.Missions.TryGetValue(missionId, out var missionInfo) && missionInfo.Jobs.Contains(jobId) && !provisionals.Contains(missionId))
                                             {
                                                 provisionals.Add(missionId);
                                             }
@@ -498,7 +499,7 @@ namespace ICE.Scheduler.Tasks
                         }
                         case MissionTypes.DroneSearch:
                         {
-                            if (C.Cosmodrone_Run && CosmicMoonRegistry.TryGetMoon(Player.Territory.RowId, out var hub) && hub.HasCosmodrome)
+                            if (C.Cosmodrone_Run && MoonRegistery.TryGetMoon(Player.Territory.RowId, out var hub) && hub.HasCosmodrome)
                             {
                                 P.TaskManager.Enqueue(() => Task_ArtifactSearch.RefreshMapInfo(), "Inserting Drone Task");
                             }
@@ -535,7 +536,7 @@ namespace ICE.Scheduler.Tasks
             string tag = "[Check Missions: Queue]";
             void LogInfo(uint missionId)
             {
-                var sheetInfo = CosmicHelper.SheetMissionDict[missionId];
+                var sheetInfo = CosmicInfo.Missions[missionId];
                 bool provisional = sheetInfo.IsProvisional;
                 var redAlert = sheetInfo.IsCritical;
                 string jobs = string.Join(", ", sheetInfo.Jobs);
@@ -563,7 +564,7 @@ namespace ICE.Scheduler.Tasks
                     if (mode == ModeSelect.LevelMode)
                     {
                         var levelingMission = missionList.FirstOrDefault();
-                        var levelingInfo = CosmicHelper.SheetMissionDict[levelingMission];
+                        var levelingInfo = CosmicInfo.Missions[levelingMission];
 
                         IceLogging.Verbose($"Leveling Mission: Job: {Mission_Settings.SelectedJob} | Mission: {levelingMission} | Level: {levelingInfo.Level}");
 
@@ -591,7 +592,7 @@ namespace ICE.Scheduler.Tasks
 
                         IceLogging.Verbose($"We seem to have not found the mission. Going to double check to make sure we have the tab unlocked", tag);
 
-                        var highestRank = basicMissionList.Max(x => CosmicHelper.SheetMissionDict[x].Rank);
+                        var highestRank = basicMissionList.Max(x => CosmicInfo.Missions[x].Rank);
                         var level = Player.GetLevel((Job)Mission_Settings.SelectedJob);
                         uint missionId = 0;
 
@@ -600,8 +601,8 @@ namespace ICE.Scheduler.Tasks
                             IceLogging.Verbose("We need to unlock the Lv. 50 Missions [C Rank] so we get better exp gains", tag);
                             missionId = basicMissionList
                                 .Where(x => CosmicHelper.Unlock_MissionList.Contains(x))
-                                .Where(x => CosmicHelper.SheetMissionDict[x].Drank)
-                                .Where(x => CosmicHelper.SheetMissionDict[x].CompletionStatus is CosmicHelper.Status.None)
+                                .Where(x => CosmicInfo.Missions[x].Drank)
+                                .Where(x => CosmicInfo.Missions[x].CompletionStatus is CosmicHelper.Status.None)
                                 .FirstOrDefault();
                             IceLogging.Verbose($"Lv. 50 Mission: {missionId}", tag);
                         }
@@ -610,8 +611,8 @@ namespace ICE.Scheduler.Tasks
                             IceLogging.Verbose("We need to unlock the Lv. 90 Missions [B Rank] so we get better exp gains", tag);
                             missionId = basicMissionList
                                 .Where(x => CosmicHelper.Unlock_MissionList.Contains(x))
-                                .Where(x => CosmicHelper.SheetMissionDict[x].CRank)
-                                .Where(x => CosmicHelper.SheetMissionDict[x].CompletionStatus is CosmicHelper.Status.None)
+                                .Where(x => CosmicInfo.Missions[x].CRank)
+                                .Where(x => CosmicInfo.Missions[x].CompletionStatus is CosmicHelper.Status.None)
                                 .FirstOrDefault();
                             IceLogging.Verbose($"Lv. 90 Mission: {missionId}", tag);
                         }
@@ -664,12 +665,12 @@ namespace ICE.Scheduler.Tasks
 
                         IceLogging.Verbose("Going to check to see if we need to complete a specific mission...", tag);
 
-                        var highestRank = basicMissionList.Max(x => CosmicHelper.SheetMissionDict[x].Rank);
+                        var highestRank = basicMissionList.Max(x => CosmicInfo.Missions[x].Rank);
 
                         bool TryQueueFirstIncomplete(Func<uint, bool> rankFilter, string rankLabel)
                         {
                             var mission = basicMissionList
-                                .Where(x => CosmicHelper.SheetMissionDict[x].CompletionStatus < CosmicHelper.Status.Completed)
+                                .Where(x => CosmicInfo.Missions[x].CompletionStatus < CosmicHelper.Status.Completed)
                                 .Where(x => rankFilter(x))
                                 .FirstOrDefault();
 
@@ -685,7 +686,7 @@ namespace ICE.Scheduler.Tasks
                         bool TryQueueFirstNonGold(Func<uint, bool> rankFilter, string rankLabel)
                         {
                             var mission = basicMissionList
-                                .Where(x => CosmicHelper.SheetMissionDict[x].CompletionStatus < CosmicHelper.Status.Gold)
+                                .Where(x => CosmicInfo.Missions[x].CompletionStatus < CosmicHelper.Status.Gold)
                                 .Where(x => rankFilter(x))
                                 .FirstOrDefault();
 
@@ -698,9 +699,9 @@ namespace ICE.Scheduler.Tasks
                             return false;
                         }
 
-                        bool isDRank(uint x) => CosmicHelper.SheetMissionDict[x].Drank;
-                        bool isCRank(uint x) => CosmicHelper.SheetMissionDict[x].CRank;
-                        bool isBRank(uint x) => CosmicHelper.SheetMissionDict[x].BRank;
+                        bool isDRank(uint x) => CosmicInfo.Missions[x].Drank;
+                        bool isCRank(uint x) => CosmicInfo.Missions[x].CRank;
+                        bool isBRank(uint x) => CosmicInfo.Missions[x].BRank;
 
                         if (jobLv >= 100 && highestRank < 4)
                         {
@@ -719,15 +720,15 @@ namespace ICE.Scheduler.Tasks
                             {
                                 IceLogging.Verbose("Woooooo B Ranks unlocked! Checking to see if there's a gold need to be completed, or just general completions.", tag);
 
-                                var goldCount = CosmicHelper.SheetMissionDict
-                                    .Where(x => x.Value.TerritoryId == Player.Territory.RowId)
+                                var goldCount = CosmicInfo.Missions
+                                    .Where(x => x.Value.MapInfo.TerritoryId == Player.Territory.RowId)
                                     .Where(x => x.Value.BRank)
                                     .Where(x => x.Value.CompletionStatus == CosmicHelper.Status.Gold)
                                     .Where(x => x.Value.Jobs.Contains(job))
                                     .Count();
 
-                                var completedStatus = CosmicHelper.SheetMissionDict
-                                    .Where(x => x.Value.TerritoryId == Player.Territory.RowId)
+                                var completedStatus = CosmicInfo.Missions
+                                    .Where(x => x.Value.MapInfo.TerritoryId == Player.Territory.RowId)
                                     .Where(x => x.Value.BRank)
                                     .Where(x => x.Value.CompletionStatus > CosmicHelper.Status.None)
                                     .Where(x => x.Value.Jobs.Contains(job))
@@ -765,7 +766,7 @@ namespace ICE.Scheduler.Tasks
                             IceLogging.Verbose($"{exp.Key} : Value: {exp.Value:N2}", tag);
                         }
 
-                        var filteredList = missionList.Where(x => CosmicHelper.SheetMissionDict[x].RelicXpInfo.Any(kvp => urgency.ContainsKey(kvp.Key) && urgency[kvp.Key] > 0));
+                        var filteredList = missionList.Where(x => CosmicInfo.Missions[x].RewardInfo.RelicXpInfo.Any(kvp => urgency.ContainsKey(kvp.Key) && urgency[kvp.Key] > 0));
                         if (filteredList.Count() == 0)
                         {
                             if (EzThrottler.Throttle("No viable missions throttle"))
@@ -781,7 +782,7 @@ namespace ICE.Scheduler.Tasks
 
                             foreach (var missionId in filteredList)
                             {
-                                if (CosmicHelper.SheetMissionDict.TryGetValue(missionId, out var sheetInfo) && (basicMissionList.Contains(missionId) || specialMissionList.Contains(missionId)))
+                                if (CosmicInfo.Missions.TryGetValue(missionId, out var sheetInfo) && (basicMissionList.Contains(missionId) || specialMissionList.Contains(missionId)))
                                 {
                                     bool allLeveled = true;
                                     foreach (var classes in sheetInfo.Jobs)
@@ -799,7 +800,7 @@ namespace ICE.Scheduler.Tasks
 
 
                                     float score = 0;
-                                    foreach (var reward in sheetInfo.RelicXpInfo)
+                                    foreach (var reward in sheetInfo.RewardInfo.RelicXpInfo)
                                     {
                                         if (urgency.TryGetValue(reward.Key, out var info))
                                         {
@@ -936,14 +937,14 @@ namespace ICE.Scheduler.Tasks
             // Extract materia between missions if spiritbond is ready and next mission is not EX+
             if (C.SelfSpiritbondGather && Task_Spiritbond.IsSpiritbondReadyAny())
             {
-                if (CosmicHelper.SheetMissionDict.TryGetValue(missionId, out var nextMission) && nextMission.Rank < 6)
+                if (CosmicInfo.Missions.TryGetValue(missionId, out var nextMission) && nextMission.Rank < 6)
                 {
                     IceLogging.Info($"Next mission rank {nextMission.Rank} is below EX+, extracting materia first");
                     P.TaskManager.Enqueue(() => Task_Spiritbond.ExtractMateria(), "Extracting materia before next mission");
                 }
             }
 
-            if (CosmicHelper.SheetMissionDict.TryGetValue(missionId, out var sheetInfo))
+            if (CosmicInfo.Missions.TryGetValue(missionId, out var sheetInfo))
             {
                 bool isCollectable = sheetInfo.Attributes.HasFlag(MissionAttributes.Collectables);
                 bool isReducable = sheetInfo.Attributes.HasFlag(MissionAttributes.ReducedItems);
@@ -990,7 +991,7 @@ namespace ICE.Scheduler.Tasks
         {
             IceLogging.Verbose("Starting to change job");
 
-            var mission = CosmicHelper.SheetMissionDict[missionId];
+            var mission = CosmicInfo.Missions[missionId];
             var jobId = mission.Jobs.First();
 
             if ((uint)Player.Job == jobId)
@@ -1010,10 +1011,10 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "[Check Missions: Movement Check]";
 
-            var sheetInfo = CosmicHelper.SheetMissionDict[missionId];
+            var sheetInfo = CosmicInfo.Missions[missionId];
             var missionConfig = C.MissionConfig[missionId];
 
-            IceLogging.Info($"[MoveCheck] id={missionId} attrs=[{sheetInfo.Attributes}] gather={sheetInfo.IsGatherMission} fish={sheetInfo.IsFishMission} unsupported={UnsupportedMissions.Ids.Contains(missionId)} mapPos=({sheetInfo.MapPosition.X},{sheetInfo.MapPosition.Y})", tag);
+            IceLogging.Info($"[MoveCheck] id={missionId} attrs=[{sheetInfo.Attributes}] gather={sheetInfo.IsGatherMission} fish={sheetInfo.IsFishMission} unsupported={UnsupportedMissions.Ids.Contains(missionId)} mapPos=({sheetInfo.MapInfo.MapPosition.X},{sheetInfo.MapInfo.MapPosition.Y})", tag);
 
             if (UnsupportedMissions.Ids.Contains(missionId))
             {
@@ -1027,7 +1028,7 @@ namespace ICE.Scheduler.Tasks
             }
             else if (sheetInfo.IsGatherMission)
             {
-                var route = sheetInfo.Gather_MapKey;
+                var route = sheetInfo.MapInfo.GatherKey;
 
                 var gatherInfo = GatheringRouteLoader.GetRoute(route);
 
@@ -1059,8 +1060,8 @@ namespace ICE.Scheduler.Tasks
             }
             else if (sheetInfo.IsFishMission)
             {
-                var location = sheetInfo.MapPosition;
-                var territory = sheetInfo.TerritoryId;
+                var location = sheetInfo.MapInfo.MapPosition;
+                var territory = sheetInfo.MapInfo.TerritoryId;
                 if (!GatheringUtil.MoonFishingLocations.TryGetValue(territory, out var zoneFishing)
                     || !zoneFishing.TryGetValue(location, out var fishingHole)
                     || fishingHole.Count == 0)
@@ -1186,7 +1187,7 @@ namespace ICE.Scheduler.Tasks
                     List<uint> viableMissions = new();
                     viableMissions.Add(missionId);
 
-                    var sheetInfo = CosmicHelper.SheetMissionDict[missionId];
+                    var sheetInfo = CosmicInfo.Missions[missionId];
                     var allmissions = CosmicHandler.All_AvailableMissions();
                     if (allmissions.Contains(missionId))
                     {
@@ -1198,9 +1199,9 @@ namespace ICE.Scheduler.Tasks
                         if (EzThrottler.Throttle("Reporting Current Missions"))
                         {
                             IceLogging.Verbose("We couldn't find the mission? So we're reporting back all visible missions currently", tag);
-                            foreach (var mission in allmissions.OrderBy(x => CosmicHelper.SheetMissionDict[x].Rank))
+                            foreach (var mission in allmissions.OrderBy(x => CosmicInfo.Missions[x].Rank))
                             {
-                                var allMissionInfo = CosmicHelper.SheetMissionDict[mission];
+                                var allMissionInfo = CosmicInfo.Missions[mission];
                                 string jobs = string.Join(", ", allMissionInfo.Jobs);
                                 IceLogging.Verbose($"Job: [{jobs}] | ID: [{mission}] [{allMissionInfo.Name}] | Rank: [{allMissionInfo.Rank}]", tag);
                             }
@@ -1260,7 +1261,7 @@ namespace ICE.Scheduler.Tasks
                 uint missionToAbandon = 0;
                 if (testMission != null)
                 {
-                    var attribute = CosmicHelper.SheetMissionDict[testMission.MissionId].Attributes;
+                    var attribute = CosmicInfo.Missions[testMission.MissionId].Attributes;
                     bool nonStandard = attribute.HasFlag(MissionAttributes.ProvisionalSequential) || attribute.HasFlag(MissionAttributes.ProvisionalTimed) 
                                     || attribute.HasFlag(MissionAttributes.ProvisionalWeather) || attribute.HasFlag(MissionAttributes.Critical);
              
@@ -1280,7 +1281,7 @@ namespace ICE.Scheduler.Tasks
                         List<uint> CRank = new List<uint>();
                         List<uint> DRank = new List<uint>();
 
-                        IceLogging.Info($"We're abandoning mission... so this should be the right tab for this: Rank: {CosmicHelper.SheetMissionDict[testMission.MissionId].Rank}");
+                        IceLogging.Info($"We're abandoning mission... so this should be the right tab for this: Rank: {CosmicInfo.Missions[testMission.MissionId].Rank}");
 
                         // Track mission appearance counts
                         foreach (var mission in missionInfo.StellerMissions)
@@ -1292,7 +1293,7 @@ namespace ICE.Scheduler.Tasks
                                 Mission_Settings.missionApperenceCount[missionId] = 0;
                             Mission_Settings.missionApperenceCount[missionId]++;
 
-                            var rank = CosmicHelper.SheetMissionDict[missionId].Rank;
+                            var rank = CosmicInfo.Missions[missionId].Rank;
                             IceLogging.Verbose($"Checking: {missionId} | Rank: {rank}");
 
                             switch (rank)
@@ -1354,7 +1355,7 @@ namespace ICE.Scheduler.Tasks
                         {
                             foreach (var missionId in missionList)
                             {
-                                if (CosmicHelper.SheetMissionDict.TryGetValue(missionId, out var mission))
+                                if (CosmicInfo.Missions.TryGetValue(missionId, out var mission))
                                 {
                                     if (mission.Jobs.Count == 2)
                                     {
@@ -1494,7 +1495,7 @@ namespace ICE.Scheduler.Tasks
                             if (MissionLibrary[MissionKind.B].Count > 0)
                             {
                                 IceLogging.Debug("Leveling mode is active. Need to find a valid C or D Rank mission", tag);
-                                var mission = missionInfo.StellerMissions.Where(m => CosmicHelper.SheetMissionDict[m.MissionId].Level == 50).FirstOrDefault();
+                                var mission = missionInfo.StellerMissions.Where(m => CosmicInfo.Missions[m.MissionId].Level == 50).FirstOrDefault();
 
                                 if (mission != null)
                                 {
@@ -1502,7 +1503,7 @@ namespace ICE.Scheduler.Tasks
                                 }
                                 else
                                 {
-                                    mission = missionInfo.StellerMissions.Where(m => CosmicHelper.SheetMissionDict[m.MissionId].Level == 10).FirstOrDefault();
+                                    mission = missionInfo.StellerMissions.Where(m => CosmicInfo.Missions[m.MissionId].Level == 10).FirstOrDefault();
 
                                     if (mission != null)
                                         missionToAbandon = mission.MissionId;
@@ -1510,7 +1511,7 @@ namespace ICE.Scheduler.Tasks
                             }
                             else if (MissionLibrary[MissionKind.C].Count > 0)
                             {
-                                var mission = missionInfo.StellerMissions.Where(m => CosmicHelper.SheetMissionDict[m.MissionId].Level == 10).FirstOrDefault();
+                                var mission = missionInfo.StellerMissions.Where(m => CosmicInfo.Missions[m.MissionId].Level == 10).FirstOrDefault();
                                 if (mission != null)
                                     missionToAbandon = mission.MissionId;
                             }

@@ -1,8 +1,9 @@
-﻿using ECommons.Configuration;
+﻿using ChillCore.Gui;
+using ECommons.Configuration;
 
 namespace ICE.ConfigFiles;
 
-public partial class Config
+public partial class Config : IIceUiConfig
 {
     public int ConfigVersion = 1;
     public int Config_Versioning { get; set; } = 2;

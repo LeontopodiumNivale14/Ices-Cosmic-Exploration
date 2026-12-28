@@ -170,7 +170,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                         MissionName = "None";
                     else
                     {
-                        MissionName = CosmicHelper.SheetMissionDict[(uint)BestMission].Name;
+                        MissionName = CosmicInfo.Missions[(uint)BestMission].Name;
                     }
                 }
 
@@ -217,9 +217,9 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                 List<uint> missionList = new();
                 foreach (var mission in C.MissionConfig)
                 {
-                    if (CosmicHelper.SheetMissionDict.TryGetValue(mission.Key, out var sheetInfo))
+                    if (CosmicInfo.Missions.TryGetValue(mission.Key, out var sheetInfo))
                     {
-                        if (sheetInfo.TerritoryId != Player.Territory.RowId)
+                        if (sheetInfo.MapInfo.TerritoryId != Player.Territory.RowId)
                             continue;
 
                         if (!sheetInfo.Jobs.Contains((uint)Player.Job))
@@ -244,10 +244,10 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                     if (mission != null)
                     {
                         IceLogging.Verbose($"Mission was valid option: {missionId}");
-                        if (CosmicHelper.SheetMissionDict.TryGetValue(mission.MissionId, out var sheetInfo))
+                        if (CosmicInfo.Missions.TryGetValue(mission.MissionId, out var sheetInfo))
                         {
                             float score = 0;
-                            foreach (var reward in sheetInfo.RelicXpInfo)
+                            foreach (var reward in sheetInfo.RewardInfo.RelicXpInfo)
                             {
                                 if (urgency.TryGetValue(reward.Key, out var info))
                                 {

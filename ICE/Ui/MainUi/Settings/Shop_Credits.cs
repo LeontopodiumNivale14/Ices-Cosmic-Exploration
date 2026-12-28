@@ -11,8 +11,8 @@ namespace ICE.Ui.MainUi.Settings
     internal class Shop_Credits
     {
         private static string ItemSearch = string.Empty;
-        private static ImGuiEx.RealtimeDragDrop<uint> MaterialDragDrop = new("MaterialShop", (id) => id.ToString());
-        private static ImGuiEx.RealtimeDragDrop<uint> GearDragDrop = new("GearShop", (id) => id.ToString());
+        private static IceGui.RealtimeDragDrop<uint> MaterialDragDrop = new("MaterialShop", (id) => id.ToString());
+        private static IceGui.RealtimeDragDrop<uint> GearDragDrop = new("GearShop", (id) => id.ToString());
 
         public static unsafe void Draw()
         {
@@ -33,7 +33,7 @@ namespace ICE.Ui.MainUi.Settings
                 C.Save();
             }
             ImGui.SameLine();
-            ImGuiEx.Icon(FontAwesomeIcon.QuestionCircle);
+            IceGui.Icon(FontAwesomeIcon.QuestionCircle);
             if (ImGui.IsItemHovered())
             {
                 ImGui.BeginTooltip();
@@ -195,7 +195,7 @@ namespace ICE.Ui.MainUi.Settings
             }
         }
 
-        private static void DrawShoppingTable(string tableName, Dictionary<uint, Shop_Cosmocredits.ItemInfo> shopData, List<uint> orderList, ImGuiEx.RealtimeDragDrop<uint> dragDrop)
+        private static void DrawShoppingTable(string tableName, Dictionary<uint, Shop_Cosmocredits.ItemInfo> shopData, List<uint> orderList, IceGui.RealtimeDragDrop<uint> dragDrop)
         {
             if (orderList.Count == 0)
             {
@@ -234,7 +234,7 @@ namespace ICE.Ui.MainUi.Settings
             dragDrop.End();
         }
 
-        private static void DrawShoppingItemRow(uint itemId, Dictionary<uint, Shop_Cosmocredits.ItemInfo> shopData, int index, List<uint> orderList, ImGuiEx.RealtimeDragDrop<uint> dragDrop)
+        private static void DrawShoppingItemRow(uint itemId, Dictionary<uint, Shop_Cosmocredits.ItemInfo> shopData, int index, List<uint> orderList, IceGui.RealtimeDragDrop<uint> dragDrop)
         {
             var setting = C.CosmoShopping[itemId];
             var itemInfo = Svc.Data.GetExcelSheet<Item>().GetRow(itemId);
@@ -315,7 +315,7 @@ namespace ICE.Ui.MainUi.Settings
 
             // Remove Button
             ImGui.TableNextColumn();
-            if (ImGuiEx.IconButton(FontAwesomeIcon.Trash, $"##remove_{itemId}"))
+            if (IceGui.IconButton(FontAwesomeIcon.Trash, $"##remove_{itemId}"))
             {
                 RemoveItem(itemId, orderList);
                 C.Save();

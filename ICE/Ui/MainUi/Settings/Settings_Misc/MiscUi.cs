@@ -1,4 +1,5 @@
-﻿using Dalamud.Interface;
+﻿using ChillCore.Gui.Settings;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using ICE.Utilities.ImGuiTools;
 using static ICE.ConfigFiles.Config;
@@ -31,7 +32,7 @@ public static partial class SettingsUi
             }
 
             ImGui.SameLine();
-            ImGuiEx.IconWithTooltip(FontAwesomeIcon.InfoCircle,
+            IceGui.IconWithTooltip(FontAwesomeIcon.InfoCircle,
                 "Automatically removes the Star Contributor visual effect (the glow you get for being a top contributor).\n" +
                 "The buff restores itself when you re-enter the zone.");
         }
@@ -52,7 +53,7 @@ public static partial class SettingsUi
             }
 
             ImGui.SameLine();
-            ImGuiEx.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
+            IceGui.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
                 "This will check to see if you're on a gathering/crafting class upon first entering the moon.\n" +
                 "If you are, it will automatically start as if you had pressed the start button yourself\n" +
                 "Really useful if you have a tool to auto-log you in/if you just want to enter the moon and go\n" +
@@ -183,7 +184,7 @@ public static partial class SettingsUi
             }
 
             ImGui.TableNextColumn();
-            if (ImGuiEx.IconButton(FontAwesomeIcon.Trash, $"remove{entryCounter}"))
+            if (IceGui.IconButton(FontAwesomeIcon.Trash, $"remove{entryCounter}"))
                 toRemove = entry;
 
             ImGui.PopID();
@@ -224,7 +225,7 @@ public static partial class SettingsUi
             }
 
             ImGui.SameLine();
-            ImGui_Ice.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
+            IceGui.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
                 "This does abosolutely nothing\n" +
                 "But I know there's going to be people who enable this and don't read, so it's a tehe.\n" +
                 "Thanks for using my plugin though, it means a lot <3", false);
@@ -246,7 +247,7 @@ public static partial class SettingsUi
             }
 
             ImGui.SameLine();
-            ImGui_Ice.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
+            IceGui.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
                 "This is your warning, this will just apply a clown head to you every minute or so from glamourer.\n" +
                 "100% a joke setting, don't take it seriously. I don't have the technology for this", false);
         }
@@ -272,7 +273,7 @@ public static partial class SettingsUi
             if (!P.NotificationIPC.Installed)
             {
                 ImGui.SameLine();
-                ImGui_Ice.IconWithTooltip(FontAwesomeIcon.ExclamationTriangle, "Need to install Notification Master", false);
+                IceGui.IconWithTooltip(FontAwesomeIcon.ExclamationTriangle, "Need to install Notification Master", false);
             }
         }
     };
@@ -293,7 +294,7 @@ public static partial class SettingsUi
             if (!P.NotificationIPC.Installed)
             {
                 ImGui.SameLine();
-                ImGui_Ice.IconWithTooltip(FontAwesomeIcon.ExclamationTriangle, "Need to install Notification Master", false);
+                IceGui.IconWithTooltip(FontAwesomeIcon.ExclamationTriangle, "Need to install Notification Master", false);
             }
         }
     };
@@ -314,7 +315,7 @@ public static partial class SettingsUi
             if (!P.NotificationIPC.Installed)
             {
                 ImGui.SameLine();
-                ImGui_Ice.IconWithTooltip(FontAwesomeIcon.ExclamationTriangle, "Need to install Notification Master", false);
+                IceGui.IconWithTooltip(FontAwesomeIcon.ExclamationTriangle, "Need to install Notification Master", false);
             }
         }
     };

@@ -1,4 +1,5 @@
 ﻿using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Reflection;
 
@@ -48,10 +49,10 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                 List<uint> levels = new() { 10, 50, 90 };
 
                 // One row block per hub — Auxesia included when QuickLevelList has entries for territory 1319
-                foreach (var moon in CosmicMoonRegistry.All)
+                foreach (var moon in MoonRegistery.All)
                 {
                     var levelingMissions = CosmicHelper.QuickLevelList
-                        .Where(x => CosmicHelper.SheetMissionDict[x].TerritoryId == moon.TerritoryId)
+                        .Where(x => CosmicInfo.Missions[x].MapInfo.TerritoryId == moon.TerritoryId)
                         .ToList();
 
                     DrawPlanetLevelRows(moon.IconResource, levelingMissions, levels);
@@ -77,7 +78,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                 for (uint i = 8; i < 19; i++)
                 {
                     var mission = missionIds
-                        .Select(id => (id, CosmicHelper.SheetMissionDict[id]))
+                        .Select(id => (id, CosmicInfo.Missions[id]))
                         .Where(x => x.Item2.Level == lv && x.Item2.Jobs.Contains(i))
                         .FirstOrDefault();
 

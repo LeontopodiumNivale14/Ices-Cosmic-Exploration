@@ -1,3 +1,4 @@
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -66,9 +67,9 @@ public static class CosmicMissionLists
         UnlockMissionIds.Clear();
         QuickLevelMissionIds.Clear();
 
-        foreach (var (missionId, info) in CosmicHelper.SheetMissionDict)
+        foreach (var (missionId, info) in CosmicInfo.Missions)
         {
-            if (!CosmicMoonRegistry.IsKnownCosmicTerritory(info.TerritoryId))
+            if (!MoonRegistery.IsKnownCosmicTerritory(info.MapInfo.TerritoryId))
                 continue;
 
             if (info.IsProvisional || info.IsCritical)
@@ -96,9 +97,9 @@ public static class CosmicMissionLists
 
     public static bool HasUnlockContent(uint territoryId) =>
         UnlockMissionIds.Any(id =>
-            CosmicHelper.SheetMissionDict.TryGetValue(id, out var info) && info.TerritoryId == territoryId);
+            CosmicInfo.Missions.TryGetValue(id, out var info) && info.MapInfo.TerritoryId == territoryId);
 
     public static bool HasLevelingContent(uint territoryId) =>
         QuickLevelMissionIds.Any(id =>
-            CosmicHelper.SheetMissionDict.TryGetValue(id, out var info) && info.TerritoryId == territoryId);
+            CosmicInfo.Missions.TryGetValue(id, out var info) && info.MapInfo.TerritoryId == territoryId);
 }

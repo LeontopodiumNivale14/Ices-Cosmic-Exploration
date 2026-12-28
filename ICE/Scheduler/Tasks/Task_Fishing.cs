@@ -145,8 +145,8 @@ namespace ICE.Scheduler.Tasks
                     {
                         IceLogging.Debug("Our current fishing position isn't viable. So going to move to the next fishing spot");
                         var mission = CosmicHelper.CurrentMissionInfo;
-                        var flag = mission.MapPosition;
-                        var territoryId = mission.TerritoryId;
+                        var flag = mission.MapInfo.MapPosition;
+                        var territoryId = mission.MapInfo.TerritoryId;
 
                         var nextFishingSpot = GetNextFishingSpot(territoryId, flag, Player.Position);
                         if (nextFishingSpot != null)
@@ -260,8 +260,8 @@ namespace ICE.Scheduler.Tasks
                     {
                         IceLogging.Debug("Our current fishing position isn't viable. So going to move to the next fishing spot");
                         var mission = CosmicHelper.CurrentMissionInfo;
-                        var flag = mission.MapPosition;
-                        var territoryId = mission.TerritoryId;
+                        var flag = mission.MapInfo.MapPosition;
+                        var territoryId = mission.MapInfo.TerritoryId;
 
                         var nextFishingSpot = GetNextFishingSpot(territoryId, flag, Player.Position);
                         if (nextFishingSpot != null)
@@ -428,7 +428,7 @@ namespace ICE.Scheduler.Tasks
         {
             var zone = Player.Territory.RowId;
             var mission = CosmicHelper.CurrentMissionInfo;
-            var flag = mission.MapPosition;
+            var flag = mission.MapInfo.MapPosition;
 
             // Check if the zone and flag exist
             if (!MoonFishingLocations.TryGetValue(zone, out var zoneData) || !zoneData.TryGetValue(flag, out var spots) || spots.Count == 0)

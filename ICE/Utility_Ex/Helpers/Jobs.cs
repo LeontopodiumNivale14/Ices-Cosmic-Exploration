@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace ICE.Utilities.Sheets
+namespace ICE.Utility_Ex.Helpers
 {
-    internal class CosmicInfo
+    internal class Jobs
     {
     }
 }

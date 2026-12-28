@@ -35,7 +35,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                 ImGui.TableSetupColumn("Critical Location");
                 ImGui.TableHeadersRow();
 
-                foreach (var entry in CosmicHelper.SheetMissionDict.Where(x => x.Value.Jobs.Intersect(CosmicHelper.GatheringJobList).Any()))
+                foreach (var entry in CosmicInfo.Missions.Where(x => x.Value.Jobs.Intersect(CosmicHelper.GatheringJobList).Any()))
                 {
                     if (!string.IsNullOrEmpty(MissionSearchText) && !entry.Value.Name.Replace(" ", "").Contains(MissionSearchText.Replace(" ", ""), StringComparison.OrdinalIgnoreCase))
                     {
@@ -49,7 +49,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                     ImGui.TableNextColumn();
                     ImGui.Text($"{entry.Value.Name}");
 
-                    foreach (var item in entry.Value.Gathering_Min)
+                    foreach (var item in entry.Value.GatherItems)
                     {
                         ImGui.TableNextColumn();
                         var itemName = Svc.Data.GetExcelSheet<Item>().GetRow(item.Key).Name;
@@ -66,7 +66,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                     }
 
                     ImGui.TableSetColumnIndex(8);
-                    if (entry.Value.MarkerId != 0)
+                    if (entry.Value.MapInfo.MarkerId != 0)
                     {
                         ImGui.PushFont(UiBuilder.IconFont);
                         ImGui.Text(FontAwesomeIcon.Flag.ToIconString());
@@ -74,14 +74,14 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                         if (ImGui.IsItemClicked())
                         {
                             var missionInfo = entry.Value;
-                            Utils.SetGatheringRing(missionInfo.TerritoryId, (int)missionInfo.MapPosition.X, (int)missionInfo.MapPosition.Y, missionInfo.Radius, missionInfo.Name);
+                            Utils.SetGatheringRing(missionInfo.MapInfo.TerritoryId, (int)missionInfo.MapInfo.MapPosition.X, (int)missionInfo.MapInfo.MapPosition.Y, missionInfo.MapInfo.Radius, missionInfo.Name);
                         }
                     }
 
                     ImGui.TableNextColumn();
-                    if (GatheringUtil.CriticalSpots.TryGetValue(entry.Value.Critical_MapKey, out var criticalInfo))
+                    if (GatheringUtil.CriticalSpots.TryGetValue(entry.Value.MapInfo.CriticalKey, out var criticalInfo))
                     {
-                        ImGuiEx.Icon(FontAwesomeIcon.FlagCheckered);
+                        IceGui.Icon(FontAwesomeIcon.FlagCheckered);
                         if (ImGui.IsItemHovered())
                         {
                             ImGui.BeginTooltip();

@@ -1,10 +1,10 @@
-﻿using Dalamud.Interface;
+﻿using ChillCore.Gui.ImGuiTable;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.ImGuiTools;
-using OtterGui;
-using OtterGui.Table;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Reflection;
 using static ICE.Utilities.Cosmic_Helper.CosmicHelper;
@@ -13,17 +13,31 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes.CosmicTable;
 
 public static class CosmicTables
 {
-    private class VerticalCenterColumnString : ColumnString<MissionInfo>
+    private class MissionStringColumn : ColumnString<MissionInfo>, IMeasuredColumn
     {
-        public override void PreDraw()
-        {
-            var pos = ImGui.GetCursorPosY();
-            var offset = (ImageSize - ImGui.GetTextLineHeight()) / 2;
-            ImGui.SetCursorPosY(pos + offset);
-        }
+        public MissionStringColumn() => Flags = ImGuiTableColumnFlags.None;
+
+        public virtual float MeasureWidth() => -1;
+        protected virtual int CompareRows(MissionInfo lhs, MissionInfo rhs) => base.Compare(lhs, rhs);
+        public sealed override int Compare(MissionInfo lhs, MissionInfo rhs) => MissionTableBase.ThenById(CompareRows(lhs, rhs), lhs, rhs);
     }
-    private class ItemFilterColumn : ColumnFlags<ItemFilter, MissionInfo>
+    /// <summary>Column without a filter on it</summary>
+    private class MissionPlainColumn : Column<MissionInfo>, IMeasuredColumn
     {
+        public MissionPlainColumn() => Flags = ImGuiTableColumnFlags.NoResize;
+
+        public virtual float MeasureWidth() => -1;
+        protected virtual int CompareRows(MissionInfo lhs, MissionInfo rhs) => 0;
+        public sealed override int Compare(MissionInfo lhs, MissionInfo rhs) => MissionTableBase.ThenById(CompareRows(lhs, rhs), lhs, rhs);
+    }
+    private class ItemFilterColumn : ColumnFlags<ItemFilter, MissionInfo>, IMeasuredColumn
+    {
+        public ItemFilterColumn() => Flags = ImGuiTableColumnFlags.NoResize;
+
+        public virtual float MeasureWidth() => -1;
+        protected virtual int CompareRows(MissionInfo lhs, MissionInfo rhs) => 0;
+        public sealed override int Compare(MissionInfo lhs, MissionInfo rhs) => MissionTableBase.ThenById(CompareRows(lhs, rhs), lhs, rhs);
+
         private ItemFilter[] FlagValues = Array.Empty<ItemFilter>();
         private string[] FlagNames = Array.Empty<string>();
 
@@ -55,13 +69,13 @@ public static class CosmicTables
 
         protected void SetNames(params string[] names) => FlagNames = names;
 
-        protected sealed override IReadOnlyList<ItemFilter> Values => FlagValues;
+        public sealed override IReadOnlyList<ItemFilter> Values => FlagValues;
 
-        protected sealed override string[] Names => FlagNames;
+        public sealed override string[] Names => FlagNames;
 
         public sealed override ItemFilter FilterValue => C.ItemFilter;
 
-        protected sealed override void SetValue(ItemFilter f, bool v)
+        public sealed override void SetValue(ItemFilter f, bool v)
         {
             var tmp = v ? FilterValue | f : FilterValue & ~f;
             if (tmp == FilterValue)
@@ -71,8 +85,14 @@ public static class CosmicTables
             C.SaveDebounced();
         }
     }
-    private class MissionFilterColumn : ColumnFlags<MissionFilter, MissionInfo>
+    private class MissionFilterColumn : ColumnFlags<MissionFilter, MissionInfo>, IMeasuredColumn
     {
+        public MissionFilterColumn() => Flags = ImGuiTableColumnFlags.NoResize;
+
+        public virtual float MeasureWidth() => -1;
+        protected virtual int CompareRows(MissionInfo lhs, MissionInfo rhs) => 0;
+        public sealed override int Compare(MissionInfo lhs, MissionInfo rhs) => MissionTableBase.ThenById(CompareRows(lhs, rhs), lhs, rhs);
+
         private MissionFilter[] FlagValues = Array.Empty<MissionFilter>();
         private string[] FlagNames = Array.Empty<string>();
 
@@ -90,13 +110,13 @@ public static class CosmicTables
 
         protected void SetNames(params string[] names) => FlagNames = names;
 
-        protected sealed override IReadOnlyList<MissionFilter> Values => FlagValues;
+        public sealed override IReadOnlyList<MissionFilter> Values => FlagValues;
 
-        protected sealed override string[] Names => FlagNames;
+        public sealed override string[] Names => FlagNames;
 
         public sealed override MissionFilter FilterValue => C.MissionFilter;
 
-        protected sealed override void SetValue(MissionFilter f, bool v)
+        public sealed override void SetValue(MissionFilter f, bool v)
         {
             var tmp = v ? FilterValue | f : FilterValue & ~f;
             if (tmp == FilterValue)
@@ -106,8 +126,14 @@ public static class CosmicTables
             C.SaveDebounced();
         }
     }
-    private class JobFilterColumn : ColumnFlags<JobFilter, MissionInfo>
+    private class JobFilterColumn : ColumnFlags<JobFilter, MissionInfo>, IMeasuredColumn
     {
+        public JobFilterColumn() => Flags = ImGuiTableColumnFlags.NoResize;
+
+        public virtual float MeasureWidth() => -1;
+        protected virtual int CompareRows(MissionInfo lhs, MissionInfo rhs) => 0;
+        public sealed override int Compare(MissionInfo lhs, MissionInfo rhs) => MissionTableBase.ThenById(CompareRows(lhs, rhs), lhs, rhs);
+
         private JobFilter[] FlagValues = Array.Empty<JobFilter>();
         private string[] FlagNames = Array.Empty<string>();
 
@@ -125,13 +151,13 @@ public static class CosmicTables
 
         protected void SetNames(params string[] names) => FlagNames = names;
 
-        protected sealed override IReadOnlyList<JobFilter> Values => FlagValues;
+        public sealed override IReadOnlyList<JobFilter> Values => FlagValues;
 
-        protected sealed override string[] Names => FlagNames;
+        public sealed override string[] Names => FlagNames;
 
         public sealed override JobFilter FilterValue => C.JobFilter;
 
-        protected sealed override void SetValue(JobFilter f, bool v)
+        public sealed override void SetValue(JobFilter f, bool v)
         {
             var tmp = v ? FilterValue | f : FilterValue & ~f;
             if (tmp == FilterValue)
@@ -141,7 +167,7 @@ public static class CosmicTables
             C.SaveDebounced();
         }
     }
-    public class Mission_Table : Table<MissionInfo>, IDisposable
+    public class Mission_Table : MissionTableBase
     {
         // TODO: Create default width's for all of these...
 
@@ -187,19 +213,13 @@ public static class CosmicTables
                 headers.Add(new RelicExpColumn(tier, flag) { Label = $"Exp {tierName}" });
             }
 
-            headers.Add(_profileColumn, _notesColumn);
-            this.Headers = [.. headers];
+            headers.AddRange([_profileColumn, _notesColumn]);
+            Columns = headers;
 
-            Sortable = true;
-            Flags |= ImGuiTableFlags.Hideable | ImGuiTableFlags.Reorderable | ImGuiTableFlags.Resizable | ImGuiTableFlags.Borders | ImGuiTableFlags.SizingFixedFit;
-        }
-
-        public void Dispose()
-        {
-
+            Flags |= ImGuiTableFlags.Hideable;
         }
     }
-    public class Completion_Table : Table<MissionInfo>, IDisposable
+    public class Completion_Table : MissionTableBase
     {
         private readonly EnabledColumn_NF _enabledColumn = new() { Label = "Enabled" };
         private readonly NameColumn _nameColumn = new() { Label = "Name" };
@@ -219,14 +239,7 @@ public static class CosmicTables
             _completionColumn, _nameColumn, _turninColumn, _profileColumn, _notesColumn
             ];
 
-            this.Headers = [.. headers];
-            Sortable = true;
-            Flags |= ImGuiTableFlags.Reorderable | ImGuiTableFlags.Borders | ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Resizable;
-        }
-
-        public void Dispose()
-        {
-
+            Columns = headers;
         }
     }
 
@@ -234,7 +247,7 @@ public static class CosmicTables
 
     private sealed class EnabledColumn : ItemFilterColumn
     {
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
@@ -247,10 +260,10 @@ public static class CosmicTables
             SetNames("Enabled", "Disabled");
         }
 
-        public override int Compare(MissionInfo lhs, MissionInfo rhs)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs)
             => lhs.Enabled().CompareTo(rhs.Enabled());
 
-        public override void DrawColumn(MissionInfo item, int _)
+        public override void DrawColumn(MissionInfo item)
         {
             ImGui.PushID(item.Id);
 
@@ -278,7 +291,7 @@ public static class CosmicTables
                     C.MissionConfig[item.Id].Enabled = enabled;
                     if (enabled == true)
                     {
-                        foreach (var prevMission in CosmicHelper.SheetMissionDict[item.Id].SequenceMissions_Previous)
+                        foreach (var prevMission in CosmicInfo.Missions[item.Id].SequenceMissions_Previous)
                         {
                             C.MissionConfig[prevMission].Enabled = true;
                         }
@@ -295,22 +308,22 @@ public static class CosmicTables
             ImGui.PopID();
         }
 
-        public override bool FilterFunc(MissionInfo item)
+        public override bool ShouldShow(MissionInfo item)
         {
             return item.Enabled() ? FilterValue.HasFlag(ItemFilter.Enabled) : FilterValue.HasFlag(ItemFilter.Disabled);
         }
     }
-    private sealed class NameColumn : VerticalCenterColumnString
+    private sealed class NameColumn : MissionStringColumn
     {
         public NameColumn() => Flags |= ImGuiTableColumnFlags.NoHide;
         public override string ToName(MissionInfo mission) => mission.SheetInfo.Name;
-        public override void DrawColumn(MissionInfo mission, int _)
+        public override void DrawColumn(MissionInfo mission)
         {
             if (UnsupportedMissions.Ids.Contains(mission.Id))
             {
                 using (var warningPush = ImRaii.PushColor(ImGuiCol.Text, EColor.Red))
                 {
-                    ImGuiEx.Icon(FontAwesomeIcon.ExclamationTriangle);
+                    IceGui.Icon(FontAwesomeIcon.ExclamationTriangle);
                 }
                 if (ImGui.IsItemHovered())
                 {
@@ -324,7 +337,7 @@ public static class CosmicTables
             {
                 using (var warningPush = ImRaii.PushColor(ImGuiCol.Text, EColor.Yellow))
                 {
-                    ImGuiEx.Icon(FontAwesomeIcon.ExclamationTriangle);
+                    IceGui.Icon(FontAwesomeIcon.ExclamationTriangle);
                 }
                 if (ImGui.IsItemHovered())
                 {
@@ -335,7 +348,7 @@ public static class CosmicTables
             }
             if (mission.SheetInfo.Attributes.HasFlag(MissionAttributes.Collectables) && !QuestCheck.CollectablesUnlocked())
             {
-                ImGuiEx.IconButton(FontAwesomeIcon.ExclamationTriangle, "Warning_Collectable");
+                IceGui.IconButton(FontAwesomeIcon.ExclamationTriangle, "Warning_Collectable");
                 if (ImGui.IsItemHovered())
                 {
                     using (var tooltip = ImRaii.Tooltip())
@@ -351,7 +364,7 @@ public static class CosmicTables
             }
             if (mission.SheetInfo.Attributes.HasFlag(MissionAttributes.ReducedItems) && !QuestCheck.ReductionUnlocked())
             {
-                ImGuiEx.IconButton(FontAwesomeIcon.ExclamationTriangle, "Warning_Reduction");
+                IceGui.IconButton(FontAwesomeIcon.ExclamationTriangle, "Warning_Reduction");
                 if (ImGui.IsItemHovered())
                 {
                     using (var tooltip = ImRaii.Tooltip())
@@ -376,30 +389,30 @@ public static class CosmicTables
             if (mission.SheetInfo.Attributes.HasFlag(MissionAttributes.Gather) || mission.SheetInfo.Attributes.HasFlag(MissionAttributes.Fish))
             {
                 ImGui.SameLine();
-                if (ImGuiEx.IconButton(FontAwesomeIcon.Flag, $"Flag_{mission.Id}"))
+                if (IceGui.IconButton(FontAwesomeIcon.Flag, $"Flag_{mission.Id}"))
                 {
                     Window_ExternalDetails.SelectedMission = mission.Id;
-                    Utils.SetGatheringRing(mission.SheetInfo.TerritoryId, (int)mission.SheetInfo.MapPosition.X, (int)mission.SheetInfo.MapPosition.Y, mission.SheetInfo.Radius, mission.SheetInfo.Name);
+                    Utils.SetGatheringRing(mission.SheetInfo.MapInfo.TerritoryId, (int)mission.SheetInfo.MapInfo.MapPosition.X, (int)mission.SheetInfo.MapInfo.MapPosition.Y, mission.SheetInfo.MapInfo.Radius, mission.SheetInfo.Name);
                 }
                 if (ImGui.IsItemHovered())
                 {
                     ImGui.BeginTooltip();
-                    ImGui.Text($"X: {mission.SheetInfo.MapPosition.X:N0}, Z: {mission.SheetInfo.MapPosition.Y:N0}");
+                    ImGui.Text($"X: {mission.SheetInfo.MapInfo.MapPosition.X:N0}, Z: {mission.SheetInfo.MapInfo.MapPosition.Y:N0}");
                     ImGui.EndTooltip();
                 }
             }
-            if (GatheringUtil.CriticalSpots.TryGetValue(mission.SheetInfo.Critical_MapKey, out var criticalInfo))
+            if (GatheringUtil.CriticalSpots.TryGetValue(mission.SheetInfo.MapInfo.CriticalKey, out var criticalInfo))
             {
                 ImGui.SameLine();
-                if (ImGuiEx.IconButton(FontAwesomeIcon.FlagCheckered, $"CriticalFlag_{mission.Id}"))
+                if (IceGui.IconButton(FontAwesomeIcon.FlagCheckered, $"CriticalFlag_{mission.Id}"))
                 {
-                    Utils.SetGatheringRing(mission.SheetInfo.TerritoryId, criticalInfo.X, criticalInfo.Y, criticalInfo.Radius, $"Red Alert: {mission.SheetInfo.Name}", criticalInfo.IconId);
+                    Utils.SetGatheringRing(mission.SheetInfo.MapInfo.TerritoryId, criticalInfo.X, criticalInfo.Y, criticalInfo.Radius, $"Red Alert: {mission.SheetInfo.Name}", criticalInfo.IconId);
                 }
 #if DEBUG
                 if (ImGui.IsItemHovered())
                 {
                     ImGui.BeginTooltip();
-                    ImGui.Text($"Critical Route: {mission.SheetInfo.Critical_MapKey}");
+                    ImGui.Text($"Critical Route: {mission.SheetInfo.MapInfo.CriticalKey}");
                     ImGui.Separator();
                     ImGui.Text($"Map Cordinates: {criticalInfo.X} | {criticalInfo.Y}");
                     ImGui.Separator();
@@ -410,9 +423,9 @@ public static class CosmicTables
             }
         }
     }
-    private sealed class IdColumn : VerticalCenterColumnString
+    private sealed class IdColumn : MissionStringColumn
     {
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
@@ -421,11 +434,11 @@ public static class CosmicTables
             Flags = ImGuiTableColumnFlags.NoResize;
         }
         public override string ToName(MissionInfo item) => item.Id.ToString();
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.Id.CompareTo(rhs.Id);
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.Id.CompareTo(rhs.Id);
 
-        public override void DrawColumn(MissionInfo item, int _)
+        public override void DrawColumn(MissionInfo item)
         {
-            ImGuiUtil.Center($"{item.Id}");
+            MissionTableBase.CenterText($"{item.Id}");
         }
     }
     private sealed class CompletionColumn : ItemFilterColumn
@@ -435,12 +448,12 @@ public static class CosmicTables
             SetFlags(ItemFilter.NotCompleted, ItemFilter.Completed, ItemFilter.Gold);
             SetNames("Not Completed", "Completed", "Gold");
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.CompletionStatus.CompareTo(rhs.SheetInfo.CompletionStatus);
-        public override void DrawColumn(MissionInfo item, int idx)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.CompletionStatus.CompareTo(rhs.SheetInfo.CompletionStatus);
+        public override void DrawColumn(MissionInfo item)
         {
             var status = item.SheetInfo.CompletionStatus;
             var frameHeight = ImGui.GetFrameHeight();
@@ -466,11 +479,11 @@ public static class CosmicTables
                 using (ImRaii.PushFont(UiBuilder.IconFont))
                 using (ImRaii.PushColor(ImGuiCol.Text, color))
                 {
-                    ImGuiEx.Icon(icon);
+                    IceGui.Icon(icon);
                 }
             }
         }
-        public override bool FilterFunc(MissionInfo item)
+        public override bool ShouldShow(MissionInfo item)
         {
             var status = item.SheetInfo.CompletionStatus;
 
@@ -481,72 +494,72 @@ public static class CosmicTables
             return false;
         }
     }
-    private sealed class ClassScoreColumn : VerticalCenterColumnString
+    private sealed class ClassScoreColumn : MissionStringColumn
     {
         public ClassScoreColumn()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
-        public override string ToName(MissionInfo mission) => mission.SheetInfo.ClassScore.ToString();
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.ClassScore.CompareTo(rhs.SheetInfo.ClassScore);
-        public override void DrawColumn(MissionInfo mission, int _)
+        public override string ToName(MissionInfo mission) => mission.SheetInfo.RewardInfo.ClassScore.ToString();
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.RewardInfo.ClassScore.CompareTo(rhs.SheetInfo.RewardInfo.ClassScore);
+        public override void DrawColumn(MissionInfo mission)
         {
-            ImGuiUtil.Center($"{mission.SheetInfo.ClassScore}");
+            MissionTableBase.CenterText($"{mission.SheetInfo.RewardInfo.ClassScore}");
         }
     }
-    private sealed class CosmocreditColumn : VerticalCenterColumnString
+    private sealed class CosmocreditColumn : MissionStringColumn
     {
         public CosmocreditColumn()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
-        public override string ToName(MissionInfo mission) => mission.SheetInfo.CosmoCredit.ToString();
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.CosmoCredit.CompareTo(rhs.SheetInfo.CosmoCredit);
-        public override void DrawColumn(MissionInfo mission, int _)
+        public override string ToName(MissionInfo mission) => mission.SheetInfo.RewardInfo.CosmoCredit.ToString();
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.RewardInfo.CosmoCredit.CompareTo(rhs.SheetInfo.RewardInfo.CosmoCredit);
+        public override void DrawColumn(MissionInfo mission)
         {
-            ImGuiUtil.Center($"{mission.SheetInfo.CosmoCredit}");
+            MissionTableBase.CenterText($"{mission.SheetInfo.RewardInfo.CosmoCredit}");
         }
     }
-    private sealed class LunarCreditColumn : VerticalCenterColumnString
+    private sealed class LunarCreditColumn : MissionStringColumn
     {
         public LunarCreditColumn()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
-        public override string ToName(MissionInfo mission) => mission.SheetInfo.LunarCredit.ToString();
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.LunarCredit.CompareTo(rhs.SheetInfo.LunarCredit);
-        public override void DrawColumn(MissionInfo mission, int _)
+        public override string ToName(MissionInfo mission) => mission.SheetInfo.RewardInfo.LunarCredit.ToString();
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.RewardInfo.LunarCredit.CompareTo(rhs.SheetInfo.RewardInfo.LunarCredit);
+        public override void DrawColumn(MissionInfo mission)
         {
-            ImGuiUtil.Center($"{mission.SheetInfo.LunarCredit}");
+            MissionTableBase.CenterText($"{mission.SheetInfo.RewardInfo.LunarCredit}");
         }
     }
-    private sealed class DroneCreditColumn : VerticalCenterColumnString
+    private sealed class DroneCreditColumn : MissionStringColumn
     {
         public DroneCreditColumn()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
-        public override string ToName(MissionInfo mission) => mission.SheetInfo.DronebitReward.ToString();
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.DronebitReward.CompareTo(rhs.SheetInfo.DronebitReward);
-        public override void DrawColumn(MissionInfo mission, int _)
+        public override string ToName(MissionInfo mission) => mission.SheetInfo.RewardInfo.DronebitReward.ToString();
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.RewardInfo.DronebitReward.CompareTo(rhs.SheetInfo.RewardInfo.DronebitReward);
+        public override void DrawColumn(MissionInfo mission)
         {
-            ImGuiUtil.Center($"{mission.SheetInfo.DronebitReward}");
+            MissionTableBase.CenterText($"{mission.SheetInfo.RewardInfo.DronebitReward}");
         }
     }
     private sealed class PlanetTokensColumn : ItemFilterColumn
@@ -557,19 +570,19 @@ public static class CosmicTables
             SetFlags(ItemFilter.HasTokens, ItemFilter.NoTokens);
             SetNames("Has Tokens", "No Tokens");
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.TokenItemAmount.CompareTo(rhs.SheetInfo.TokenItemAmount);
-        public override void DrawColumn(MissionInfo mission, int _)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.RewardInfo.TokenItemAmount.CompareTo(rhs.SheetInfo.RewardInfo.TokenItemAmount);
+        public override void DrawColumn(MissionInfo mission)
         {
-            ImGuiUtil.Center($"{mission.SheetInfo.TokenItemAmount}");
+            MissionTableBase.CenterText($"{mission.SheetInfo.RewardInfo.TokenItemAmount}");
         }
 
-        public override bool FilterFunc(MissionInfo mission)
+        public override bool ShouldShow(MissionInfo mission)
         {
-            return mission.SheetInfo.TokenItemAmount > 0 ? FilterValue.HasFlag(ItemFilter.HasTokens) : FilterValue.HasFlag(ItemFilter.NoTokens);
+            return mission.SheetInfo.RewardInfo.TokenItemAmount > 0 ? FilterValue.HasFlag(ItemFilter.HasTokens) : FilterValue.HasFlag(ItemFilter.NoTokens);
         }
     }
     private sealed class AllRelicExpColum : ItemFilterColumn
@@ -581,10 +594,10 @@ public static class CosmicTables
             SetNames("I", "II", "III", "IV", "V", "VI", "VII");
         }
 
-        public override int Compare(MissionInfo lhs, MissionInfo rhs)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs)
         {
-            var lhsPairs = lhs.SheetInfo.RelicXpInfo.OrderBy(x => x.Key).ThenBy(x => x.Value).FirstOrDefault();
-            var rhsPairs = rhs.SheetInfo.RelicXpInfo.OrderBy(x => x.Key).ThenBy(x => x.Value).FirstOrDefault();
+            var lhsPairs = lhs.SheetInfo.RewardInfo.RelicXpInfo.OrderBy(x => x.Key).ThenBy(x => x.Value).FirstOrDefault();
+            var rhsPairs = rhs.SheetInfo.RewardInfo.RelicXpInfo.OrderBy(x => x.Key).ThenBy(x => x.Value).FirstOrDefault();
 
             var keyCompare = lhsPairs.Key.CompareTo(rhsPairs.Key);
             if (keyCompare != 0) return keyCompare;
@@ -604,16 +617,16 @@ public static class CosmicTables
             _ => "?"
         };
 
-        public override void DrawColumn(MissionInfo item, int idx)
+        public override void DrawColumn(MissionInfo item)
         {
-            var exps = item.SheetInfo.RelicXpInfo
+            var exps = item.SheetInfo.RewardInfo.RelicXpInfo
                 .Where(x => x.Value != 0)
                 .OrderBy(x => x.Key)
                 .ToList();
 
             if (exps.Count == 0)
             {
-                ImGuiUtil.Center("-");
+                MissionTableBase.CenterText("-");
                 return;
             }
 
@@ -660,7 +673,7 @@ public static class CosmicTables
                              .Push(ImGuiCol.ButtonHovered, pillColor with { W = 1.0f })
                              .Push(ImGuiCol.ButtonActive, pillColor))
                 {
-                    ImGui.SmallButton($"{roman}:{value}##exp{tier}_{idx}");
+                    ImGui.SmallButton($"{roman}:{value}##exp{tier}_{item.Id}");
                 }
 
                 if (i < exps.Count - 1)
@@ -668,9 +681,9 @@ public static class CosmicTables
             }
         }
 
-        public override bool FilterFunc(MissionInfo mission)
+        public override bool ShouldShow(MissionInfo mission)
         {
-            var exps = mission.SheetInfo.RelicXpInfo.Where(x => x.Value > 0).ToList();
+            var exps = mission.SheetInfo.RewardInfo.RelicXpInfo.Where(x => x.Value > 0).ToList();
 
             if (exps.Count == 0) return true;
 
@@ -690,22 +703,22 @@ public static class CosmicTables
             SetFlags(ItemFilter.HasI, ItemFilter.HasII, ItemFilter.HasIII, ItemFilter.HasIV, ItemFilter.HasV, ItemFilter.HasVI, ItemFilter.HasVII);
             SetNames("I", "II", "III", "IV", "V", "VI", "VII");
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
 
-        public override int Compare(MissionInfo lhs, MissionInfo rhs)
-            => lhs.SheetInfo.RelicXpInfo.GetValueOrDefault(_tier)
-               .CompareTo(rhs.SheetInfo.RelicXpInfo.GetValueOrDefault(_tier));
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs)
+            => lhs.SheetInfo.RewardInfo.RelicXpInfo.GetValueOrDefault(_tier)
+               .CompareTo(rhs.SheetInfo.RewardInfo.RelicXpInfo.GetValueOrDefault(_tier));
 
-        public override void DrawColumn(MissionInfo mission, int _)
+        public override void DrawColumn(MissionInfo mission)
         {
-            var value = mission.SheetInfo.RelicXpInfo.GetValueOrDefault(_tier);
+            var value = mission.SheetInfo.RewardInfo.RelicXpInfo.GetValueOrDefault(_tier);
 
             if (value == 0)
             {
-                ImGuiUtil.Center("-");
+                MissionTableBase.CenterText("-");
                 return;
             }
 
@@ -733,9 +746,9 @@ public static class CosmicTables
             }
         }
 
-        public override bool FilterFunc(MissionInfo mission)
+        public override bool ShouldShow(MissionInfo mission)
         {
-            var exps = mission.SheetInfo.RelicXpInfo.Where(x => x.Value > 0).ToList();
+            var exps = mission.SheetInfo.RewardInfo.RelicXpInfo.Where(x => x.Value > 0).ToList();
 
             if (exps.Count == 0) return true;
 
@@ -750,9 +763,9 @@ public static class CosmicTables
             SetFlags(MissionFilter.RedAlert, MissionFilter.Sequence, MissionFilter.Weather, MissionFilter.Timed, MissionFilter.ARank, MissionFilter.BRank, MissionFilter.CRank, MissionFilter.DRank, MissionFilter.Master);
             SetNames("Red Alert", "Sequence", "Weather", "Timed", "A Rank", "B Rank", "C Rank", "D Rank", "Master");
         }
-        public override float Width => Math.Max(ImGui.CalcTextSize(Label + "XX").X + ImGui.GetStyle().CellPadding.X * 2, ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2);
+        public override float MeasureWidth() => Math.Max(ImGui.CalcTextSize(Label + "XX").X + ImGui.GetStyle().CellPadding.X * 2, ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2);
 
-        private static int GetMissionPriority(CosmicInfo info)
+        private static int GetMissionPriority(CosmicInfo.MissionEntry info)
         {
             if (info.IsCritical) return 10;
             if (info.IsSequence) return 9;
@@ -763,9 +776,9 @@ public static class CosmicTables
             return (int)info.Rank;
         }
 
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) =>
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) =>
             GetMissionPriority(lhs.SheetInfo).CompareTo(GetMissionPriority(rhs.SheetInfo));
-        public override void DrawColumn(MissionInfo item, int idx)
+        public override void DrawColumn(MissionInfo item)
         {
             var status = item.SheetInfo.CompletionStatus;
             var frameHeight = ImGui.GetFrameHeight();
@@ -788,7 +801,7 @@ public static class CosmicTables
                 if (item.SheetInfo.IsProvisional)
                 {
                     var icon = item.SheetInfo.IsTimed ? FontAwesomeIcon.Clock : FontAwesomeIcon.ListOl;
-                    ImGuiEx.Icon(icon);
+                    IceGui.Icon(icon);
                     if (item.SheetInfo.IsTimed)
                     {
                         if (ImGui.IsItemHovered())
@@ -811,7 +824,7 @@ public static class CosmicTables
                                 ImGui.Text($"Previous Missions");
                                 foreach (var mission in item.SheetInfo.SequenceMissions_Previous)
                                 {
-                                    ImGuiEx.IconWithText(FontAwesomeIcon.ListOl, $"[{mission}] {CosmicHelper.SheetMissionDict[mission].Name}");
+                                    IceGui.Icon(FontAwesomeIcon.ListOl, $"[{mission}] {CosmicInfo.Missions[mission].Name}");
                                 }
                             }
                             if (item.SheetInfo.SequenceMissions_Next.Count() > 0)
@@ -820,7 +833,7 @@ public static class CosmicTables
                                 ImGui.Text($"Next Missions");
                                 foreach (var mission in item.SheetInfo.SequenceMissions_Next)
                                 {
-                                    ImGuiEx.IconWithText(FontAwesomeIcon.ListOl, $"[{mission}] {CosmicHelper.SheetMissionDict[mission].Name}");
+                                    IceGui.Icon(FontAwesomeIcon.ListOl, $"[{mission}] {CosmicInfo.Missions[mission].Name}");
                                 }
                             }
                             ImGui.EndTooltip();
@@ -842,7 +855,7 @@ public static class CosmicTables
                 }
             }
         }
-        public override bool FilterFunc(MissionInfo item)
+        public override bool ShouldShow(MissionInfo item)
         {
             var sheetInfo = item.SheetInfo;
             bool special = sheetInfo.IsProvisional || sheetInfo.IsCritical || sheetInfo.IsMaster;
@@ -860,19 +873,19 @@ public static class CosmicTables
             return false;
         }
     }
-    private sealed class SPMColumn : VerticalCenterColumnString
+    private sealed class SPMColumn : MissionStringColumn
     {
         public SPMColumn()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
         private double GetScore(MissionInfo item)
         {
-            var scoreInfo = item.SheetInfo.ScoreInfo();
+            var scoreInfo = CosmicInfo.TurninRewards(item.SheetInfo);
             if (item.SheetInfo.IsCritical)
                 return scoreInfo[TurninState.Critical].Score;
             if (scoreInfo.TryGetValue(TurninState.SequenceGold, out var seqGold) && seqGold.Score != 0)
@@ -892,10 +905,10 @@ public static class CosmicTables
         }
 
         public override string ToName(MissionInfo item) => $"{GetScore(item):N2}";
-        public override int Compare(MissionInfo x, MissionInfo y) => GetScore(x).CompareTo(GetScore(y));
-        public override void DrawColumn(MissionInfo item, int _)
+        protected override int CompareRows(MissionInfo x, MissionInfo y) => GetScore(x).CompareTo(GetScore(y));
+        public override void DrawColumn(MissionInfo item)
         {
-            var scoreInfo = item.SheetInfo.ScoreInfo();
+            var scoreInfo = CosmicInfo.TurninRewards(item.SheetInfo);
             var bestScore = scoreInfo.MaxBy(r => r.Value.Score);
             if (scoreInfo.TryGetValue(TurninState.SequenceGold, out var seqGold) && seqGold.Score != 0)
                 bestScore = new(TurninState.SequenceGold, seqGold);
@@ -942,7 +955,7 @@ public static class CosmicTables
                     {
                         ImGui.Text($"Total Completions: {config.TotalCompletions:N0}/{config.TotalAttempts:N0}");
                     }
-                    if (ImGui.BeginTable($"Score Info Table_{item.SheetInfo.MissionId}", 5, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders))
+                    if (ImGui.BeginTable($"Score Info Table_{item.SheetInfo.Id}", 5, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders))
                     {
                         ImGui.TableSetupColumn("Kind");
                         ImGui.TableSetupColumn("Score");
@@ -984,7 +997,7 @@ public static class CosmicTables
             }
             else
             {
-                ImGuiUtil.Center("-");
+                MissionTableBase.CenterText("-");
             }
 
         }
@@ -997,23 +1010,20 @@ public static class CosmicTables
             SetFlags(ItemFilter.TurninGold, ItemFilter.TurninSilver, ItemFilter.TurninBronze);
             SetNames("Gold", "Silver", "Bronze");
         }
-        public override float Width
+        public override float MeasureWidth()
         {
-            get
-            {
-                int amount = C.MissionFilter.HasFlag(MissionFilter.Master) ? 4 : 3;
+            int amount = C.MissionFilter.HasFlag(MissionFilter.Master) ? 4 : 3;
 
-                var iconWidth = ImGui.GetFrameHeight(); // IconButton is square, frameHeight x frameHeight
-                var spacing = ImGui.GetStyle().ItemSpacing.X;
-                var cellPadding = ImGui.GetStyle().CellPadding.X * 2;
+            var iconWidth = ImGui.GetFrameHeight(); // IconButton is square, frameHeight x frameHeight
+            var spacing = ImGui.GetStyle().ItemSpacing.X;
+            var cellPadding = ImGui.GetStyle().CellPadding.X * 2;
 
-                var headerWidth = ImGui.CalcTextSize(Label).X + cellPadding;
-                var contentWidth = iconWidth * amount + spacing * 3 + cellPadding; // 4 icons (clock+3 trophies) worst case
+            var headerWidth = ImGui.CalcTextSize(Label).X + cellPadding;
+            var contentWidth = iconWidth * amount + spacing * 3 + cellPadding; // 4 icons (clock+3 trophies) worst case
 
-                return Math.Max(headerWidth, contentWidth);
-            }
+            return Math.Max(headerWidth, contentWidth);
         }
-        public override int Compare(MissionInfo lhs, MissionInfo rhs)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs)
         {
             if (C.MissionConfig.TryGetValue(lhs.Id, out var lhsConfig) && C.MissionConfig.TryGetValue(rhs.Id, out var rhsConfig))
             {
@@ -1024,12 +1034,12 @@ public static class CosmicTables
                 return 0;
             }
         }
-        public override void DrawColumn(MissionInfo item, int idx)
+        public override void DrawColumn(MissionInfo item)
         {
             if (item.SheetInfo.Attributes.HasFlag(MissionAttributes.Score_TimeRemaining) || item.SheetInfo.IsCritical)
             {
 
-                ImGuiUtil.Center("Auto");
+                MissionTableBase.CenterText("Auto");
             }
             else if (item.SheetInfo.IsMaster)
             {
@@ -1149,7 +1159,7 @@ public static class CosmicTables
 
                     using (ImRaii.PushColor(ImGuiCol.Text, goldEnabled ? GoldColor : DisabledColor))
                     {
-                        if (ImGuiEx.IconButton(FontAwesomeIcon.Trophy, "##Gold"))
+                        if (IceGui.IconButton(FontAwesomeIcon.Trophy, "##Gold"))
                         {
                             configInfo.TurninGoal = TurninState.Gold;
                             C.SaveDebounced();
@@ -1158,7 +1168,7 @@ public static class CosmicTables
                     ImGui.SameLine();
                     using (ImRaii.PushColor(ImGuiCol.Text, silverEnabled ? SilverColor : DisabledColor))
                     {
-                        if (ImGuiEx.IconButton(FontAwesomeIcon.Trophy, "##Silver"))
+                        if (IceGui.IconButton(FontAwesomeIcon.Trophy, "##Silver"))
                         {
                             configInfo.TurninGoal = TurninState.Silver;
                             C.SaveDebounced();
@@ -1168,7 +1178,7 @@ public static class CosmicTables
                     ImGui.SameLine();
                     using (ImRaii.PushColor(ImGuiCol.Text, bronzeEnabled ? BronzeColor : DisabledColor))
                     {
-                        if (ImGuiEx.IconButton(FontAwesomeIcon.Trophy, "##Bronze"))
+                        if (IceGui.IconButton(FontAwesomeIcon.Trophy, "##Bronze"))
                         {
                             configInfo.TurninGoal = TurninState.Bronze;
                             C.SaveDebounced();
@@ -1185,17 +1195,17 @@ public static class CosmicTables
         public PlanetColumn()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
-            var moons = CosmicMoonRegistry.All;
+            var moons = MoonRegistery.All;
             SetFlags(moons.Select(m => m.PlanetFilter).ToArray());
             SetNames(moons.Select(m => m.DisplayName).ToArray());
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "X").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
 
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.TerritoryId.CompareTo(rhs.SheetInfo.TerritoryId);
-        public override void DrawColumn(MissionInfo item, int idx)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.MapInfo.TerritoryId.CompareTo(rhs.SheetInfo.MapInfo.TerritoryId);
+        public override void DrawColumn(MissionInfo item)
         {
             var status = item.SheetInfo.CompletionStatus;
             var frameHeight = ImGui.GetFrameHeight();
@@ -1204,13 +1214,13 @@ public static class CosmicTables
             var columnWidth = ImGui.GetColumnWidth();
             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (columnWidth - frameHeight) / 2);
 
-            var planetIcon = CosmicMoonRegistry.GetIconResource(item.SheetInfo.TerritoryId);
+            var planetIcon = MoonRegistery.GetIconResource(item.SheetInfo.MapInfo.TerritoryId);
 
             var texture = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), planetIcon).GetWrapOrEmpty();
             ImGui.Image(texture.Handle, size);
         }
-        public override bool FilterFunc(MissionInfo item) =>
-            CosmicMoonRegistry.ItemFilterIncludesTerritory(FilterValue, item.SheetInfo.TerritoryId);
+        public override bool ShouldShow(MissionInfo item) =>
+            MoonRegistery.ItemFilterIncludesTerritory(FilterValue, item.SheetInfo.MapInfo.TerritoryId);
     }
     private sealed class JobColumn : JobFilterColumn
     {
@@ -1221,9 +1231,9 @@ public static class CosmicTables
                              JobFilter.LTW, JobFilter.WVR, JobFilter.ALC, JobFilter.CUL,
                              JobFilter.MIN, JobFilter.BTN, JobFilter.FSH);
         }
-        public override float Width => Math.Max(ImGui.CalcTextSize(Label + "XX").X + ImGui.GetStyle().CellPadding.X * 2, ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2);
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.Jobs.First().CompareTo(rhs.SheetInfo.Jobs.First());
-        public override void DrawColumn(MissionInfo item, int idx)
+        public override float MeasureWidth() => Math.Max(ImGui.CalcTextSize(Label + "XX").X + ImGui.GetStyle().CellPadding.X * 2, ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2);
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.Jobs.First().CompareTo(rhs.SheetInfo.Jobs.First());
+        public override void DrawColumn(MissionInfo item)
         {
             var frameHeight = ImGui.GetFrameHeight();
             var iconSize = new Vector2(frameHeight);
@@ -1236,7 +1246,7 @@ public static class CosmicTables
             var columnWidth = ImGui.GetColumnWidth();
             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (columnWidth - totalWidth) / 2);
 
-            ImGui.PushID(idx);
+            ImGui.PushID(item.Id);
             var clicked = ImGui.InvisibleButton("##job", buttonSize);
             ImGui.PopID();
 
@@ -1268,7 +1278,7 @@ public static class CosmicTables
                 // filter popup or return signal here
             }
         }
-        public override bool FilterFunc(MissionInfo item)
+        public override bool ShouldShow(MissionInfo item)
         {
             return item.SheetInfo.Jobs.Any(job =>
             {
@@ -1297,8 +1307,8 @@ public static class CosmicTables
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.Jobs.First().CompareTo(rhs.SheetInfo.Jobs.First());
-        public override void DrawColumn(MissionInfo item, int idx)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.Jobs.First().CompareTo(rhs.SheetInfo.Jobs.First());
+        public override void DrawColumn(MissionInfo item)
         {
             var sheetInfo = item.SheetInfo;
             bool craftProfile = sheetInfo.Attributes.HasFlag(MissionAttributes.Craft);
@@ -1319,7 +1329,7 @@ public static class CosmicTables
                 var job = item.SheetInfo.Jobs.Where(x => CosmicHelper.CrafterJobList.Contains(x)).First();
                 var icon = CosmicHelper.ClassInfoDict[job].JobIcon;
 
-                if (ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), "Crafter Recipies", $"{item.Id}_{item.SheetInfo.Name}_Craft", jobIconSize))
+                if (IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), "Crafter Recipies", $"{item.Id}_{item.SheetInfo.Name}_Craft", jobIconSize))
                 {
                     ImGui.OpenPopup("Craft Settings: Recipies");
                 }
@@ -1356,7 +1366,7 @@ public static class CosmicTables
                             profileName = profileSetting.Name;
                         }
 
-                        if (ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), "Gather Profile", $"{item.Id}_{item.SheetInfo.Name}_BTN/MIN", jobIconSize, 0.5f, 2))
+                        if (IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), "Gather Profile", $"{item.Id}_{item.SheetInfo.Name}_BTN/MIN", jobIconSize, 0.5f, 2))
                         {
                             ImGui.OpenPopup($"Select Gather Profile");
                         }
@@ -1389,7 +1399,7 @@ public static class CosmicTables
                 }
                 else
                 {
-                    ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), "Collectable / Auto", $"{item.Id}_{item.SheetInfo.Name}", jobIconSize);
+                    IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), "Collectable / Auto", $"{item.Id}_{item.SheetInfo.Name}", jobIconSize);
                 }
             }
             else if (fishProfile)
@@ -1399,7 +1409,7 @@ public static class CosmicTables
                     var job = item.SheetInfo.Jobs.Where(x => CosmicHelper.GatheringJobList.Contains(x)).First();
                     var icon = CosmicHelper.ClassInfoDict[job].JobIcon;
 
-                    if (ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), "Fishing Profile", $"{item.Id}_{item.SheetInfo.Name}_FSH", jobIconSize))
+                    if (IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), "Fishing Profile", $"{item.Id}_{item.SheetInfo.Name}_FSH", jobIconSize))
                     {
                         ImGui.OpenPopup("Select Fishing Profile");
                     }
@@ -1413,7 +1423,7 @@ public static class CosmicTables
                             config.Use_BuildinPreset = builtInPreset;
                             C.Save();
                         }
-                        ImGuiEx.HelpMarker("Having this enabled means it will use the default preset that is included with the plugin for autohook. \n" +
+                        IceGui.HelpMarker("Having this enabled means it will use the default preset that is included with the plugin for autohook. \n" +
                                            "If you would like to use one that you already have in autohook, you can un-checkmark this and type the name of it below");
                         using (ImRaii.Disabled(builtInPreset))
                         {
@@ -1455,11 +1465,11 @@ public static class CosmicTables
             SetFlags(ItemFilter.BestSPM, ItemFilter.Sequence, ItemFilter.Unlock, ItemFilter.NoNotes);
             SetNames("Best Score Per Minute", "Sequence", "Needs Unlocked", "No Notes");
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
-        public override void DrawColumn(MissionInfo item, int idx)
+        public override void DrawColumn(MissionInfo item)
         {
             var sheetInfo = item.SheetInfo;
             var HasSPM = sheetInfo.BestSPM.SPM > 0;
@@ -1468,7 +1478,7 @@ public static class CosmicTables
 
             if (HasSPM)
             {
-                ImGuiEx.Icon(FontAwesomeIcon.Trophy);
+                IceGui.Icon(FontAwesomeIcon.Trophy);
                 if (ImGui.IsItemHovered())
                 {
                     ImGui.BeginTooltip();
@@ -1482,7 +1492,7 @@ public static class CosmicTables
                 if (HasSPM)
                     ImGui.SameLine();
 
-                ImGuiEx.Icon(FontAwesomeIcon.ListOl);
+                IceGui.Icon(FontAwesomeIcon.ListOl);
                 if (ImGui.IsItemHovered())
                 {
                     ImGui.BeginTooltip();
@@ -1491,7 +1501,7 @@ public static class CosmicTables
                         ImGui.Text("Next Sequence:");
                         foreach (var mission in sheetInfo.SequenceMissions_Next)
                         {
-                            var seqInfo = CosmicHelper.SheetMissionDict[mission];
+                            var seqInfo = CosmicInfo.Missions[mission];
                             ImGui.Text($"[{mission}] {seqInfo.Name}");
                         }
                     }
@@ -1500,7 +1510,7 @@ public static class CosmicTables
                         ImGui.Text("Previous Sequence:");
                         foreach (var mission in sheetInfo.SequenceMissions_Previous)
                         {
-                            var seqInfo = CosmicHelper.SheetMissionDict[mission];
+                            var seqInfo = CosmicInfo.Missions[mission];
                             ImGui.Text($"[{mission}] {seqInfo.Name}");
                         }
                     }
@@ -1528,15 +1538,15 @@ public static class CosmicTables
                     ImGui.Text("The following missions are required to have gold before you can do this one");
                     foreach (var mission in sheetInfo.MissionUnlock)
                     {
-                        ImGui_Ice.CompletionStatusIcon(CosmicHelper.SheetMissionDict[mission]);
+                        ImGui_Ice.CompletionStatusIcon(CosmicInfo.Missions[mission]);
                         ImGui.SameLine();
-                        ImGui.Text($"[{mission}] - {CosmicHelper.SheetMissionDict[mission].Name}");
+                        ImGui.Text($"[{mission}] - {CosmicInfo.Missions[mission].Name}");
                     }
                     ImGui.EndTooltip();
                 }
             }
         }
-        public override bool FilterFunc(MissionInfo item)
+        public override bool ShouldShow(MissionInfo item)
         {
             var sheetInfo = item.SheetInfo;
 
@@ -1564,9 +1574,9 @@ public static class CosmicTables
 
     // No Filter Version
 
-    private sealed class EnabledColumn_NF : Column<MissionInfo>
+    private sealed class EnabledColumn_NF : MissionPlainColumn
     {
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight()
         );
@@ -1575,10 +1585,10 @@ public static class CosmicTables
             Flags = ImGuiTableColumnFlags.NoHide;
         }
 
-        public override int Compare(MissionInfo lhs, MissionInfo rhs)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs)
             => lhs.Enabled().CompareTo(rhs.Enabled());
 
-        public override void DrawColumn(MissionInfo item, int _)
+        public override void DrawColumn(MissionInfo item)
         {
             ImGui.PushID(item.Id);
 
@@ -1606,7 +1616,7 @@ public static class CosmicTables
                     C.MissionConfig[item.Id].Enabled = enabled;
                     if (enabled == true)
                     {
-                        foreach (var prevMission in CosmicHelper.SheetMissionDict[item.Id].SequenceMissions_Previous)
+                        foreach (var prevMission in CosmicInfo.Missions[item.Id].SequenceMissions_Previous)
                         {
                             C.MissionConfig[prevMission].Enabled = true;
                         }
@@ -1622,20 +1632,20 @@ public static class CosmicTables
             ImGui.PopID();
         }
     }
-    private sealed class JobColumn_NF : Column<MissionInfo>
+    private sealed class JobColumn_NF : MissionPlainColumn
     {
         public JobColumn_NF()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.Jobs.First().CompareTo(rhs.SheetInfo.Jobs.First());
-        public override float Width =>
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.Jobs.First().CompareTo(rhs.SheetInfo.Jobs.First());
+        public override float MeasureWidth() =>
             Math.Max(
                 ImGui.CalcTextSize("Jobs").X + ImGui.GetStyle().CellPadding.X * 2 + 20f,
                 ImGui.GetFrameHeight()
             );
 
-        public override void DrawColumn(MissionInfo item, int idx)
+        public override void DrawColumn(MissionInfo item)
         {
             var frameHeight = ImGui.GetFrameHeight();
             var size = new Vector2(frameHeight);
@@ -1656,14 +1666,14 @@ public static class CosmicTables
             }
         }
     }
-    private sealed class MissionColumn_NF : Column<MissionInfo>
+    private sealed class MissionColumn_NF : MissionPlainColumn
     {
         public MissionColumn_NF()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
 
-        private static int GetMissionPriority(CosmicInfo info)
+        private static int GetMissionPriority(CosmicInfo.MissionEntry info)
         {
             if (info.IsCritical) return 10;
             if (info.IsSequence) return 9;
@@ -1673,11 +1683,11 @@ public static class CosmicTables
             // 5 = Ex, 4 = A, 3 = B, 2 = C, 1 = D
             return (int)info.Rank;
         }
-        public override float Width => ImGui.CalcTextSize("Type").X + ImGui.GetStyle().CellPadding.X * 2 + 10f;
+        public override float MeasureWidth() => ImGui.CalcTextSize("Type").X + ImGui.GetStyle().CellPadding.X * 2 + 10f;
 
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) =>
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) =>
             GetMissionPriority(lhs.SheetInfo).CompareTo(GetMissionPriority(rhs.SheetInfo));
-        public override void DrawColumn(MissionInfo item, int idx)
+        public override void DrawColumn(MissionInfo item)
         {
             var status = item.SheetInfo.CompletionStatus;
             var frameHeight = ImGui.GetFrameHeight();
@@ -1700,7 +1710,7 @@ public static class CosmicTables
                 if (item.SheetInfo.IsProvisional)
                 {
                     var icon = item.SheetInfo.IsTimed ? FontAwesomeIcon.Clock : FontAwesomeIcon.ListOl;
-                    ImGuiEx.Icon(icon);
+                    IceGui.Icon(icon);
                     if (item.SheetInfo.IsTimed)
                     {
                         if (ImGui.IsItemHovered())
@@ -1723,7 +1733,7 @@ public static class CosmicTables
                                 ImGui.Text($"Previous Missions");
                                 foreach (var mission in item.SheetInfo.SequenceMissions_Previous)
                                 {
-                                    ImGuiEx.IconWithText(FontAwesomeIcon.ListOl, $"[{mission}] {CosmicHelper.SheetMissionDict[mission].Name}");
+                                    IceGui.Icon(FontAwesomeIcon.ListOl, $"[{mission}] {CosmicInfo.Missions[mission].Name}");
                                 }
                             }
                             if (item.SheetInfo.SequenceMissions_Next.Count() > 0)
@@ -1732,7 +1742,7 @@ public static class CosmicTables
                                 ImGui.Text($"Next Missions");
                                 foreach (var mission in item.SheetInfo.SequenceMissions_Next)
                                 {
-                                    ImGuiEx.IconWithText(FontAwesomeIcon.ListOl, $"[{mission}] {CosmicHelper.SheetMissionDict[mission].Name}");
+                                    IceGui.Icon(FontAwesomeIcon.ListOl, $"[{mission}] {CosmicInfo.Missions[mission].Name}");
                                 }
                             }
                             ImGui.EndTooltip();
@@ -1755,39 +1765,39 @@ public static class CosmicTables
             }
         }
     }
-    private sealed class IdColumn_NF : Column<MissionInfo>
+    private sealed class IdColumn_NF : MissionPlainColumn
     {
         public IdColumn_NF()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
 
-        public override float Width =>
+        public override float MeasureWidth() =>
             Math.Max(
                 ImGui.CalcTextSize("ID").X + ImGui.GetStyle().CellPadding.X * 2 + 20f,
                 ImGui.CalcTextSize("9999").X + ImGui.GetStyle().CellPadding.X * 2
             );
 
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.Id.CompareTo(rhs.Id);
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.Id.CompareTo(rhs.Id);
 
-        public override void DrawColumn(MissionInfo item, int _)
+        public override void DrawColumn(MissionInfo item)
         {
-            ImGuiUtil.Center($"{item.Id}");
+            MissionTableBase.CenterText($"{item.Id}");
         }
     }
-    private sealed class CompletionColumn_NF : Column<MissionInfo>
+    private sealed class CompletionColumn_NF : MissionPlainColumn
     {
         public CompletionColumn_NF()
         {
 
         }
-        public override float Width =>
+        public override float MeasureWidth() =>
             Math.Max(
                 ImGui.CalcTextSize("Completed").X + ImGui.GetStyle().CellPadding.X * 2 + 20f,
                 ImGui.GetFrameHeight()
             );
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.CompletionStatus.CompareTo(rhs.SheetInfo.CompletionStatus);
-        public override void DrawColumn(MissionInfo item, int idx)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.CompletionStatus.CompareTo(rhs.SheetInfo.CompletionStatus);
+        public override void DrawColumn(MissionInfo item)
         {
             var status = item.SheetInfo.CompletionStatus;
             var frameHeight = ImGui.GetFrameHeight();
@@ -1813,34 +1823,31 @@ public static class CosmicTables
                 using (ImRaii.PushFont(UiBuilder.IconFont))
                 using (ImRaii.PushColor(ImGuiCol.Text, color))
                 {
-                    ImGuiEx.Icon(icon);
+                    IceGui.Icon(icon);
                 }
             }
         }
     }
-    private sealed class TurninColumn_NF : Column<MissionInfo>
+    private sealed class TurninColumn_NF : MissionPlainColumn
     {
         public TurninColumn_NF()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
-        public override float Width
+        public override float MeasureWidth()
         {
-            get
-            {
-                int amount = 4;
+            int amount = 4;
 
-                var iconWidth = ImGui.GetFrameHeight(); // IconButton is square, frameHeight x frameHeight
-                var spacing = ImGui.GetStyle().ItemSpacing.X;
-                var cellPadding = ImGui.GetStyle().CellPadding.X * 2;
+            var iconWidth = ImGui.GetFrameHeight(); // IconButton is square, frameHeight x frameHeight
+            var spacing = ImGui.GetStyle().ItemSpacing.X;
+            var cellPadding = ImGui.GetStyle().CellPadding.X * 2;
 
-                var headerWidth = ImGui.CalcTextSize(Label).X + cellPadding;
-                var contentWidth = iconWidth * amount + spacing * 3 + cellPadding; // 4 icons (clock+3 trophies) worst case
+            var headerWidth = ImGui.CalcTextSize(Label).X + cellPadding;
+            var contentWidth = iconWidth * amount + spacing * 3 + cellPadding; // 4 icons (clock+3 trophies) worst case
 
-                return Math.Max(headerWidth, contentWidth);
-            }
+            return Math.Max(headerWidth, contentWidth);
         }
-        public override int Compare(MissionInfo lhs, MissionInfo rhs)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs)
         {
             if (C.MissionConfig.TryGetValue(lhs.Id, out var lhsConfig) && C.MissionConfig.TryGetValue(rhs.Id, out var rhsConfig))
             {
@@ -1851,12 +1858,12 @@ public static class CosmicTables
                 return 0;
             }
         }
-        public override void DrawColumn(MissionInfo item, int idx)
+        public override void DrawColumn(MissionInfo item)
         {
             if (item.SheetInfo.Attributes.HasFlag(MissionAttributes.Score_TimeRemaining) || item.SheetInfo.IsCritical)
             {
 
-                ImGuiUtil.Center("Auto");
+                MissionTableBase.CenterText("Auto");
             }
             else if (item.SheetInfo.IsMaster)
             {
@@ -1976,7 +1983,7 @@ public static class CosmicTables
 
                     using (ImRaii.PushColor(ImGuiCol.Text, goldEnabled ? GoldColor : DisabledColor))
                     {
-                        if (ImGuiEx.IconButton(FontAwesomeIcon.Trophy, "##Gold"))
+                        if (IceGui.IconButton(FontAwesomeIcon.Trophy, "##Gold"))
                         {
                             configInfo.TurninGoal = TurninState.Gold;
                             C.SaveDebounced();
@@ -1985,7 +1992,7 @@ public static class CosmicTables
                     ImGui.SameLine();
                     using (ImRaii.PushColor(ImGuiCol.Text, silverEnabled ? SilverColor : DisabledColor))
                     {
-                        if (ImGuiEx.IconButton(FontAwesomeIcon.Trophy, "##Silver"))
+                        if (IceGui.IconButton(FontAwesomeIcon.Trophy, "##Silver"))
                         {
                             configInfo.TurninGoal = TurninState.Silver;
                             C.SaveDebounced();
@@ -1995,7 +2002,7 @@ public static class CosmicTables
                     ImGui.SameLine();
                     using (ImRaii.PushColor(ImGuiCol.Text, bronzeEnabled ? BronzeColor : DisabledColor))
                     {
-                        if (ImGuiEx.IconButton(FontAwesomeIcon.Trophy, "##Bronze"))
+                        if (IceGui.IconButton(FontAwesomeIcon.Trophy, "##Bronze"))
                         {
                             configInfo.TurninGoal = TurninState.Bronze;
                             C.SaveDebounced();
@@ -2007,14 +2014,14 @@ public static class CosmicTables
             }
         }
     }
-    private sealed class ProfileColumn_NF : Column<MissionInfo>
+    private sealed class ProfileColumn_NF : MissionPlainColumn
     {
         public ProfileColumn_NF()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
-        public override int Compare(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.Jobs.First().CompareTo(rhs.SheetInfo.Jobs.First());
-        public override void DrawColumn(MissionInfo item, int idx)
+        protected override int CompareRows(MissionInfo lhs, MissionInfo rhs) => lhs.SheetInfo.Jobs.First().CompareTo(rhs.SheetInfo.Jobs.First());
+        public override void DrawColumn(MissionInfo item)
         {
             var sheetInfo = item.SheetInfo;
             bool craftProfile = sheetInfo.Attributes.HasFlag(MissionAttributes.Craft);
@@ -2035,7 +2042,7 @@ public static class CosmicTables
                 var job = item.SheetInfo.Jobs.Where(x => CosmicHelper.CrafterJobList.Contains(x)).First();
                 var icon = CosmicHelper.ClassInfoDict[job].JobIcon;
 
-                if (ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), "Crafter Recipies", $"{item.Id}_{item.SheetInfo.Name}", jobIconSize))
+                if (IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), "Crafter Recipies", $"{item.Id}_{item.SheetInfo.Name}", jobIconSize))
                 {
                     ImGui.OpenPopup("Craft Settings: Recipies");
                 }
@@ -2072,7 +2079,7 @@ public static class CosmicTables
                             profileName = profileSetting.Name;
                         }
 
-                        if (ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), "Gather Profile", $"{item.Id}_{item.SheetInfo.Name}", jobIconSize, 0.5f, 2))
+                        if (IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), "Gather Profile", $"{item.Id}_{item.SheetInfo.Name}", jobIconSize, 0.5f, 2))
                         {
                             ImGui.OpenPopup($"Select Gather Profile");
                         }
@@ -2105,7 +2112,7 @@ public static class CosmicTables
                 }
                 else
                 {
-                    ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), "Collectable / Auto", $"{item.Id}_{item.SheetInfo.Name}", jobIconSize);
+                    IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), "Collectable / Auto", $"{item.Id}_{item.SheetInfo.Name}", jobIconSize);
                 }
             }
             else if (fishProfile)
@@ -2115,7 +2122,7 @@ public static class CosmicTables
                     var job = item.SheetInfo.Jobs.Where(x => CosmicHelper.GatheringJobList.Contains(x)).First();
                     var icon = CosmicHelper.ClassInfoDict[job].JobIcon;
 
-                    if (ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), "Fishing Profile", $"{item.Id}_{item.SheetInfo.Name}", jobIconSize))
+                    if (IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), "Fishing Profile", $"{item.Id}_{item.SheetInfo.Name}", jobIconSize))
                     {
                         ImGui.OpenPopup("Select Fishing Profile");
                     }
@@ -2129,7 +2136,7 @@ public static class CosmicTables
                             config.Use_BuildinPreset = builtInPreset;
                             C.Save();
                         }
-                        ImGuiEx.HelpMarker("Having this enabled means it will use the default preset that is included with the plugin for autohook. \n" +
+                        IceGui.HelpMarker("Having this enabled means it will use the default preset that is included with the plugin for autohook. \n" +
                                            "If you would like to use one that you already have in autohook, you can un-checkmark this and type the name of it below");
                         using (ImRaii.Disabled(builtInPreset))
                         {
@@ -2163,17 +2170,17 @@ public static class CosmicTables
             }
         }
     }
-    private sealed class NotesColumn_NF : Column<MissionInfo>
+    private sealed class NotesColumn_NF : MissionPlainColumn
     {
         public NotesColumn_NF()
         {
             Flags = ImGuiTableColumnFlags.NoResize;
         }
-        public override float Width => Math.Max(
+        public override float MeasureWidth() => Math.Max(
             ImGui.CalcTextSize(Label + "xxx").X + ImGui.GetStyle().CellPadding.X * 2,
             ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.X * 2
         );
-        public override void DrawColumn(MissionInfo item, int idx)
+        public override void DrawColumn(MissionInfo item)
         {
             var sheetInfo = item.SheetInfo;
             var HasSPM = sheetInfo.BestSPM.SPM > 0;
@@ -2182,7 +2189,7 @@ public static class CosmicTables
 
             if (HasSPM)
             {
-                ImGuiEx.Icon(FontAwesomeIcon.Trophy);
+                IceGui.Icon(FontAwesomeIcon.Trophy);
                 if (ImGui.IsItemHovered())
                 {
                     ImGui.BeginTooltip();
@@ -2196,7 +2203,7 @@ public static class CosmicTables
                 if (HasSPM)
                     ImGui.SameLine();
 
-                ImGuiEx.Icon(FontAwesomeIcon.ListOl);
+                IceGui.Icon(FontAwesomeIcon.ListOl);
                 if (ImGui.IsItemHovered())
                 {
                     ImGui.BeginTooltip();
@@ -2205,7 +2212,7 @@ public static class CosmicTables
                         ImGui.Text("Next Sequence:");
                         foreach (var mission in sheetInfo.SequenceMissions_Next)
                         {
-                            var seqInfo = CosmicHelper.SheetMissionDict[mission];
+                            var seqInfo = CosmicInfo.Missions[mission];
                             ImGui.Text($"[{mission}] {seqInfo.Name}");
                         }
                     }
@@ -2214,7 +2221,7 @@ public static class CosmicTables
                         ImGui.Text("Previous Sequence:");
                         foreach (var mission in sheetInfo.SequenceMissions_Previous)
                         {
-                            var seqInfo = CosmicHelper.SheetMissionDict[mission];
+                            var seqInfo = CosmicInfo.Missions[mission];
                             ImGui.Text($"[{mission}] {seqInfo.Name}");
                         }
                     }
@@ -2242,9 +2249,9 @@ public static class CosmicTables
                     ImGui.Text("The following missions are required to have gold before you can do this one");
                     foreach (var mission in sheetInfo.MissionUnlock)
                     {
-                        ImGui_Ice.CompletionStatusIcon(CosmicHelper.SheetMissionDict[mission]);
+                        ImGui_Ice.CompletionStatusIcon(CosmicInfo.Missions[mission]);
                         ImGui.SameLine();
-                        ImGui.Text($"[{mission}] - {CosmicHelper.SheetMissionDict[mission].Name}");
+                        ImGui.Text($"[{mission}] - {CosmicInfo.Missions[mission].Name}");
                     }
                     ImGui.EndTooltip();
                 }

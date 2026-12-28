@@ -192,7 +192,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                 if (!CosmicHelper.QuickLevelList.Contains(id))
                     continue;
 
-                if (CosmicHelper.SheetMissionDict.TryGetValue(id, out var missionInfo))
+                if (CosmicInfo.Missions.TryGetValue(id, out var missionInfo))
                 {
                     var attribute = missionInfo.Attributes;
                     var missionLevel = missionInfo.Level;

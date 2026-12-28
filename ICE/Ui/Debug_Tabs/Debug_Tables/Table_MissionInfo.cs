@@ -4,7 +4,8 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using ICE.Utilities.Cosmic_Helper;
-using ICE.Utilities.Sheets;
+using ICE.Utility_Ex;
+using ICE.Utility_Ex.Sheets;
 using Lumina.Excel.Sheets;
 using System.Collections.Generic;
 using System.IO;
@@ -79,8 +80,8 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
 
             if (ImGui.Button("Copy Auxesia CSV"))
             {
-                var text = MissionScoresGenerator.BuildCsvText(CosmicMoonRegistry.Auxesia.TerritoryId, includeHeader: false);
-                var count = MissionScoresGenerator.CountMissing(CosmicMoonRegistry.Auxesia.TerritoryId);
+                var text = MissionScoresGenerator.BuildCsvText(MoonRegistery.Auxesia.TerritoryId, includeHeader: false);
+                var count = MissionScoresGenerator.CountMissing(MoonRegistery.Auxesia.TerritoryId);
                 if (count > 0)
                 {
                     ImGui.SetClipboardText(text);
@@ -94,7 +95,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
 
             if (ImGui.Button("Export Fishing Missions"))
             {
-                var fishingMissions = CosmicHelper.SheetMissionDict
+                var fishingMissions = CosmicInfo.Missions
                     .Where(kvp => kvp.Value.Attributes.HasFlag(MissionAttributes.Fish)) // Adjust flag name as needed
                     .OrderBy(kvp => kvp.Key) // Optional: sort by mission ID
                     .Select(kvp => $"    [{kvp.Key}] = \"\",")
@@ -225,7 +226,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
 
                 ImGui.TableHeadersRow();
 
-                foreach (var entry in CosmicHelper.SheetMissionDict)
+                foreach (var entry in CosmicInfo.Missions)
                 {
                     // Case-insensitive name search
                     if (!string.IsNullOrEmpty(CraftingTableSearchText) &&
@@ -325,13 +326,13 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                     ImGui.Text($"{entry.Value.ToDoId}");
 
                     ImGui.TableNextColumn();
-                    ImGui.Text($"{entry.Value.BronzeScore}");
+                    ImGui.Text($"{entry.Value.ScoreInfo.Bronze}");
 
                     ImGui.TableNextColumn();
-                    ImGui.Text($"{entry.Value.SilverScore}");
+                    ImGui.Text($"{entry.Value.ScoreInfo.Silver}");
 
                     ImGui.TableNextColumn();
-                    ImGui.Text($"{entry.Value.GoldScore}");
+                    ImGui.Text($"{entry.Value.ScoreInfo.Gold}");
 
                     ImGui.TableNextColumn();
                     ImGui.Text($"{entry.Value.Attributes}");
@@ -340,7 +341,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                     {
                         var type = expType.Key;
                         ImGui.TableNextColumn();
-                        if (entry.Value.RelicXpInfo.TryGetValue(type, out var amount))
+                        if (entry.Value.RewardInfo.RelicXpInfo.TryGetValue(type, out var amount))
                         {
                             ImGui.Text($"{amount}");
                         }
@@ -351,41 +352,41 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                     }
 
                     ImGui.TableNextColumn();
-                    if (entry.Value.MarkerId != 0)
+                    if (entry.Value.MapInfo.MarkerId != 0)
                     {
                         if (ImGui.Button($"Flag###Flag-{entry.Key}"))
                         {
-                            Utils.SetGatheringRing(entry.Value.TerritoryId, (int)entry.Value.MapPosition.X, (int)entry.Value.MapPosition.Y, entry.Value.Radius);
+                            Utils.SetGatheringRing(entry.Value.MapInfo.TerritoryId, (int)entry.Value.MapInfo.MapPosition.X, (int)entry.Value.MapInfo.MapPosition.Y, entry.Value.MapInfo.Radius);
                         }
                         if (ImGui.IsItemHovered())
                         {
                             ImGui.BeginTooltip();
-                            ImGui.Text($"X: {entry.Value.MapPosition.X} | Y: {entry.Value.MapPosition.Y}");
+                            ImGui.Text($"X: {entry.Value.MapInfo.MapPosition.X} | Y: {entry.Value.MapInfo.MapPosition.Y}");
                             ImGui.EndTooltip();
                         }
                         ImGui.SameLine();
                         if (ImGui.Button($"Copy Flag##Flag-{entry.Key}"))
                         {
-                            ImGui.SetClipboardText($"{entry.Value.MapPosition.X}, {entry.Value.MapPosition.Y}");
+                            ImGui.SetClipboardText($"{entry.Value.MapInfo.MapPosition.X}, {entry.Value.MapInfo.MapPosition.Y}");
                         }
                         if (ImGui.IsItemHovered())
                         {
                             ImGui.BeginTooltip();
-                            ImGui.Text($"X: {entry.Value.MapPosition.X} | Y: {entry.Value.MapPosition.Y}");
+                            ImGui.Text($"X: {entry.Value.MapInfo.MapPosition.X} | Y: {entry.Value.MapInfo.MapPosition.Y}");
                             ImGui.EndTooltip();
                         }
                     }
 
                     ImGui.TableNextColumn();
-                    uint missionScore = entry.Value.ClassScore;
+                    uint missionScore = entry.Value.RewardInfo.ClassScore;
                     ImGui.SetNextItemWidth(100);
                     if (ImGui.InputUInt($"##MissionScore", ref missionScore))
                     {
-                        entry.Value.ClassScore = missionScore;
+                        entry.Value.RewardInfo.ClassScore = missionScore;
                     }
 
                     // 27-29
-                    foreach (var item in entry.Value.Gathering_Min)
+                    foreach (var item in entry.Value.GatherItems)
                     {
                         ImGui.TableNextColumn();
                         var itemName = Svc.Data.GetExcelSheet<Item>().GetRow(item.Key).Name;
@@ -444,9 +445,9 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
             sb.AppendLine("public static Dictionary<uint, uint> MissionScoreDict = new Dictionary<uint, uint>");
             sb.AppendLine("{");
 
-            foreach (var kvp in CosmicHelper.SheetMissionDict)
+            foreach (var kvp in CosmicInfo.Missions)
             {
-                sb.AppendLine($"    [{kvp.Key}] = {kvp.Value.ClassScore},");
+                sb.AppendLine($"    [{kvp.Key}] = {kvp.Value.RewardInfo.ClassScore},");
             }
 
             sb.AppendLine("};");
@@ -518,7 +519,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                 var csv = new StringBuilder();
                 csv.AppendLine("MissionID,Class,MissionName,Score");
 
-                foreach (var mission in CosmicHelper.SheetMissionDict)
+                foreach (var mission in CosmicInfo.Missions)
                 {
                     uint missionId = mission.Key;
                     var info = mission.Value;
@@ -530,11 +531,11 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
 
                     string missionName = EscapeCsvField(RemovePrivateUseChars(info.Name ?? ""));
 
-                    csv.AppendLine($"{missionId},{classes},{missionName},{info.ClassScore}");
+                    csv.AppendLine($"{missionId},{classes},{missionName},{info.RewardInfo.ClassScore}");
                 }
 
                 File.WriteAllText(exportPath, csv.ToString(), Encoding.UTF8);
-                statusMessage = $"Success: Exported {CosmicHelper.SheetMissionDict.Count} missions to {exportPath}";
+                statusMessage = $"Success: Exported {CosmicInfo.Missions.Count} missions to {exportPath}";
             }
             catch (Exception ex)
             {

@@ -1,5 +1,5 @@
 ﻿using ICE.Utilities.Cosmic_Helper;
-using ICE.Utilities.Sheets;
+using ICE.Utility_Ex.Sheets;
 
 namespace ICE.Ui.Debug_Tabs.Debug_Tables
 {
@@ -38,7 +38,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
 
                 ImGui.TableHeadersRow();
 
-                foreach (var entry in CosmicHelper.SheetMissionDict)
+                foreach (var entry in CosmicInfo.Missions)
                 {
                     if (entry.Value.Jobs.Any(x => CosmicHelper.CrafterJobList.Contains(x)))
                     {
@@ -51,11 +51,11 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                         ImGui.Text($"{entry.Key}");
 
                         ImGui.TableNextColumn();
-                        var missionName = CosmicHelper.SheetMissionDict.First(x => x.Key == entry.Key).Value.Name;
+                        var missionName = CosmicInfo.Missions.First(x => x.Key == entry.Key).Value.Name;
                         ImGui.Text($"{missionName}");
 
                         // Column #2
-                        foreach (var mainCraft in entry.Value.Crafts_Main)
+                        foreach (var mainCraft in entry.Value.MainCrafts)
                         {
                             ImGui.TableNextColumn();
                             ImGui.Text($"{mainCraft.Value.ItemId}");
@@ -86,9 +86,9 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                         }
 
                         ImGui.TableSetColumnIndex(7);
-                        if (entry.Value.Crafts_Pre.Count > 0)
+                        if (entry.Value.PreCrafts.Count > 0)
                         {
-                            foreach (var preCraft in entry.Value.Crafts_Pre)
+                            foreach (var preCraft in entry.Value.PreCrafts)
                             {
                                 ImGui.TableNextColumn();
                                 ImGui.Text($"{preCraft.Value.ItemId}");

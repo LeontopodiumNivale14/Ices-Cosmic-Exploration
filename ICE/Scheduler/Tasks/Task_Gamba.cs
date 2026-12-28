@@ -1,5 +1,6 @@
 using ECommons.GameHelpers;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
 using static ICE.ConfigFiles.Config;
@@ -217,7 +218,7 @@ namespace ICE.Scheduler.Tasks
             if (GenericHelpers.TryGetAddonMaster<WKSLottery>("WKSLottery", out var gamba) && gamba.IsAddonReady)
             {
                 var territory = Player.Territory.RowId;
-                if (!CosmicMoonRegistry.TryGetPlanetCreditItemId(territory, out var itemId))
+                if (!MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
                     return false;
 
                 PlayerHelper.GetItemCount(itemId, out var credits);
@@ -297,7 +298,7 @@ namespace ICE.Scheduler.Tasks
         private static unsafe bool HasEnoughCredits()
         {
             var territory = Player.Territory.RowId;
-            if (!CosmicMoonRegistry.TryGetPlanetCreditItemId(territory, out var itemId))
+            if (!MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
                 return false;
 
             PlayerHelper.GetItemCount(itemId, out var credits);

@@ -8,7 +8,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
     {
         public static void Draw()
         {
-            var fishMissions = CosmicHelper.SheetMissionDict.Where(x => x.Value.Jobs.Contains(18))
+            var fishMissions = CosmicInfo.Missions.Where(x => x.Value.Jobs.Contains(18))
                 .OrderBy(x => x.Key)
                 .ToDictionary();
 
@@ -36,16 +36,16 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                     ImGui.Text($"{mission.Value.Attributes}");
 
                     ImGui.TableNextColumn();
-                    if (mission.Value.Gathering_Min.Count > 0)
+                    if (mission.Value.GatherItems.Count > 0)
                     {
-                        ImGuiEx.Icon(FontAwesomeIcon.Fish);
+                        IceGui.Icon(FontAwesomeIcon.Fish);
                         if (ImGui.IsItemHovered())
                         {
                             ImGui.BeginTooltip();
 
                             if (ImGui.BeginTable("Fish Item Info", 3, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders))
                             {
-                                foreach (var fishItem in mission.Value.Gathering_Min)
+                                foreach (var fishItem in mission.Value.GatherItems)
                                 {
                                     ImGui.TableNextRow();
                                     ImGui.TableSetColumnIndex(0);
@@ -73,10 +73,10 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                     }
 
                     ImGui.TableNextColumn();
-                    ImGui.Text($"{mission.Value.Fish_AmountRequired}");
+                    ImGui.Text($"{mission.Value.FishInfo?.AmountRequired ?? 0}");
 
                     ImGui.TableNextColumn();
-                    ImGui.Text($"{mission.Value.Fish_VarietyAmount}");
+                    ImGui.Text($"{mission.Value.FishInfo?.VarietyAmount ?? 0}");
                 }
 
                 ImGui.EndTable();

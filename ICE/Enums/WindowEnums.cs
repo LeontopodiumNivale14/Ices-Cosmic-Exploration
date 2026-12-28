@@ -27,22 +27,4 @@ namespace ICE.Enums
 
         MountShopping,
     }
-
-    [Flags]
-    public enum SidebarTabs
-    {
-        None = 0,
-
-        CosmicHelper = 1 << 0,
-        PlanetSelection = 1 << 1,
-        HubActivites = 1 << 2,
-        Settings = 1 << 3,
-        ClassSelection = 1 << 4,
-        ExpInfo = 1 << 5,
-        HelpInfo = 1 << 6,
-
-        All = CosmicHelper + PlanetSelection + HubActivites
-            + Settings + ClassSelection + ExpInfo
-            + HelpInfo
-    }
 }

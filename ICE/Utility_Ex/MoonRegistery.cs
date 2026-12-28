@@ -1,6 +1,7 @@
+using ICE.Utilities.Cosmic_Helper;
 using System.Collections.Generic;
 
-namespace ICE.Utilities.Cosmic_Helper;
+namespace ICE.Utility_Ex;
 
 /// <summary>
 /// Per-moon settings that are not on WKSMissionUnit (hand-tuned in the plugin).
@@ -18,22 +19,15 @@ public sealed class CosmicMoonDefinition
     public uint? MountId { get; set; }
     /// <summary>Hub stellar return / navmesh anchor for this moon.</summary>
     public required Vector3 HubCenter { get; init; }
-    /// <summary>Oizys and Auxesia have the cosmodrome / drone vendor; Sinus and Phaenna do not.</summary>
-    public bool HasCosmodrome { get; init; }
+    /// <summary>Only set on moons with the cosmodrome / drone vendor (Oizys, Auxesia). Set both or neither.</summary>
     public uint? DronebitCreditId { get; init; }
     public uint? DronebitBoxId { get; init; }
+    /// <summary>True when the dronebit IDs above are set.</summary>
+    public bool HasCosmodrome => DronebitCreditId != null && DronebitBoxId != null;
     /// <summary>Max relic research stage on this hub (agenda playlist goals).</summary>
     public int MaxRelicStage { get; init; }
-    /// <summary>Expedition log tab order (0 = Sinus … 3 = Auxesia).</summary>
-    public int ExpeditionTabIndex { get; init; }
-    /// <summary>First WKSMissionUnit row ID on this hub.</summary>
-    public uint MissionRowIdStart { get; init; }
-    /// <summary>Embedded gathering route folder under Resources/GatheringRoutes/.</summary>
-    public required string GatheringRoutesFolder { get; init; }
     /// <summary>Agenda playlist option for max relic on this hub.</summary>
     public PlaylistOptions MaxRelicPlaylistOption { get; init; }
-    /// <summary>Seed value for navmesh aethernet unlock count until WKSHistoryBoard is read.</summary>
-    public uint DefaultAethernetLogLevel { get; init; }
     /// <summary>Expedition log research icon under Resources/ResearchIcons.</summary>
     public string? ResearchIconResource { get; init; }
 }
@@ -46,16 +40,15 @@ public sealed class CosmicMoonDefinition
 /// UI filters, agenda warnings, overlay planets, debug tables, credits, hub centers, and cosmodrome checks
 /// should go through here instead of hardcoding 1237 / 1291 / 1310 / 1319.
 /// <para>
-/// Mission territory still comes from <see cref="CosmicTerritoryResolver"/> (game PlaceName), not row-id bands.
+/// Mission territory still comes from <see cref="CosmicInfo.Resolve"/> (game PlaceName), not row-id bands.
 /// Hand-authored data (NPCs, gather YAML, fish holes, MissionScores) uses each moon's TerritoryId from here.
 /// </para>
 /// <para>
-/// Infra pass: call TryGetPlanetCreditItemId / TryGetHubCenter / TryGetDronebit instead of the legacy
-/// dict aliases on CosmicHelper and Mission_Info. Relic stage caps live on each moon (Auxesia = 20).
+/// Look things up with TryGetPlanetCreditItemId / TryGetHubCenter / TryGetDronebit. Relic stage caps live on each moon (Auxesia = 20).
 /// Startup logs from CosmicMoonContent.ValidateRegistry() show what's still missing per hub.
 /// </para>
 /// </remarks>
-public static class CosmicMoonRegistry
+public static class MoonRegistery
 {
     public static readonly CosmicMoonDefinition Sinus = new()
     {
@@ -66,11 +59,7 @@ public static class CosmicMoonRegistry
         PlanetCreditItemId = 45691,
         HubCenter = new(2.84f, 1.55f, -0.06f),
         MaxRelicStage = 9,
-        ExpeditionTabIndex = 0,
-        MissionRowIdStart = CosmicMissionBlocks.SinusStart,
-        GatheringRoutesFolder = "1237_Sinus Ardorum",
         MaxRelicPlaylistOption = PlaylistOptions.SinusMax,
-        DefaultAethernetLogLevel = 15,
         ResearchIconResource = "ICE.Resources.ResearchIcons.novice.png",
     };
 
@@ -86,11 +75,7 @@ public static class CosmicMoonRegistry
         MountId = 47336,
         HubCenter = new(339.90f, 52.60f, -412.10f),
         MaxRelicStage = 14,
-        ExpeditionTabIndex = 1,
-        MissionRowIdStart = CosmicMissionBlocks.PhaennaStart,
-        GatheringRoutesFolder = "1291_Phaenna",
         MaxRelicPlaylistOption = PlaylistOptions.PhaennaMax,
-        DefaultAethernetLogLevel = 15,
         ResearchIconResource = "ICE.Resources.ResearchIcons.intermediate.png",
     };
 
@@ -105,15 +90,10 @@ public static class CosmicMoonRegistry
         BookletId = 50829,
         MountId = 50442,
         HubCenter = new(-180.02f, 0.50f, 129.25f),
-        HasCosmodrome = true,
         DronebitCreditId = 49170,
         DronebitBoxId = 50414,
         MaxRelicStage = 17,
-        ExpeditionTabIndex = 2,
-        MissionRowIdStart = CosmicMissionBlocks.OizysStart,
-        GatheringRoutesFolder = "1310_Oizys",
         MaxRelicPlaylistOption = PlaylistOptions.OizysMax,
-        DefaultAethernetLogLevel = 17,
         ResearchIconResource = "ICE.Resources.ResearchIcons.advance.png",
     };
 
@@ -128,18 +108,14 @@ public static class CosmicMoonRegistry
         BookletId = 52091,
         MountId = 52268,
         HubCenter = new(291.00f, 205.78f, 376.02f),
-        HasCosmodrome = true,
         DronebitCreditId = 49171,
         DronebitBoxId = 50415,
         MaxRelicStage = 20,
-        ExpeditionTabIndex = 3,
-        MissionRowIdStart = CosmicMissionBlocks.AuxesiaStart,
-        GatheringRoutesFolder = "1319_Auxesia",
         MaxRelicPlaylistOption = PlaylistOptions.AuxesiaMax,
-        DefaultAethernetLogLevel = 2,
         ResearchIconResource = "ICE.Resources.ResearchIcons.expert.png",
     };
 
+    // Also the order moons show up in the UI (expedition log tabs, sidebar, filters)
     public static readonly CosmicMoonDefinition[] All = [Sinus, Phaenna, Oizys, Auxesia];
 
     public static readonly IReadOnlyList<uint> TerritoryIds = All.Select(m => m.TerritoryId).ToArray();
@@ -152,24 +128,6 @@ public static class CosmicMoonRegistry
 
     public static readonly IReadOnlyList<PlaylistOptions> MaxRelicPlaylistOptions =
         All.Select(m => m.MaxRelicPlaylistOption).ToArray();
-
-    // Legacy dictionary aliases — prefer TryGetPlanetCreditItemId / TryGetHubCenter / TryGetDronebit.
-    public static readonly Dictionary<uint, uint> PlanetCredits =
-        All.ToDictionary(m => m.TerritoryId, m => m.PlanetCreditItemId);
-
-    public static readonly Dictionary<uint, Vector3> HubCenters =
-        All.ToDictionary(m => m.TerritoryId, m => m.HubCenter);
-
-    // Only moons with a cosmodrome populate this — do not index blindly on Sinus/Phaenna
-    public static readonly Dictionary<uint, CosmicHelper.Dronebit> Dronebits = All
-        .Where(m => m.DronebitCreditId is uint creditId && m.DronebitBoxId is uint boxId)
-        .ToDictionary(
-            m => m.TerritoryId,
-            m => new CosmicHelper.Dronebit 
-            { 
-                creditId = m.DronebitCreditId!.Value, 
-                boxId = m.DronebitBoxId!.Value 
-            });
 
     // Returns a dictionary that only contains the tokens and booklets for everything but sinus
     public static readonly Dictionary<uint, CosmicHelper.TokenInfo> TokenIds =
@@ -192,10 +150,6 @@ public static class CosmicMoonRegistry
     public static bool IsKnownCosmicTerritory(uint territoryId) =>
         ByTerritoryId.ContainsKey(territoryId);
 
-    /// <summary>Moons that have the cosmodrome / drone vendor (Oizys, Auxesia).</summary>
-    public static IEnumerable<CosmicMoonDefinition> WithCosmodrome =>
-        All.Where(m => m.HasCosmodrome);
-
     public static string GetIconResource(uint territoryId) =>
         TryGetMoon(territoryId, out var moon) ? moon.IconResource : Sinus.IconResource;
 
@@ -208,9 +162,9 @@ public static class CosmicMoonRegistry
     public static int CountEnabledStandardMissions(uint territoryId, uint jobId)
     {
         var count = 0;
-        foreach (var (missionId, info) in CosmicHelper.SheetMissionDict)
+        foreach (var (missionId, info) in CosmicInfo.Missions)
         {
-            if (info.TerritoryId != territoryId || !info.Jobs.Contains(jobId) || info.IsProvisional)
+            if (info.MapInfo.TerritoryId != territoryId || !info.Jobs.Contains(jobId) || info.IsProvisional)
                 continue;
 
             if (C.MissionConfig.TryGetValue(missionId, out var cfg) && cfg.Enabled)
@@ -224,9 +178,9 @@ public static class CosmicMoonRegistry
     public static int CountEnabledMissions(uint territoryId)
     {
         var count = 0;
-        foreach (var (missionId, info) in CosmicHelper.SheetMissionDict)
+        foreach (var (missionId, info) in CosmicInfo.Missions)
         {
-            if (info.TerritoryId != territoryId)
+            if (info.MapInfo.TerritoryId != territoryId)
                 continue;
 
             if (C.MissionConfig.TryGetValue(missionId, out var cfg) && cfg.Enabled)
@@ -239,15 +193,34 @@ public static class CosmicMoonRegistry
     public static CosmicMoonDefinition? GetMoonForTerritory(uint territoryId) =>
         TryGetMoon(territoryId, out var moon) ? moon : null;
 
-    public static bool TryGetPlanetCreditItemId(uint territoryId, out uint itemId) =>
-        PlanetCredits.TryGetValue(territoryId, out itemId);
+    public static bool TryGetPlanetCreditItemId(uint territoryId, out uint itemId)
+    {
+        var found = TryGetMoon(territoryId, out var moon);
+        itemId = found ? moon.PlanetCreditItemId : 0;
+        return found;
+    }
 
-    // Hub lookups — use these at call sites instead of indexing dicts directly.
-    public static bool TryGetHubCenter(uint territoryId, out Vector3 hubCenter) =>
-        HubCenters.TryGetValue(territoryId, out hubCenter);
+    public static bool TryGetHubCenter(uint territoryId, out Vector3 hubCenter)
+    {
+        var found = TryGetMoon(territoryId, out var moon);
+        hubCenter = found ? moon.HubCenter : default;
+        return found;
+    }
 
-    public static bool TryGetDronebit(uint territoryId, out CosmicHelper.Dronebit dronebit) =>
-        Dronebits.TryGetValue(territoryId, out dronebit!);
+    /// <summary>False on moons without a cosmodrome (Sinus, Phaenna).</summary>
+    public static bool TryGetDronebit(uint territoryId, out CosmicHelper.Dronebit dronebit)
+    {
+        if (TryGetMoon(territoryId, out var moon)
+            && moon.DronebitCreditId is { } creditId
+            && moon.DronebitBoxId is { } boxId)
+        {
+            dronebit = new() { creditId = creditId, boxId = boxId };
+            return true;
+        }
+
+        dronebit = null!;
+        return false;
+    }
 
     // Per-moon relic caps (Sinus 9 → Auxesia 20). UI/agenda should use these, not a flat 17.
     public static int HighestMaxRelicStage => All.Max(m => m.MaxRelicStage);
@@ -268,7 +241,7 @@ public static class CosmicMoonRegistry
     public static bool TryGetMoonForMaxRelicOption(PlaylistOptions option, out CosmicMoonDefinition moon) =>
         ByMaxRelicPlaylistOption.TryGetValue(option, out moon!);
 
-    /// <summary>Legacy row-id band when PlaceName data is missing (see CosmicTerritoryResolver).</summary>
+    /// <summary>Legacy row-id band when PlaceName data is missing (see CosmicInfo.Resolve).</summary>
     public static uint ResolveTerritoryFromMissionRowId(uint missionRowId)
     {
         if (missionRowId < CosmicMissionBlocks.PhaennaStart)

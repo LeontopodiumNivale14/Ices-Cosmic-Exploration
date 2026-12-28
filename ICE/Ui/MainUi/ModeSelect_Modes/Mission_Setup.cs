@@ -6,6 +6,7 @@ using ICE.Ui.MainUi.ModeSelect_Modes.CosmicTable;
 using ICE.Ui.MainUi.Settings;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.ImGuiTools;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 
 namespace ICE.Ui.MainUi.ModeSelect_Modes
@@ -48,13 +49,10 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
 
         public static CosmicTables.Mission_Table? MissionTable;
         private static List<CosmicHelper.MissionInfo> TableItems = [];
-        private static int ItemCount = 0;
         private static string newListName = string.Empty;
 
         public static void Draw()
         {
-            using var style = ImRaii.PushStyle(ImGuiStyleVar.ChildRounding, 10).Push(ImGuiStyleVar.ChildBorderSize, 1);
-
             // Header at the top
             float scale = ImGuiHelpers.GlobalScale;
 
@@ -98,7 +96,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                     modeIcon = FontAwesomeIcon.ClipboardList;
                 }
 
-                ImGuiEx.IconWithText(modeIcon, $"{modeType} Mode");
+                IceGui.Icon(modeIcon, $"{modeType} Mode");
 
                 ImGui.SameLine(0, 10 * scale);
 
@@ -108,7 +106,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 float yOffset = (textHeight - buttonHeight) / 2f;
                 ImGui.SetCursorPosY(ImGui.GetCursorPosY() + yOffset);
 
-                if (ImGuiEx.IconButtonWithText(FontAwesomeIcon.Play, "Mode Selection"))
+                if (IceGui.IconButtonWithText(FontAwesomeIcon.Play, "Mode Selection"))
                 {
                     ImGui.OpenPopup("Mode Select | Select Mode Window");
                 }
@@ -132,7 +130,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 {
                     ImGui.SameLine(0, 10 * scale);
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() + yOffset);
-                    ImGuiEx.Icon(FontAwesomeIcon.ExclamationTriangle);
+                    IceGui.Icon(FontAwesomeIcon.ExclamationTriangle);
                     if (ImGui.IsItemHovered())
                     {
                         ImGui.BeginTooltip();
@@ -162,8 +160,8 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
 
                 bool unsupportedArtisan = false; // xpLeveling && CosmicHelper.CrafterJobList.Contains((uint)Player.Job);
                 bool unsupportedMoon = xpLeveling 
-                    && CosmicMoonRegistry.TryGetMoon(Player.Territory.RowId, out var currentMoon)
-                    && !CosmicMoonRegistry.HasLevelingContent(currentMoon);
+                    && MoonRegistery.TryGetMoon(Player.Territory.RowId, out var currentMoon)
+                    && !MoonRegistery.HasLevelingContent(currentMoon);
 
                 // Leveling on a hub requires QuickLevelList entries; gathering still needs route YAML per territory
                 using (ImRaii.Disabled(SchedulerMain.State != IceState.Idle || !usingSupportedJob || unsupportedMoon))
@@ -178,7 +176,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 {
                     ImGui.SameLine(0, 10 * scale);
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() + yOffset);
-                    ImGuiEx.Icon(EColor.Red, FontAwesomeIcon.ExclamationTriangle);
+                    IceGui.Icon(EColor.Red, FontAwesomeIcon.ExclamationTriangle);
                     if (ImGui.IsItemHovered())
                     {
                         ImGui.BeginTooltip();
@@ -187,17 +185,17 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         ImGui.EndTooltip();
                     }
                 }
-                else if (unsupportedMoon && CosmicMoonRegistry.TryGetMoon(Player.Territory.RowId, out var unsupportedHub))
+                else if (unsupportedMoon && MoonRegistery.TryGetMoon(Player.Territory.RowId, out var unsupportedHub))
                 {
                     ImGui.SameLine(0, 10 * scale);
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() + yOffset);
-                    ImGuiEx.Icon(EColor.Red, FontAwesomeIcon.ExclamationTriangle);
+                    IceGui.Icon(EColor.Red, FontAwesomeIcon.ExclamationTriangle);
                     if (ImGui.IsItemHovered())
                     {
                         ImGui.BeginTooltip();
                         ImGui.Text($"Hey! {unsupportedHub.DisplayName} is not supported for leveling yet.");
                         var missing = new List<string>();
-                        if (!CosmicMoonRegistry.HasLevelingContent(unsupportedHub))
+                        if (!MoonRegistery.HasLevelingContent(unsupportedHub))
                             missing.Add("QuickLevelList missions");
                         if (!CosmicMoonContent.HasGatheringRoutes(unsupportedHub.TerritoryId))
                             missing.Add("gathering routes");
@@ -206,11 +204,11 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         ImGui.EndTooltip();
                     }
                 }
-                if (!P.AutoHook.UpdatedPlugin() && CosmicMoonRegistry.Auxesia.TerritoryId == Player.Territory.RowId)
+                if (!P.AutoHook.UpdatedPlugin() && MoonRegistery.Auxesia.TerritoryId == Player.Territory.RowId)
                 {
                     ImGui.SameLine(0, 10 * scale);
                     ImGui.SetCursorPosY(ImGui.GetCursorPosY() + yOffset);
-                    ImGuiEx.Icon(EColor.Red, FontAwesomeIcon.ExclamationTriangle);
+                    IceGui.Icon(EColor.Red, FontAwesomeIcon.ExclamationTriangle);
                     if (ImGui.IsItemHovered())
                     {
                         ImGui.BeginTooltip();
@@ -253,7 +251,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         C.GrindAllProvisionals = grindAllProvisionals;
                         C.Save();
                     }
-                    ImGuiEx.HelpMarker("Enabling this will show you all weather/timed/sequence missions that you can grind,\n" +
+                    IceGui.HelpMarker("Enabling this will show you all weather/timed/sequence missions that you can grind,\n" +
                                        "ON TOP OF doing the normal missions for whichever class you start on.\n" +
                                        "If you just want to focus one specific class, set this to false");
 
@@ -263,7 +261,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         C.GrindOffClassRedAlert = allowCriticalsAllClass;
                         C.Save();
                     }
-                    ImGuiEx.HelpMarker($"This will allow you to grind other classes for criticals/red alerts. " +
+                    IceGui.HelpMarker($"This will allow you to grind other classes for criticals/red alerts. " +
                         $"(So if you're on crp, but a bsm red alert pops up)");
 
                     bool removeGold = C.RemoveAfterGold;
@@ -318,7 +316,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                     }
                     if (ImGui.Button("Open Job Swap Settings"))
                     {
-                        C.SelectedTab = WindowSelection.CharacterSettings;
+                        P.mainWindow.OpenTab(WindowSelection.CharacterSettings);
                     }
 
                     if (ImGui.Button("Save Current Mission Preset"))
@@ -377,7 +375,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                 ImGui.AlignTextToFramePadding();
                                 ImGui.Text($"Clear All");
                                 ImGui.SameLine();
-                                if (ImGuiEx.IconButton(FontAwesomeIcon.ArrowUpRightFromSquare, $"FreshPreset_Button"))
+                                if (IceGui.IconButton(FontAwesomeIcon.ArrowUpRightFromSquare, $"FreshPreset_Button"))
                                 {
                                     foreach (var mission in C.MissionConfig)
                                     {
@@ -394,7 +392,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                     ImGui.AlignTextToFramePadding();
                                     ImGui.Text($"{item.Key}");
                                     ImGui.SameLine();
-                                    if (ImGuiEx.IconButton(FontAwesomeIcon.ArrowUpRightFromSquare, $"{item.Key}_Button"))
+                                    if (IceGui.IconButton(FontAwesomeIcon.ArrowUpRightFromSquare, $"{item.Key}_Button"))
                                     {
                                         foreach (var mission in C.MissionConfig)
                                         {
@@ -416,7 +414,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                     ImGui.Text($"{item.Value.Count}");
 
                                     ImGui.TableNextColumn();
-                                    if (ImGuiEx.IconButton(FontAwesomeIcon.Trash, $"{item.Key}_Remove"))
+                                    if (IceGui.IconButton(FontAwesomeIcon.Trash, $"{item.Key}_Remove"))
                                     {
                                         C.Mission_Playlist.Remove(item);
                                         C.Save();
@@ -438,6 +436,8 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 ImGui.EndPopup();
                 }
             }
+
+            MissionFilterBar.Draw();
 
             using (var bodyChild = ImRaii.Child("##modeSelect_Body", new Vector2(0, -1), true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
             {
@@ -472,20 +472,16 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 {
                     try
                     {
-                        if (MissionTable == null && CosmicHelper.SheetMissionDict.Count > 0)
+                        if (MissionTable == null && CosmicInfo.Missions.Count > 0)
                         {
-                            foreach (var mission in CosmicHelper.SheetMissionDict)
+                            foreach (var mission in CosmicInfo.Missions)
                             {
                                 CosmicHelper.MissionInfo missionDetails = new() { Id = mission.Key };
                                 TableItems.Add(missionDetails);
                             }
-                            ItemCount = TableItems.Count();
                             MissionTable = new(TableItems);
                         }
-                        var filterActive = MissionTable.FilteredItems.Count != 0 && MissionTable.FilteredItems.Count != ItemCount;
-                        var filterCount = filterActive ? $" (of {ItemCount})" : "";
-                        var height = ImGui.GetFrameHeight();
-                        MissionTable.Draw(height + 4f);
+                        MissionTable?.Draw();
                     }
                     catch (Exception ex)
                     {

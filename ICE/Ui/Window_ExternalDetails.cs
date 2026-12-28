@@ -5,14 +5,15 @@ using Dalamud.Interface.Utility.Raii;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.ImGuiTools;
-using ICE.Utilities.Sheets;
+using ICE.Utility_Ex;
+using ICE.Utility_Ex.Sheets;
 using System.Collections.Generic;
 using System.Reflection;
 using static ICE.ConfigFiles.Config.MissionSettings;
 
 namespace ICE.Ui
 {
-    internal class Window_ExternalDetails : Window
+    internal class Window_ExternalDetails : ThemedWindow
     {
         public static uint SelectedMission = 0;
 
@@ -90,7 +91,7 @@ namespace ICE.Ui
 
         public override void Draw()
         {
-            if (CosmicHelper.SheetMissionDict.TryGetValue(SelectedMission, out var sheetInfo))
+            if (CosmicInfo.Missions.TryGetValue(SelectedMission, out var sheetInfo))
             {
                 ImGui.Text($"Mission:");
                 ImGui.SameLine(0, 5);
@@ -140,7 +141,7 @@ namespace ICE.Ui
             var texture = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), resource).GetWrapOrEmpty();
             return texture;
         }
-        private static void MissionDetails(CosmicHelper.CosmicInfo mission)
+        private static void MissionDetails(CosmicInfo.MissionEntry mission)
         {
             float scale = ImGuiHelpers.GlobalScale;
             Vector2 size = new Vector2(24 * scale, 24 * scale);
@@ -156,7 +157,7 @@ namespace ICE.Ui
                         var iconId = (int)itemSheet.Icon;
                         if (Svc.Texture.TryGetFromGameIcon(iconId, out var iconTexture))
                         {
-                            ImGui_Ice.ImageButtonWithText(iconTexture.GetWrapOrEmpty(), $"{itemSheet.Name}", $"{itemSheet.Name}", size);
+                            IceGui.ImageButtonWithText(iconTexture.GetWrapOrEmpty(), $"{itemSheet.Name}", $"{itemSheet.Name}", size);
                         }
                     }
 
@@ -173,7 +174,7 @@ namespace ICE.Ui
                 {
                     ImGui.TableNextRow();
                     ImGui.TableSetColumnIndex(0);
-                    ImGui_Ice.ImageButtonWithText(texture, label, label, size);
+                    IceGui.ImageButtonWithText(texture, label, label, size);
 
                     ImGui.TableNextColumn();
                     ImGui.AlignTextToFramePadding();
@@ -183,7 +184,7 @@ namespace ICE.Ui
 
             void RelicInfo()
             {
-                var exps = mission.RelicXpInfo
+                var exps = mission.RewardInfo.RelicXpInfo
                     .Where(x => x.Value != 0)
                     .OrderBy(x => x.Key)
                     .ToList();
@@ -243,27 +244,27 @@ namespace ICE.Ui
                 ImGui.TableSetupColumn("Info");
 
                 // Cosmocredits
-                ItemInfo(45690, mission.CosmoCredit);
+                ItemInfo(45690, mission.RewardInfo.CosmoCredit);
 
                 // Planetary Credit
-                if (CosmicMoonRegistry.TryGetPlanetCreditItemId(mission.TerritoryId, out var planetCreditId))
+                if (MoonRegistery.TryGetPlanetCreditItemId(mission.MapInfo.TerritoryId, out var planetCreditId))
                 {
-                    ItemInfo(planetCreditId, mission.LunarCredit);
+                    ItemInfo(planetCreditId, mission.RewardInfo.LunarCredit);
                 }
 
-                if (CosmicMoonRegistry.TryGetDronebit(mission.TerritoryId, out var dronebitId))
+                if (MoonRegistery.TryGetDronebit(mission.MapInfo.TerritoryId, out var dronebitId))
                 {
-                    ItemInfo(dronebitId.creditId, mission.DronebitReward);
+                    ItemInfo(dronebitId.creditId, mission.RewardInfo.DronebitReward);
                 }
 
-                if (CosmicMoonRegistry.TokenIds.TryGetValue(mission.TerritoryId, out var tokenId))
+                if (MoonRegistery.TokenIds.TryGetValue(mission.MapInfo.TerritoryId, out var tokenId))
                 {
-                    ItemInfo(tokenId.tokenId, mission.TokenItemAmount);
+                    ItemInfo(tokenId.tokenId, mission.RewardInfo.TokenItemAmount);
                 }
 
                 RelicInfo();
 
-                ScoreInfo(TurninState.Gold, "Class Score", mission.ClassScore);
+                ScoreInfo(TurninState.Gold, "Class Score", mission.RewardInfo.ClassScore);
 
                 ImGui.TableNextRow();
                 ImGui.TableSetColumnIndex(0);
@@ -281,11 +282,11 @@ namespace ICE.Ui
                 ImGui.TableNextColumn();
                 ImGui_Ice.CompletionStatusIcon(mission);
 
-                ScoreInfo(TurninState.Bronze, "Bronze Requirement", mission.BronzeScore);
-                ScoreInfo(TurninState.Silver, "Silver Requirement", mission.SilverScore);
-                ScoreInfo(TurninState.Gold, "Gold Requirement", mission.GoldScore);
+                ScoreInfo(TurninState.Bronze, "Bronze Requirement", mission.ScoreInfo.Bronze);
+                ScoreInfo(TurninState.Silver, "Silver Requirement", mission.ScoreInfo.Silver);
+                ScoreInfo(TurninState.Gold, "Gold Requirement", mission.ScoreInfo.Gold);
 
-                if (mission.MarkerId != 0)
+                if (mission.MapInfo.MarkerId != 0)
                 {
                     ImGui.TableNextRow();
                     ImGui.TableSetColumnIndex(0);
@@ -298,21 +299,21 @@ namespace ICE.Ui
                     ImGui.PopFont();
                     if (ImGui.IsItemClicked())
                     {
-                        Utils.SetGatheringRing(mission.TerritoryId, (int)mission.MapPosition.X, (int)mission.MapPosition.Y, mission.Radius, mission.Name);
+                        Utils.SetGatheringRing(mission.MapInfo.TerritoryId, (int)mission.MapInfo.MapPosition.X, (int)mission.MapInfo.MapPosition.Y, mission.MapInfo.Radius, mission.Name);
                     }
                 }
 
-                if (GatheringUtil.CriticalSpots.TryGetValue(mission.Critical_MapKey, out var criticalInfo))
+                if (GatheringUtil.CriticalSpots.TryGetValue(mission.MapInfo.CriticalKey, out var criticalInfo))
                 {
                     ImGui.TableNextRow();
                     ImGui.TableSetColumnIndex(0);
                     ImGui.Text("Critical Area");
 
                     ImGui.TableNextColumn();
-                    ImGuiEx.Icon(FontAwesomeIcon.Flag);
+                    IceGui.Icon(FontAwesomeIcon.Flag);
                     if (ImGui.IsItemClicked())
                     {
-                        Utils.SetFlagForNPC(mission.TerritoryId, criticalInfo.X, criticalInfo.Y);
+                        Utils.SetFlagForNPC(mission.MapInfo.TerritoryId, criticalInfo.X, criticalInfo.Y);
                     }
                 }
 
@@ -323,14 +324,14 @@ namespace ICE.Ui
                     ImGui.Text("Mission Skill");
 
                     ImGui.TableNextColumn();
-                    ImGui_Ice.ImageButtonWithText(mission.TemporaryAction.Icon.GetWrapOrEmpty(), $"{mission.TemporaryAction.Name}", "tempAction", size);
+                    IceGui.ImageButtonWithText(Svc.Texture.GetFromGameIcon((int)mission.TemporaryAction.IconId).GetWrapOrEmpty(), $"{mission.TemporaryAction.Name}", "tempAction", size);
                     if (ImGui.IsItemHovered() && mission.TemporaryAction.UseAmount != 0)
                     {
                         ImGui.SetTooltip($"Max Use: {mission.TemporaryAction.UseAmount}");
                     }
                 }
 
-                if (mission.Supplies.Count > 0)
+                if (mission.SupplyInfo.Count > 0)
                 {
                     ImGui.TableNextRow();
                     ImGui.TableSetColumnIndex(0);
@@ -338,10 +339,10 @@ namespace ICE.Ui
                     ImGui.Text("Supplied Items");
 
                     ImGui.TableNextColumn();
-                    for (int i = 0; i < mission.Supplies.Count(); i++)
+                    for (int i = 0; i < mission.SupplyInfo.Count(); i++)
                     {
-                        var supply = mission.Supplies[i];
-                        ImGui_Ice.ImageButtonWithText(supply.Icon.GetWrapOrEmpty(), $"{supply.Count:N0}", "Supplyitem", size);
+                        var supply = mission.SupplyInfo[i];
+                        IceGui.ImageButtonWithText(Svc.Texture.GetFromGameIcon((int)supply.IconId).GetWrapOrEmpty(), $"{supply.Count:N0}", "Supplyitem", size);
                         if (ImGui.IsItemHovered())
                         {
                             ImGui.BeginTooltip();
@@ -349,7 +350,7 @@ namespace ICE.Ui
                             ImGui.Text($"Name: {supply.Name}");
                             ImGui.EndTooltip();
                         }
-                        if (i+1 < mission.Supplies.Count())
+                        if (i+1 < mission.SupplyInfo.Count())
                         {
                             ImGui.SameLine();
                             ImGui.Text(" | ");
@@ -370,7 +371,7 @@ namespace ICE.Ui
 
                 if (HasSPM)
                 {
-                    ImGuiEx.IconButton(FontAwesomeIcon.Trophy);
+                    IceGui.IconButton(FontAwesomeIcon.Trophy);
                     if (ImGui.IsItemHovered())
                     {
                         ImGui.BeginTooltip();
@@ -384,7 +385,7 @@ namespace ICE.Ui
                     if (HasSPM)
                         ImGui.SameLine();
 
-                    ImGuiEx.IconButton(FontAwesomeIcon.ListOl);
+                    IceGui.IconButton(FontAwesomeIcon.ListOl);
                     if (ImGui.IsItemHovered())
                     {
                         ImGui.BeginTooltip();
@@ -393,7 +394,7 @@ namespace ICE.Ui
                             ImGui.Text("Next Sequence:");
                             foreach (var missionSeq in mission.SequenceMissions_Next)
                             {
-                                var seqInfo = CosmicHelper.SheetMissionDict[missionSeq];
+                                var seqInfo = CosmicInfo.Missions[missionSeq];
                                 ImGui.Text($"[{missionSeq}] {seqInfo.Name}");
                             }
                         }
@@ -402,7 +403,7 @@ namespace ICE.Ui
                             ImGui.Text("Previous Sequence:");
                             foreach (var missionSeq in mission.SequenceMissions_Previous)
                             {
-                                var seqInfo = CosmicHelper.SheetMissionDict[missionSeq];
+                                var seqInfo = CosmicInfo.Missions[missionSeq];
                                 ImGui.Text($"[{missionSeq}] {seqInfo.Name}");
                             }
                         }
@@ -429,16 +430,16 @@ namespace ICE.Ui
                         ImGui.Text("The following missions are required to have gold before you can do this one");
                         foreach (var missionUnlock in mission.MissionUnlock)
                         {
-                            ImGui_Ice.CompletionStatusIcon(CosmicHelper.SheetMissionDict[missionUnlock]);
+                            ImGui_Ice.CompletionStatusIcon(CosmicInfo.Missions[missionUnlock]);
                             ImGui.SameLine();
-                            ImGui.Text($"[{mission}] - {CosmicHelper.SheetMissionDict[missionUnlock].Name}");
+                            ImGui.Text($"[{mission}] - {CosmicInfo.Missions[missionUnlock].Name}");
                         }
                         ImGui.EndTooltip();
                     }
                 }
                 if (CosmicMissionLists.QuickLevelList.Contains(SelectedMission))
                 {
-                    ImGuiEx.IconButton(FontAwesomeIcon.Leaf);
+                    IceGui.IconButton(FontAwesomeIcon.Leaf);
                     if (ImGui.IsItemHovered())
                     {
                         ImGui.SetTooltip("Leveling mode mission");
@@ -448,7 +449,7 @@ namespace ICE.Ui
                 ImGui.EndTable();
             }
 
-            if (mission.ExpModifier_3 != 0)
+            if (mission.RewardInfo.ExpModifier_3 != 0)
             {
                 if (ImGui.BeginTable("Exp Rewards", 2, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
                 {
@@ -457,34 +458,34 @@ namespace ICE.Ui
 
                     ImGui.TableHeadersRow();
 
-                    if (mission.ExpModifier_1 != 0)
+                    if (mission.RewardInfo.ExpModifier_1 != 0)
                     {
                         ImGui.TableNextRow();
                         ImGui.TableSetColumnIndex(0);
                         ImGui.Text("Lv. 10-49");
 
                         ImGui.TableNextColumn();
-                        ImGui.Text($"{mission.ExpModifier_1}%");
+                        ImGui.Text($"{mission.RewardInfo.ExpModifier_1}%");
                     }
 
-                    if (mission.ExpModifier_2 != 0)
+                    if (mission.RewardInfo.ExpModifier_2 != 0)
                     {
                         ImGui.TableNextRow();
                         ImGui.TableSetColumnIndex(0);
                         ImGui.Text("Lv. 50-89");
 
                         ImGui.TableNextColumn();
-                        ImGui.Text($"{mission.ExpModifier_2}%");
+                        ImGui.Text($"{mission.RewardInfo.ExpModifier_2}%");
                     }
 
-                    if (mission.ExpModifier_3 != 0)
+                    if (mission.RewardInfo.ExpModifier_3 != 0)
                     {
                         ImGui.TableNextRow();
                         ImGui.TableSetColumnIndex(0);
                         ImGui.Text("Lv. 90-99");
 
                         ImGui.TableNextColumn();
-                        ImGui.Text($"{mission.ExpModifier_3}%");
+                        ImGui.Text($"{mission.RewardInfo.ExpModifier_3}%");
                     }
 
                     ImGui.EndTable();
@@ -508,14 +509,14 @@ namespace ICE.Ui
                 }
             }
         }
-        private static void CraftDetails(CosmicHelper.CosmicInfo mission)
+        private static void CraftDetails(CosmicInfo.MissionEntry mission)
         {
-            if (mission.Crafts_Main.Count > 0)
+            if (mission.MainCrafts.Count > 0)
             {
                 CosmicHelper.CrafterManagement(mission, SelectedMission);
             }
         }
-        private static void StatInfo(CosmicHelper.CosmicInfo missionInfo)
+        private static void StatInfo(CosmicInfo.MissionEntry missionInfo)
         {
             if (C.MissionConfig.TryGetValue(SelectedMission, out var config))
             {
@@ -549,9 +550,9 @@ namespace ICE.Ui
                 ImGui.Text($"Times Completed: {config.TotalCompletions}");
                 ImGui.Text($"Times Attempted: {config.TotalAttempts}");
 
-                var baseScore = missionInfo.ClassScore;
-                var comsoCredit = missionInfo.CosmoCredit;
-                var planetCredit = missionInfo.LunarCredit;
+                var baseScore = missionInfo.RewardInfo.ClassScore;
+                var comsoCredit = missionInfo.RewardInfo.CosmoCredit;
+                var planetCredit = missionInfo.RewardInfo.LunarCredit;
 
                 ImGui.Separator();
                 ImGui.Text("Estimated Score Per Hour:");
@@ -569,7 +570,7 @@ namespace ICE.Ui
                 }
                 if (ImGui.BeginTable("Score Info: External Details", 5, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders))
                 {
-                    foreach (var entry in missionInfo.ScoreInfo().Where(x => x.Value.Score != 0))
+                    foreach (var entry in CosmicInfo.TurninRewards(missionInfo).Where(x => x.Value.Score != 0))
                     {
                         ImGui.TableNextRow();
                         ImGui.TableSetColumnIndex(0);

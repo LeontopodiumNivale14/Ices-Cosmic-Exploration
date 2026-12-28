@@ -5,6 +5,7 @@ using System.Text;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using ICE.Utilities;
 using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 
 namespace ICE.Ui.Debug_Tabs.Debug_Ui
 {
@@ -318,12 +319,12 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                     var landZone = gatheringPoint.Position;
                     var gatheringType = Player.Job == Job.MIN ? 2 : 3;
                     var currentMission = CosmicHelper.CurrentMissionInfo;
-                    var nodeSet = currentMission?.MapPosition ?? new Vector2(0, 0);
+                    var nodeSet = currentMission?.MapInfo.MapPosition ?? new Vector2(0, 0);
 
                     // In cosmic zone use where you are; otherwise Sinus so clipboard export still works.
                     var zoneId = PlayerHelper.IsInCosmicZone()
                         ? Player.Territory.RowId
-                        : CosmicMoonRegistry.Sinus.TerritoryId;
+                        : MoonRegistery.Sinus.TerritoryId;
                     string info = $"new GathNodeInfo\n{{\n    ZoneId = {zoneId},\n    NodeId = {nodeId},\n    Position = new Vector3({position.X}f, {position.Y}f, {position.Z}f),\n    LandZone = new Vector3({landZone.X}f, {landZone.Y}f, {landZone.Z}f),\n    GatheringType = {gatheringType},\n    NodeSet = {nodeSet}\n}}";
 
                     ImGui.SetClipboardText(info);

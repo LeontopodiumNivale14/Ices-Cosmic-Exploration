@@ -1,6 +1,6 @@
 ﻿using ICE.ExtraUtil;
 using ICE.Utilities.ImGuiTools;
-using ICE.Utilities.Sheets;
+using ICE.Utility_Ex.Sheets;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -44,7 +44,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                             var itemName = sheetInfo.Name.ToString();
 
                             Svc.Texture.TryGetFromGameIcon((uint)sheetInfo.Icon, out var icon);
-                            ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), itemName, $"{item.ItemId}_{itemName}", new(24, 24));
+                            IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), itemName, $"{item.ItemId}_{itemName}", new(24, 24));
                         }
 
                         ImGui.TableNextColumn();
@@ -60,7 +60,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                                     ImGui.SameLine();
 
                                 Svc.Texture.TryGetFromGameIcon((uint)itemInfo.Icon, out var icon);
-                                ImGui_Ice.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{exchangeItem.RequiredAmount}", $"{exchangeItem.ItemId}_{itemInfo.Name.ToString()}", new(24, 24));
+                                IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{exchangeItem.RequiredAmount}", $"{exchangeItem.ItemId}_{itemInfo.Name.ToString()}", new(24, 24));
                                 if (ImGui.IsItemHovered())
                                 {
                                     ImGui.SetTooltip($"{itemInfo.Name.ToString()}");

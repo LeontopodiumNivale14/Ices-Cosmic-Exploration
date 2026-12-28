@@ -1,5 +1,5 @@
 ﻿using ECommons.GameHelpers;
-using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 
 using JobPairs = (string job, uint territoryId, float x, float y);
@@ -19,8 +19,8 @@ namespace ICE.Scheduler.Handlers
                 new(JobPairs first, JobPairs second)[]
                 {
                     (
-                        ("ARM/GSM", CosmicMoonRegistry.Sinus.TerritoryId, 22.6f, 14.9f),
-                        ("BSM/LTW/MIN", CosmicMoonRegistry.Sinus.TerritoryId, 16.3f, 24.4f)
+                        ("ARM/GSM", MoonRegistery.Sinus.TerritoryId, 22.6f, 14.9f),
+                        ("BSM/LTW/MIN", MoonRegistery.Sinus.TerritoryId, 16.3f, 24.4f)
                     )
                 }
             },
@@ -29,12 +29,12 @@ namespace ICE.Scheduler.Handlers
                 new(JobPairs first, JobPairs second)[]
                 {
                     (
-                        ("CUL/BTN/FSH", CosmicMoonRegistry.Sinus.TerritoryId, 24.5f, 16.8f),
-                        ("CRP/LTW/WVR", CosmicMoonRegistry.Sinus.TerritoryId, 29.0f, 35.4f)
+                        ("CUL/BTN/FSH", MoonRegistery.Sinus.TerritoryId, 24.5f, 16.8f),
+                        ("CRP/LTW/WVR", MoonRegistery.Sinus.TerritoryId, 29.0f, 35.4f)
                     ),
                     (
-                        ("BSM/ALC", CosmicMoonRegistry.Sinus.TerritoryId, 32.2f, 22.2f),
-                        ("CRP/WVR/BTN", CosmicMoonRegistry.Sinus.TerritoryId, 36.0f, 23.4f)
+                        ("BSM/ALC", MoonRegistery.Sinus.TerritoryId, 32.2f, 22.2f),
+                        ("CRP/WVR/BTN", MoonRegistery.Sinus.TerritoryId, 36.0f, 23.4f)
                     )
                 }
             },
@@ -43,12 +43,12 @@ namespace ICE.Scheduler.Handlers
                 new(JobPairs first, JobPairs second)[]
                 {
                     (
-                        ("ARM/GSM/ALC", CosmicMoonRegistry.Sinus.TerritoryId, 24.9f, 33.1f),
-                        ("MIN/FSH", CosmicMoonRegistry.Sinus.TerritoryId, 19.2f, 15.0f)
+                        ("ARM/GSM/ALC", MoonRegistery.Sinus.TerritoryId, 24.9f, 33.1f),
+                        ("MIN/FSH", MoonRegistery.Sinus.TerritoryId, 19.2f, 15.0f)
                     ),
                     (
-                        ("CRP/GSM/WVR", CosmicMoonRegistry.Sinus.TerritoryId, 19.8f, 36.8f),
-                        ("CUL/MIN/FSH", CosmicMoonRegistry.Sinus.TerritoryId, 12.3f, 20.0f)
+                        ("CRP/GSM/WVR", MoonRegistery.Sinus.TerritoryId, 19.8f, 36.8f),
+                        ("CUL/MIN/FSH", MoonRegistery.Sinus.TerritoryId, 12.3f, 20.0f)
                     )
                 }
             },
@@ -57,9 +57,9 @@ namespace ICE.Scheduler.Handlers
         private static readonly Dictionary<string, (JobPairs first, JobPairs second)[]> EmptyRedAlert = new();
 
         private static readonly Dictionary<uint, Dictionary<string, (JobPairs first, JobPairs second)[]>> RedAlertByTerritory =
-            CosmicMoonRegistry.All.ToDictionary(
+            MoonRegistery.All.ToDictionary(
                 m => m.TerritoryId,
-                m => m.TerritoryId == CosmicMoonRegistry.Sinus.TerritoryId ? SinusRedAlert : EmptyRedAlert);
+                m => m.TerritoryId == MoonRegistery.Sinus.TerritoryId ? SinusRedAlert : EmptyRedAlert);
 
         internal static bool HasRedAlertData(uint territoryId) =>
             RedAlertByTerritory.TryGetValue(territoryId, out var data) && data.Count > 0;

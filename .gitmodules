@@ -1,9 +1,9 @@
-[submodule "OtterGui"]
-	path = OtterGui
-	url = https://github.com/LeontopodiumNivale14/OtterGui
 [submodule "Glamourer.Api"]
 	path = Glamourer.Api
 	url = https://github.com/Ottermandias/Glamourer.Api
 [submodule "NotificationMasterAPI"]
 	path = NotificationMasterAPI
 	url = https://github.com/NightmareXIV/NotificationMasterAPI
+[submodule "ChillCore"]
+	path = ChillCore
+	url = https://github.com/LeontopodiumNivale14/ChillCore

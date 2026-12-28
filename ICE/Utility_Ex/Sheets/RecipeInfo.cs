@@ -1,9 +1,11 @@
 ﻿using ECommons.GameHelpers;
+using ICE.Utilities.Cosmic_Helper;
+using ICE.Utility_Ex.Sheets;
 using Lumina.Excel.Sheets;
 
-namespace ICE.Utilities.Cosmic_Helper;
+namespace ICE.Utilities.Sheets;
 
-public static partial class CosmicHelper
+public static partial class CosmicInfo
 {
     public class RecipeInfo
     {
@@ -18,9 +20,9 @@ public static partial class CosmicHelper
 
         Job CrafterJob = (Job)jobId;
         var level = Player.GetLevel(CrafterJob);
-        var recipeSheet = Svc.Data.GetExcelSheet<Recipe>().GetRow(recipeId);
+        var recipeSheet = ExcelHelper.RecipeSheet.GetRow(recipeId);
         var recipeLevelValue = recipeSheet.RecipeLevelTable.RowId;
-        var levelTable = recipeLevelValue == 0 && level < 100 ? Svc.Data.GetExcelSheet<RecipeLevelTable>().First(x => x.ClassJobLevel == level) : recipeSheet.RecipeLevelTable.Value;
+        var levelTable = recipeLevelValue == 0 && level < 100 ? ExcelHelper.RecipeLevelTable.First(x => x.ClassJobLevel == level) : recipeSheet.RecipeLevelTable.Value;
         info.Progress = recipeLevelValue == 0 ? RecipeDifficulty(recipeSheet, levelTable) : RecipeDifficulty(recipeSheet);
         info.Durability = RecipeDurability(recipeSheet);
         info.Quality = recipeLevelValue == 0 ? RecipeMaxQuality(recipeSheet, levelTable) : RecipeMaxQuality(recipeSheet);
@@ -34,16 +36,6 @@ public static partial class CosmicHelper
                 $"Is Expert: {info.Expert} | {recipeSheet.IsExpert}\n" +
                 $"Item ID: {recipeSheet.ItemResult.RowId}");
         }
-
-        /*
-        var recipe = Svc.Data.GetExcelSheet<Recipe>().GetRow(recipeId);
-        var level = 100;
-        var lt = recipe.Number == 0 && level < 100 ? Svc.Data.GetExcelSheet<RecipeLevelTable>().First(x => x.ClassJobLevel == 100) : recipe.RecipeLevelTable.Value;
-
-        info.Durability = RecipeDurability(recipe);
-        info.Progress = recipe.Number == 0 ? RecipeDifficulty(recipe, lt) : RecipeDifficulty(recipe);
-        info.Quality = recipe.Number == 0 ? RecipeMaxQuality(recipe, lt) : RecipeMaxQuality(recipe);
-        */
 
         return info;
     }

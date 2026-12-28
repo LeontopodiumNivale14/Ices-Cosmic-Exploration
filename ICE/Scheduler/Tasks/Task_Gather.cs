@@ -31,7 +31,7 @@ namespace ICE.Scheduler.Tasks
             else if (C.Gather_NoNav)
             {
                 P.TaskManager.EnqueueDelay(200);
-                if (CosmicHelper.SheetMissionDict[CosmicHelper.CurrentLunarMission].Attributes.HasFlag(MissionAttributes.ReducedItems))
+                if (CosmicInfo.Missions[CosmicHelper.CurrentLunarMission].Attributes.HasFlag(MissionAttributes.ReducedItems))
                 {
                     Task_CheckScore.Enqueue();
                     P.TaskManager.Enqueue(() => CheckReduceMission(), "Checking to see if we need to reduce items");
@@ -45,7 +45,7 @@ namespace ICE.Scheduler.Tasks
             {
                 IceLogging.Debug("Not currently gathering, starting fresh instead");
                 P.TaskManager.EnqueueDelay(100);
-                if (CosmicHelper.SheetMissionDict[CosmicHelper.CurrentLunarMission].Attributes.HasFlag(MissionAttributes.ReducedItems))
+                if (CosmicInfo.Missions[CosmicHelper.CurrentLunarMission].Attributes.HasFlag(MissionAttributes.ReducedItems))
                 {
                     Task_CheckScore.Enqueue();
                     P.TaskManager.Enqueue(() => CheckReduceMission(), "Checking to see if we need to reduce items");
@@ -149,7 +149,7 @@ namespace ICE.Scheduler.Tasks
                             }
 
                             // Find the item with the largest deficit
-                            var itemToGather = CosmicHelper.CurrentMissionInfo.Gathering_Min
+                            var itemToGather = CosmicHelper.CurrentMissionInfo.GatherItems
                                 .Select(x => new
                                 {
                                     ItemId = x.Key,
@@ -311,15 +311,15 @@ namespace ICE.Scheduler.Tasks
 
             var zoneId = Player.Territory;
             var missionEntry = CosmicHelper.CurrentMissionInfo;
-            var gatherFile = GatheringRouteLoader.GetRoute(missionEntry.Gather_MapKey);
+            var gatherFile = GatheringRouteLoader.GetRoute(missionEntry.MapInfo.GatherKey);
             var gatherInfo = gatherFile?.Nodes;
 
             if (gatherInfo != null)
             {
-                if (Mission_Settings.previousRouteId != missionEntry.Gather_MapKey)
+                if (Mission_Settings.previousRouteId != missionEntry.MapInfo.GatherKey)
                 {
                     // We're currently at a whole new area. So going to check the gathering nodes to see which one we're closest to
-                    Mission_Settings.previousRouteId = missionEntry.Gather_MapKey;
+                    Mission_Settings.previousRouteId = missionEntry.MapInfo.GatherKey;
                     var closestNodeIndex = gatherInfo.Select((node, index) => new { Node = node, Index = index })
                                                      .Where(x => Svc.Objects.Any(obj => obj.ObjectKind == ObjectKind.GatheringPoint && obj.IsTargetable && obj.BaseId == x.Node.NodeId))
                                                      .OrderBy(x =>
@@ -427,7 +427,7 @@ namespace ICE.Scheduler.Tasks
         {
             var zoneId = Player.Territory;
             var missionEntry = CosmicHelper.CurrentMissionInfo;
-            var gatherFile = GatheringRouteLoader.GetRoute(missionEntry.Gather_MapKey);
+            var gatherFile = GatheringRouteLoader.GetRoute(missionEntry.MapInfo.GatherKey);
             var gatherInfo = gatherFile?.Nodes;
 
             if (gatherInfo == null || gatherInfo.Count == 0)
@@ -961,7 +961,7 @@ namespace ICE.Scheduler.Tasks
         private static int GetCurrentMissionRank()
         {
             if (CosmicHelper.CurrentLunarMission != 0
-                && CosmicHelper.SheetMissionDict.TryGetValue(CosmicHelper.CurrentLunarMission, out var info))
+                && CosmicInfo.Missions.TryGetValue(CosmicHelper.CurrentLunarMission, out var info))
                 return (int)info.Rank;
             return 0;
         }
