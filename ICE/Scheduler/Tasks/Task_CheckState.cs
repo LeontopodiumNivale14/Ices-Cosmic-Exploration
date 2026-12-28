@@ -1,6 +1,5 @@
 ﻿using Dalamud.Game.ClientState.Conditions;
 using ECommons.GameHelpers;
-using ICE.Sounds;
 using ICE.Utilities.Cosmic_Helper;
 using TerraFX.Interop.Windows;
 using static ECommons.UIHelpers.AddonMasterImplementations.AddonMaster;
@@ -158,18 +157,14 @@ namespace ICE.Scheduler.Tasks
                         {
                             string message = $"You've either hit the Lunar Credit threshold, or gone above it.\n" +
                                              $"Stopping I.C.E.";
-                            Notification(message);
-                            SchedulerMain.State = IceState.Idle;
-                            return true;
+                            return SchedulerMain.StopRun(message);
                         }
                     }
                     if (C.StopOnceHitCosmoCredits && !C.BuyItems)
                     {
                         if (GenericHelpers.TryGetAddonMaster<WKSHud>("WKSHud", out var hud) && hud.IsAddonReady && (hud.CosmoCredit >= C.CosmoCreditsCap))
                         {
-                            Notification($"Stopping the plugin as you have {hud.CosmoCredit} Cosmocredits.");
-                            SchedulerMain.State = IceState.Idle;
-                            return true;
+                            return SchedulerMain.StopRun($"Stopping the plugin as you have {hud.CosmoCredit} Cosmocredits.");
                         }
                     }
 
@@ -221,10 +216,7 @@ namespace ICE.Scheduler.Tasks
                     {
                         string message = "Stop At Player Level is enabled. \n" +
                                         $"Your current level is: {Player.Level} and Goal: {C.TargetLevel}";
-                        Notification(message);
-
-                        SchedulerMain.State = IceState.Idle;
-                        return true;
+                        return SchedulerMain.StopRun(message);
                     }
                 }
                 if (C.StopOnceHitCosmicScore)
@@ -234,9 +226,7 @@ namespace ICE.Scheduler.Tasks
                     {
                         string message = "Stop At Cosmic Score is enabled. \n" +
                             $"Your current level is: {currentScore} and Goal: {C.CosmicScoreCap}";
-                        Notification(message);
-                        SchedulerMain.State = IceState.Idle;
-                        return true;
+                        return SchedulerMain.StopRun(message);
                     }
                 }
                 if (C.StopOnceHitLunarCredits)
@@ -249,112 +239,38 @@ namespace ICE.Scheduler.Tasks
                     if (credits >= C.LunarCreditsCap)
                     {
                         string message = $"You've either hit the Lunar Credit threshold, or gone above it. Stopping";
-                        Notification(message);
-
-                        SchedulerMain.State = IceState.Idle;
-                        return true;
+                        return SchedulerMain.StopRun(message);
                     }
                 }
                 if (C.StopOnceHitCosmoCredits && !C.BuyItems)
                 {
                     if (PlayerHelper.GetItemCount(CosmicHelper.CosmoCreditItemId, out var amount) && amount >= C.CosmoCreditsCap)
                     {
-                        Notification($"Stopping the plugin as you have {amount} Cosmocredits.");
-                        SchedulerMain.State = IceState.Idle;
-                        return true;
+                        return SchedulerMain.StopRun($"Stopping the plugin as you have {amount} Cosmocredits.");
                     }
                 }
-                if (C.StopOnceRelicFinished)
+                if (C.StopOnceRelicFinished && currentMode != ModeSelect.RelicMode)
                 {
-                    var relicInfo = cosmicClassInfo[(uint)jobId];
-                    bool potentionalTurnin = relicInfo.Stage_Current < relicInfo.Stage_Next;
-                    bool canTurnin = true;
-
-                    IceLogging.Verbose("Reporting back relic level", tag);
-                    IceLogging.Verbose($"Current Lv: {relicInfo.Stage_Current} | Next Lv: {relicInfo.Stage_Next}", tag);
-
-                    if (potentionalTurnin)
+                    var tool = cosmicClassInfo[jobId];
+                    if (tool.CurrentExp.Count == 0 && SchedulerMain.Cycle != null && cosmicClassInfo.Values.Any(x => x.CurrentExp.Count > 0))
+                        return SchedulerMain.FinishClass("No usable tool research on this moon.");
+                    if (tool.CurrentExp.Count == 0) return WaitForResearch(jobId);
+                    SchedulerMain.ResearchWaitStarted = 0;
+                    if (tool.Stage_Current < tool.Stage_Next)
                     {
-                        IceLogging.Verbose("We have a relic that we can potentionally turnin. These are the current Exp Stats", tag);
-
-                        var totalExpCount = relicInfo.CurrentExp.Count();
-                        if (totalExpCount != 0)
-                        {
-                            IceLogging.Verbose($"Total Exp Types: {relicInfo.CurrentExp.Count()}");
-                            foreach (var exp in relicInfo.CurrentExp)
-                            {
-                                IceLogging.Verbose($"Kind [{exp.Key}] | Current: [{exp.Value.Current}] / Needed: [{exp.Value.Needed}] | Max: [{exp.Value.Max}]", tag);
-                                canTurnin &= exp.Value.Current >= exp.Value.Needed;
-                            }
-
-                            if (canTurnin)
-                            {
-                                IceLogging.Verbose("We can turn in the relic! (Allegedly) So going to check to see if we need to do so", tag);
-                                if (C.TurninRelic)
-                                {
-                                    IceLogging.Verbose("We have turnin set to true, going to queue up later turning the relic into researchingWay", tag);
-                                }
-                                else
-                                {
-                                    Notification("We're at the point we can turn in the relic! Please do so, or disable stop when at relic turnin");
-                                    SchedulerMain.State = IceState.Idle;
-                                    return true;
-                                }
-                            }
-                        }
-                        else
-                        {
-                            if (EzThrottler.Throttle("Force update exp"))
-                            {
-                                IceLogging.Verbose("We seem... to be missing the exp? Which is odd. So going to force an update?");
-                                CosmicHelper.Task_UpdateRelicMissionInfo();
-                            }
-                            return false;
-                        }
+                        if (!C.TurninRelic && tool.CurrentExp.Values.All(x => x.Current >= x.Needed))
+                            return SchedulerMain.FinishClass($"{(Job)jobId} tool is ready for an upgrade.");
                     }
-                    else
-                    {
-                        bool isCapped = true;
-
-                        IceLogging.Verbose("Checking Max Relic Exp", tag);
-                        var totalExpCount = relicInfo.CurrentExp.Count();
-                        if (totalExpCount != 0)
-                        {
-                            IceLogging.Verbose($"Total Exp Types: {relicInfo.CurrentExp.Count()}");
-                            foreach (var exp in relicInfo.CurrentExp)
-                            {
-                                IceLogging.Verbose($"Kind [{exp.Key}] | Current: [{exp.Value.Current}] / Max: [{exp.Value.Max}]", tag);
-                                isCapped &= exp.Value.Current == exp.Value.Max;
-                            }
-
-                            if (isCapped)
-                            {
-                                Notification("We've reached the completed relic level wooo! Stopping for now");
-                                SchedulerMain.State = IceState.Idle;
-                                P.TaskManager.Tasks.Clear();
-                                return true;
-                            }
-                        }
-                        else
-                        {
-                            if (EzThrottler.Throttle("Force update exp"))
-                            {
-                                IceLogging.Verbose("We seem... to be missing the exp? Which is odd. So going to force an update?");
-                                CosmicHelper.Task_UpdateRelicMissionInfo();
-                            }
-                            return false;
-                        }
-                    }
+                    else if (tool.CurrentExp.Values.All(x => x.Current >= x.Max))
+                        return SchedulerMain.FinishClass($"{(Job)jobId} research is full on this moon.");
                 }
-                if (C.StopAtRelicLv)
+                if (C.StopAtRelicLv && !(SchedulerMain.Cycle != null && currentMode == ModeSelect.RelicMode))
                 {
                     var relicInfo = cosmicClassInfo[(uint)jobId];
                     // if 15 <= 20
                     if (C.RelicLv <= relicInfo.Stage_Current)
                     {
-                        Notification($"Stopping the plugin as your current tool is at {relicInfo.Stage_Current} and your goal was: {C.RelicLv}");
-                        SchedulerMain.State = IceState.Idle;
-                        return true;
+                        return SchedulerMain.FinishClass($"Tool stage {relicInfo.Stage_Current} reached the target of {C.RelicLv}.");
                     }
                 }
                 if (C.StopWhenMasteryComplete)
@@ -362,9 +278,7 @@ namespace ICE.Scheduler.Tasks
                     var mastery = cosmicClassInfo[jobId];
                     if (C.MasteryCap <= mastery.Mastery)
                     {
-                        Notification($"Stopping the plugin as your mastery score is at {mastery.Mastery} and your goal was: {C.MasteryCap}");
-                        SchedulerMain.State = IceState.Idle;
-                        return true;
+                        return SchedulerMain.StopRun($"Stopping the plugin as your mastery score is at {mastery.Mastery} and your goal was: {C.MasteryCap}");
                     }
                 }
 
@@ -392,10 +306,7 @@ namespace ICE.Scheduler.Tasks
             var moonName = CosmicMoonRegistry.GetDisplayName(territory);
             string message = $"Stop When Standard Missions Golded is enabled.\n" +
                              $"All {total} standard missions are gold for {jobName} on {moonName} ({golded}/{total}).";
-            Notification(message);
-            SchedulerMain.State = IceState.Idle;
-            P.TaskManager.Tasks.Clear();
-            return true;
+            return SchedulerMain.FinishClass(message);
         }
         private static bool? AgendaCheck()
         {
@@ -437,6 +348,9 @@ namespace ICE.Scheduler.Tasks
                 var classScore = relicInfo.Score;
                 var masteryScore = relicInfo.Mastery;
                 var level = Player.GetLevel((Job)job);
+
+                if (entry.SelectedOption == PlaylistOptions.ToolMaxExp && relicInfo.CurrentExp.Count == 0)
+                    return WaitForResearch(job);
 
                 bool MaxLevelExp = true;
                 foreach (var exp in relicInfo.CurrentExp)
@@ -497,6 +411,10 @@ namespace ICE.Scheduler.Tasks
                     };
                     IceLogging.Info($"Priority has been found to achieve: {goal}. Going to aim to complete this goal", tag);
                     IceLogging.Debug($"[Goal Check] {goal}: {progress} (achieved={achieved})", tag);
+                    AgendaTarget = CosmicMoonRegistry.IsMaxRelicPlaylistGoal(goal)
+                        ? CosmicMoonRegistry.GetMaxRelicGoal(goal)
+                        : goal == PlaylistOptions.SelectedRelicLv ? entry.SelectedRelicLevel : null;
+                    if (Mission_Settings.SelectedJob != job) SchedulerMain.Rerolls = 0;
                     Mission_Settings.Mode = entry.SelectedMode;
                     Mission_Settings.SelectedJob = entry.SelectedJob;
                     P.TaskManager.Enqueue(() => HubActivityCheck(), "Checking for reason to go to hub");
@@ -508,12 +426,22 @@ namespace ICE.Scheduler.Tasks
                 }
             }
 
-            IceLogging.Info("We've actually finished our agenda! Congrats. Stopping the process", tag);
-            P.TaskManager.Tasks.Clear();
-            SchedulerMain.State = IceState.Idle;
-
-            return true;
+            return SchedulerMain.StopRun(SchedulerMain.Focused
+                ? $"Agenda complete for {(Job)C.FocusJob}. Other classes were skipped."
+                : "Agenda complete. All goals reached.");
         }
+
+        private static int? AgendaTarget;
+
+        private static bool WaitForResearch(uint job)
+        {
+            if (SchedulerMain.ResearchWaitStarted == 0)
+                SchedulerMain.ResearchWaitStarted = Environment.TickCount64;
+            SchedulerMain.RunStatus = $"Waiting for {(Job)job} research data...";
+            return Environment.TickCount64 - SchedulerMain.ResearchWaitStarted >= 8000
+                && SchedulerMain.StopRun($"No research data for {(Job)job}. Check the tool and open the research log.");
+        }
+
         private static bool? HubActivityCheck()
         {
             string tag = "Task Check State: Hub Activity Check";
@@ -522,6 +450,46 @@ namespace ICE.Scheduler.Tasks
 
             var territoryId = Player.Territory.RowId;
             var relicProgress = CosmicHelper.Cosmic_ClassInfo();
+
+            var job = Mission_Settings.SelectedJob;
+            var tool = relicProgress[job];
+            bool autoUpgrade = C.TurninRelic || Mission_Settings.RelicRun != null;
+            bool needsUpgrade = false;
+            if (Mission_Settings.Mode == ModeSelect.RelicMode)
+            {
+                int? target = C.SelectedMode == ModeSelect.AgendaMode || Mission_Settings.RelicRun != null
+                    ? AgendaTarget : C.StopAtRelicLv ? C.RelicLv : null;
+                var bars = tool.CurrentExp.Values;
+                var cap = CosmicMoonRegistry.GetMaxRelicStage(territoryId);
+                var action = MissionPolicy.Research(tool.Stage_Current, cap, target,
+                    bars.Count > 0 && bars.Any(x => x.Max > 0),
+                    bars.All(x => x.Current >= x.Needed), bars.All(x => x.Current >= x.Max),
+                    autoUpgrade, C.BankRelicXp && !C.StopOnceRelicFinished);
+                if (action == ResearchAction.Wait)
+                {
+                    if (SchedulerMain.Cycle != null && relicProgress.Values.Any(x => x.CurrentExp.Count > 0))
+                        return SchedulerMain.FinishClass("No usable tool research on this moon.");
+                    return WaitForResearch(job);
+                }
+                SchedulerMain.ResearchWaitStarted = 0;
+                switch (action)
+                {
+                    case ResearchAction.Grind:
+                        if (SchedulerMain.Research.Stalled(job, tool.Stage_Current, bars.Sum(x => x.Current)))
+                            return SchedulerMain.FinishClass($"No research XP gained for {(Job)job} in three missions. Check rank unlocks, tool and moon.");
+                        break;
+                    case ResearchAction.Unreachable:
+                        return SchedulerMain.StopRun($"Stage {target} requires another moon. This moon supports up to stage {cap}.");
+                    case ResearchAction.Complete:
+                        return SchedulerMain.FinishClass($"{(Job)job} research complete here at stage {tool.Stage_Current}.");
+                    case ResearchAction.StopForUpgrade:
+                        return SchedulerMain.FinishClass($"{(Job)job} tool ready. Upgrade at Researchingway, then resume.");
+                    case ResearchAction.Upgrade:
+                        needsUpgrade = true;
+                        SchedulerMain.RunStatus = $"Upgrading {(Job)job} tool to stage {tool.Stage_Next}.";
+                        break;
+                }
+            }
 
             bool BuyDrones = false;
             bool GambaWheel = false;
@@ -535,7 +503,7 @@ namespace ICE.Scheduler.Tasks
             var eventInfo = CosmicHandler.EventInfo();
             var worldState = eventInfo.Value.wksEvent;
 
-            if (C.DisableHub_Critical && worldState is CosmicHandler.WKSEvents.RedAlert_Progressing)
+            if (!needsUpgrade && C.DisableHub_Critical && worldState is CosmicHandler.WKSEvents.RedAlert_Progressing)
             {
                 IceLogging.Info("We currently have a red alert up, and we were told NOT to go to the hub for hub related activities, so we're not going to do so\n" +
                     "Progressing to grabbing missions", tag);
@@ -601,40 +569,16 @@ namespace ICE.Scheduler.Tasks
             {
                 BuyItems = true;
             }
-            if (C.TurninRelic || Mission_Settings.RelicRun != null)
+            if (autoUpgrade && tool.Stage_Current < tool.Stage_Next)
             {
-                var jobId = Mission_Settings.SelectedJob;
-                var relicInfo = relicProgress[jobId];
-
-                bool isUpgradable = relicInfo.Stage_Current < relicInfo.Stage_Next;
-                IceLogging.Verbose("Reporting Relic Info Progress", tag);
-                IceLogging.Verbose($"Job: [{CosmicHelper.GetJobName(jobId)} | {jobId}]", tag);
-                IceLogging.Verbose($"Current Stage: [{relicInfo.Stage_Current}] | Next Stage [{relicInfo.Stage_Next}]");
-
-                if (isUpgradable)
-                {
-                    var totalExpCount = relicInfo.CurrentExp.Count();
-                    IceLogging.Verbose($"Total Exp Types: {relicInfo.CurrentExp.Count()}");
-                    if (totalExpCount != 0)
-                    {
-                        bool canTurnin = true;
-                        foreach (var exp in relicInfo.CurrentExp)
-                        {
-                            IceLogging.Verbose($"Kind [{exp.Key}] | Current: [{exp.Value.Current}] / Needed: [{exp.Value.Needed}] | Max: [{exp.Value.Max}]", tag);
-                            canTurnin &= exp.Value.Current >= exp.Value.Needed;
-                        }
-                        TurninRelic = isUpgradable && canTurnin;
-                        IceLogging.Verbose($"Are we expecting to turnin the relic? | [{TurninRelic}]", tag);
-                    }
-                    else
-                    {
-                        if (EzThrottler.Throttle("Force update exp"))
-                        {
-                            IceLogging.Verbose("We seem... to be missing the exp? Which is odd. So going to force an update?", tag);
-                        }
-                        return false;
-                    }
-                }
+                if (tool.CurrentExp.Count == 0) return WaitForResearch(job);
+                SchedulerMain.ResearchWaitStarted = 0;
+                TurninRelic = tool.CurrentExp.Values.All(x => x.Current >= x.Needed);
+                if (TurninRelic && ((uint)Player.Job != job || Char_Info.Relic_SwapJob) && !GearsetHandler.HasGearset(job))
+                    return SchedulerMain.StopRun($"Save a gearset for {(Job)job} before relic turn-in.");
+                if (TurninRelic && Char_Info.Relic_SwapJob &&
+                    (Char_Info.Relic_BattleJob == 0 || !GearsetHandler.HasGearset(Char_Info.Relic_BattleJob)))
+                    return SchedulerMain.StopRun("Choose a battle job with a saved gearset in Character Settings for relic turn-in.");
             }
 
             if (BuyDrones || GambaWheel || BuyItems || RepairVendor || TurninRelic)
@@ -659,14 +603,6 @@ namespace ICE.Scheduler.Tasks
             }
 
             return true;
-        }
-        private static void Notification(string chatMessage)
-        {
-            string chatTag = "[I.C.E.]";
-            IceLogging.ChatInfo(chatMessage, chatTag);
-            if (C.PlaySoundAlert)
-                _ = SoundPlayer.PlaySoundAsync();
-            P.NotificationIPC.NotifyUser();
         }
     }
 }

@@ -629,39 +629,26 @@ namespace ICE.Scheduler.Tasks
 
                         var jobLv = Player.GetLevel((Job)job);
 
-                        var urgency = new Dictionary<int, float>();
-                        IceLogging.Verbose("Relic mode was enabled. So going to do checks to see what exp we need", tag);
-                        IceLogging.Verbose($"Current Stage is the max stage? {classInfo.Stage_Current == classInfo.Stage_Next}", tag);
-                        IceLogging.Verbose($"Exp Current Tallies: [Check before finding missions]", tag);
-                        foreach (var exp in classInfo.CurrentExp)
-                        {
-                            IceLogging.Verbose($"Kind: [{exp.Key}] | Current: {exp.Value.Current} / Needed: {exp.Value.Needed} | Max: {exp.Value.Max}", tag);
-                            if (classInfo.Stage_Current != classInfo.Stage_Next)
-                                urgency[exp.Key] = exp.Value.Needed > 0 ? 1f - (float)exp.Value.Current / exp.Value.Needed : 0f;
-                            else
-                                urgency[exp.Key] = 1f - (float)exp.Value.Current / exp.Value.Max;
-                        }
-                        if (urgency.Count() == 0 || urgency.All(x => x.Value <= 0))
-                        {
-                            IceLogging.Verbose("We seem to be still grinding out relic exp (either by choice or cause someone didn't turnin) so we're going to just assign it to go for maxing exp", tag);
-                            foreach (var exp in classInfo.CurrentExp)
-                                urgency[exp.Key] = 1f - (float)exp.Value.Current / exp.Value.Max;
-                        }
-                        
-                        if (urgency.All(x => x.Value <= 0))
-                        {
-                            IceLogging.Verbose("We seem to be completed with the exp, but also, I don't have a mode setup for score farming yet. So setting the last exp value to be 1 so it just grabs a mission", tag);
-                            var lastEntry = urgency.LastOrDefault();
-                            urgency[lastEntry.Key] = 1;
-                        }
+                        if (classInfo.CurrentExp.Count == 0)
+                            return SchedulerMain.StopRun("Research data unavailable. Reopen the research log before restarting.");
+                        bool bank = classInfo.Stage_Current >= classInfo.Stage_Next ||
+                            (C.BankRelicXp && !C.StopOnceRelicFinished && !C.TurninRelic &&
+                             classInfo.CurrentExp.Values.All(x => x.Current >= x.Needed));
+                        var urgency = classInfo.CurrentExp.ToDictionary(x => x.Key,
+                            x => MissionPolicy.Deficit(x.Value.Current, bank ? x.Value.Max : x.Value.Needed));
+                        if (!urgency.Values.Any(x => x > 0))
+                            return SchedulerMain.StopRun("No further research needed. Check your tool upgrade or moon.");
+                        if (basicMissionList.Count == 0 && type == MissionTypes.Standard)
+                            return true;
 
                         IceLogging.Verbose("Going to check to see if we need to complete a specific mission...", tag);
 
-                        var highestRank = basicMissionList.Max(x => CosmicHelper.SheetMissionDict[x].Rank);
+                        var highestRank = basicMissionList.Select(x => (int)CosmicHelper.SheetMissionDict[x].Rank).DefaultIfEmpty().Max();
 
                         bool TryQueueFirstIncomplete(Func<uint, bool> rankFilter, string rankLabel)
                         {
                             var mission = basicMissionList
+                                .Where(x => type == MissionTypes.Standard && missionList.Contains(x))
                                 .Where(x => CosmicHelper.SheetMissionDict[x].CompletionStatus < CosmicHelper.Status.Completed)
                                 .Where(x => rankFilter(x))
                                 .FirstOrDefault();
@@ -678,6 +665,7 @@ namespace ICE.Scheduler.Tasks
                         bool TryQueueFirstNonGold(Func<uint, bool> rankFilter, string rankLabel)
                         {
                             var mission = basicMissionList
+                                .Where(x => type == MissionTypes.Standard && missionList.Contains(x))
                                 .Where(x => CosmicHelper.SheetMissionDict[x].CompletionStatus < CosmicHelper.Status.Gold)
                                 .Where(x => rankFilter(x))
                                 .FirstOrDefault();
@@ -758,7 +746,7 @@ namespace ICE.Scheduler.Tasks
                             IceLogging.Verbose($"{exp.Key} : Value: {exp.Value:N2}", tag);
                         }
 
-                        var filteredList = missionList.Where(x => CosmicHelper.SheetMissionDict[x].RelicXpInfo.Any(kvp => urgency.ContainsKey(kvp.Key) && urgency[kvp.Key] > 0));
+                        var filteredList = missionList.Where(x => CosmicHelper.SheetMissionDict[x].RelicXpInfo.Any(kvp => kvp.Value > 0 && urgency.ContainsKey(kvp.Key) && urgency[kvp.Key] > 0));
                         if (filteredList.Count() == 0)
                         {
                             if (EzThrottler.Throttle("No viable missions throttle"))
@@ -770,11 +758,11 @@ namespace ICE.Scheduler.Tasks
                         else
                         {
                             uint bestMissionId = 0;
-                            float bestScore = float.NegativeInfinity;
+                            float bestScore = 0;
 
                             foreach (var missionId in filteredList)
                             {
-                                if (CosmicHelper.SheetMissionDict.TryGetValue(missionId, out var sheetInfo) && (basicMissionList.Contains(missionId) || specialMissionList.Contains(missionId)))
+                                if (CosmicHelper.SheetMissionDict.TryGetValue(missionId, out var sheetInfo) && (basicMissionList.Contains(missionId) || criticalMissions.Contains(missionId) || specialMissionList.Contains(missionId)))
                                 {
                                     bool allLeveled = true;
                                     foreach (var classes in sheetInfo.Jobs)
@@ -1123,37 +1111,16 @@ namespace ICE.Scheduler.Tasks
                     randomFishingHole = Vector3.Zero;
                     return true;
                 }
+                return false;
             }
-            else if (C.PersonalReturnSpot)
+            else if (!sheetInfo.IsCritical &&
+                Task_HubActivities.CraftingDestination(Player.Territory.RowId) is { } spot &&
+                Player.DistanceTo(spot) > 1)
             {
-                if (sheetInfo.Attributes.HasFlag(MissionAttributes.Critical))
-                {
-                    IceLogging.Info($"We are currently aimed to do a critical mission, and we're on a crafter(?) so we're not going to move from our spot", tag);
-                    return true;
-                }
-                else
-                {
-                    var territory = Player.Territory.RowId;
-                    if (C.CrafterLocations.TryGetValue(territory, out var location))
-                    {
-                        IceLogging.Verbose("If we've gotten this far, that means we need to figure out a path to go to the node. Doing so now");
-                        Task_NavmeshMove.Enqueue_NavmeshTask(location);
-                        return true;
-                    }
-                    else
-                    {
-                        IceLogging.Debug("No location is set for this place, so continuing on", tag);
-                        return true;
-                    }
-                }
+                IceLogging.Info("Returning to the crafting spot before starting the mission.", tag);
+                Task_NavmeshMove.Enqueue_NavmeshTask(spot, distance: 1);
             }
-            else
-            {
-                IceLogging.Info("Mission was not a gathering or critical mission. Navmesh moving was not necessary. Moving onto next step", tag);
-                return true;
-            }
-
-            return false;
+            return true;
         }
         private static int retryCheck = 0;
         private static bool? GrabMission(uint missionId, bool reroll = false)
@@ -1430,7 +1397,7 @@ namespace ICE.Scheduler.Tasks
                                 else
                                 {
                                     IceLogging.Debug($"Only AEX Rank missions are available. Forcing an AEX rank to be accepted");
-                                    missionToAbandon = AExRank.First();
+                                    missionToAbandon = AExRank.FirstOrDefault(ARank.FirstOrDefault());
                                     Mission_Settings.previousAbandonRank = 5;
                                 }
                             }
@@ -1445,7 +1412,7 @@ namespace ICE.Scheduler.Tasks
                                 else
                                 {
                                     IceLogging.Debug($"Only A Rank missions are available. Forcing an A rank to be accepted", tag);
-                                    missionToAbandon = ARank.First();
+                                    missionToAbandon = ARank.FirstOrDefault(AExRank.FirstOrDefault());
                                     Mission_Settings.previousAbandonRank = 4;
                                 }
                             }
@@ -1461,7 +1428,7 @@ namespace ICE.Scheduler.Tasks
                                     }
                                     else
                                     {
-                                        missionToAbandon = ARank.First();
+                                        missionToAbandon = ARank.FirstOrDefault(AExRank.FirstOrDefault());
                                         IceLogging.Debug($"Abandoning Rank 4 Mission.");
                                         Mission_Settings.previousAbandonRank = 4;
                                     }
@@ -1476,14 +1443,14 @@ namespace ICE.Scheduler.Tasks
                                     }
                                     else
                                     {
-                                        missionToAbandon = AExRank.First();
+                                        missionToAbandon = AExRank.FirstOrDefault(ARank.FirstOrDefault());
                                         IceLogging.Debug($"Abandoning Rank 5 Mission", tag);
                                         Mission_Settings.previousAbandonRank = 5;
                                     }
                                 }
                                 else
                                 {
-                                    missionToAbandon = ARank.First();
+                                    missionToAbandon = ARank.FirstOrDefault(AExRank.FirstOrDefault());
                                     IceLogging.Debug($"Starting off w/ abandoning an A rank", tag);
                                     Mission_Settings.previousAbandonRank = 4;
                                 }

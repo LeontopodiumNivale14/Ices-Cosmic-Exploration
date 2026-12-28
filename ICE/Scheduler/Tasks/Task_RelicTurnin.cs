@@ -12,6 +12,8 @@ namespace ICE.Scheduler.Tasks
     internal class Task_RelicTurnin
     {
         public static uint TurninJob = 0;
+        private static int previousStage;
+        private static long verifySince;
 
         public static void Enqueue()
         {
@@ -22,15 +24,40 @@ namespace ICE.Scheduler.Tasks
                 new(Relic_PathTo, "Heading to the relic NPC for turnin"),
                 new(TalkToResearchWay, "Talk to researchway"),
                 new(SelectReport, "Selecting Report", Utils.TaskConfig),
-                new(SelectRelicClass, "Selecting the class to turnin on", Utils.TaskConfig)
+                new(SelectRelicClass, "Selecting the class to turnin on", Utils.TaskConfig),
+                new(VerifyUpgrade, "Checking tool upgrade")
             );
+
+            // Queue the job restore before the hub queues its trip back to the crafting spot.
+            if (Char_Info.Relic_SwapJob)
+            {
+                if (C.Relic_Stylist && Mission_Settings.RelicRun == null)
+                {
+                    P.TaskManager.Enqueue(() => StylistCheck(), "Applying Stylist", Utils.TaskConfig);
+                    P.TaskManager.EnqueueDelay(1000);
+                }
+                P.TaskManager.Enqueue(ReturnBackToJob, "Restoring the tool job", Utils.TaskConfig);
+            }
         }
         public static bool? RegisterJob()
         {
             IceLogging.Verbose("Registering what job to turn in on");
-            TurninJob = (uint)Player.Job;
+            TurninJob = Mission_Settings.SelectedJob;
+            previousStage = CosmicHelper.Cosmic_ClassInfo()[TurninJob].Stage_Current;
+            verifySince = 0;
+            postRelicCounter = 0;
 
             return true;
+        }
+
+        private static bool? VerifyUpgrade()
+        {
+            if (verifySince == 0) verifySince = Environment.TickCount64;
+            if (EzThrottler.Throttle("Verify tool upgrade", 500) &&
+                CosmicHelper.Cosmic_ClassInfo()[TurninJob].Stage_Current > previousStage)
+                return true;
+            return Environment.TickCount64 - verifySince >= 8000 &&
+                SchedulerMain.StopRun($"No upgrade detected for {(Job)TurninJob}. Check the tool is unequipped and visit Researchingway.");
         }
 
         public static bool? CheckJobSwap()
@@ -207,18 +234,6 @@ namespace ICE.Scheduler.Tasks
             else if (!Player.IsBusy)
             {
                 IceLogging.Info("No longer busy talking to researchingway, to we're done");
-                if (Char_Info.Relic_SwapJob)
-                {
-                    // A relic run only swaps to take the tool off; Stylist stays the user's choice for their own runs.
-                    if (C.Relic_Stylist && Mission_Settings.RelicRun == null)
-                    {
-                        P.TaskManager.Enqueue(() => StylistCheck(), "Doing a stylist check", Utils.TaskConfig);
-                    }
-                    else
-                    {
-                        P.TaskManager.Enqueue(() => ReturnBackToJob(), "Returning back to the original job", Utils.TaskConfig);
-                    }
-                }
                 return true;
             }
 
@@ -237,9 +252,6 @@ namespace ICE.Scheduler.Tasks
             {
                 Task_TurninMission.ExecuteCommand("/stylist gatherer");
             }
-            P.TaskManager.EnqueueDelay(1000);
-            P.TaskManager.Enqueue(() => ReturnBackToJob(), "Returning back to original job", Utils.TaskConfig);
-
             return true;
         }
 

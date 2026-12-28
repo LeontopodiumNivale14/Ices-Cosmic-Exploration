@@ -15,7 +15,7 @@ namespace ICE.Scheduler
         public static bool CosmoBuy = false;
         public static bool CanGamba = false;
         public static bool CanBuyDrones = false;
-        private static Vector3 craftingSpot = Vector3.Zero;
+        private static (uint Territory, Vector3 Position)? beforeHub;
 
         public static void Enqueue()
         {
@@ -61,33 +61,35 @@ namespace ICE.Scheduler
             );
         }
 
-        public static bool? RegisterCraftingPosition()
+        internal static Vector3? CraftingDestination(uint territory)
         {
-            if (CosmicHelper.CrafterJobList.Contains((uint)Player.Job))
-                craftingSpot = Player.Position;
+            if (C.PersonalReturnSpot && C.CrafterLocations.TryGetValue(territory, out var saved))
+                return saved;
+            return SchedulerMain.Cycle?.CraftingSpot(territory);
+        }
 
+        private static bool? RegisterCraftingPosition()
+        {
+            beforeHub = CosmicHelper.CrafterJobList.Contains((uint)Player.Job)
+                ? (Player.Territory.RowId, Player.Position) : null;
             return true;
         }
 
-        public static bool? PathBackToCraftingSpot()
+        private static bool? PathBackToCraftingSpot()
         {
-            if (CosmicHelper.CrafterJobList.Contains((uint)Player.Job))
-            {
-                if (!Task_NavmeshMove.Task_NavTo(craftingSpot, true, 1, false).Value)
-                {
-                    return false;
-                }
-                else
-                {
-                    IceLogging.Debug("We're back at our spot, so continuing on");
-                    return true;
-                }
-            }
-            else
-            {
-                IceLogging.Info($"We're not on a crafting job. (Allegedly) which means that we don't need to path back | Player Job: {(uint)Player.Job}");
+            if (!CosmicHelper.CrafterJobList.Contains((uint)Player.Job))
                 return true;
-            }
+
+            uint territory = Player.Territory.RowId;
+            var destination = CraftingDestination(territory);
+            if (destination == null && beforeHub is { } previous && previous.Territory == territory)
+                destination = previous.Position;
+            if (destination is not { } spot) return true;
+
+            SchedulerMain.RunStatus = "Returning to the crafting spot...";
+            if (Task_NavmeshMove.Task_NavTo(spot, distance: 1) != true) return false;
+            SchedulerMain.RunStatus = "Checking mission requirements...";
+            return true;
         }
 
         private static bool? ResetAll()

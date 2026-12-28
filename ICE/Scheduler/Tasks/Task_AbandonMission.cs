@@ -60,6 +60,9 @@ namespace ICE.Scheduler.Tasks
                     return false;
                 }
 
+                if (!EzThrottler.Throttle("ICE abandon or report", 1000))
+                    return false;
+
                 var rank = Task_CheckScore.CurrentRank();
                 if (rank > MissionRank.None)
                 {
