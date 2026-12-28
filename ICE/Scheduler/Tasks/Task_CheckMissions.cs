@@ -584,7 +584,7 @@ namespace ICE.Scheduler.Tasks
                         if (basicMissionList.Contains(levelingMission))
                         {
                             LogInfo(levelingMission);
-                            Insert_GrabMissionTask(levelingMission);
+                            Insert_GrabMissionTask(levelingMission, $"Leveling: this is the Lv. {levelingInfo.Level} leveling mission for your class");
                             return true;
                         }
 
@@ -619,7 +619,7 @@ namespace ICE.Scheduler.Tasks
                         {
                             IceLogging.Verbose("We found a mission that we need to complete for one reason or another, going to queue it up for leveling!", tag);
                             LogInfo(missionId);
-                            Insert_GrabMissionTask(missionId);
+                            Insert_GrabMissionTask(missionId, "Leveling: needs to be completed to unlock the next rank of missions");
                             return true;
                         }
                         else
@@ -635,25 +635,16 @@ namespace ICE.Scheduler.Tasks
 
                         var jobLv = Player.GetLevel((Job)job);
 
-                        var urgency = new Dictionary<int, float>();
+                        // Same numbers that the "XP I need" sort uses on the All Missions page
+                        var urgency = CosmicHelper.RelicUrgency(classInfo);
                         IceLogging.Verbose("Relic mode was enabled. So going to do checks to see what exp we need", tag);
                         IceLogging.Verbose($"Current Stage is the max stage? {classInfo.Stage_Current == classInfo.Stage_Next}", tag);
                         IceLogging.Verbose($"Exp Current Tallies: [Check before finding missions]", tag);
                         foreach (var exp in classInfo.CurrentExp)
                         {
                             IceLogging.Verbose($"Kind: [{exp.Key}] | Current: {exp.Value.Current} / Needed: {exp.Value.Needed} | Max: {exp.Value.Max}", tag);
-                            if (classInfo.Stage_Current != classInfo.Stage_Next)
-                                urgency[exp.Key] = exp.Value.Needed > 0 ? 1f - (float)exp.Value.Current / exp.Value.Needed : 0f;
-                            else
-                                urgency[exp.Key] = 1f - (float)exp.Value.Current / exp.Value.Max;
                         }
-                        if (urgency.Count() == 0 || urgency.All(x => x.Value <= 0))
-                        {
-                            IceLogging.Verbose("We seem to be still grinding out relic exp (either by choice or cause someone didn't turnin) so we're going to just assign it to go for maxing exp", tag);
-                            foreach (var exp in classInfo.CurrentExp)
-                                urgency[exp.Key] = 1f - (float)exp.Value.Current / exp.Value.Max;
-                        }
-                        
+
                         if (urgency.All(x => x.Value <= 0))
                         {
                             IceLogging.Verbose("We seem to be completed with the exp, but also, I don't have a mode setup for score farming yet. So setting the last exp value to be 1 so it just grabs a mission", tag);
@@ -675,7 +666,7 @@ namespace ICE.Scheduler.Tasks
                             if (mission != 0)
                             {
                                 IceLogging.Verbose($"Found an incomplete mission, queuing it now [{rankLabel}]", tag);
-                                Insert_GrabMissionTask(mission);
+                                Insert_GrabMissionTask(mission, $"Relic Grind: not completed yet, and you need more {rankLabel} completions to unlock the next rank");
                                 return true;
                             }
                             return false;
@@ -691,7 +682,7 @@ namespace ICE.Scheduler.Tasks
                             if (mission != 0)
                             {
                                 IceLogging.Verbose($"Found a mission that can be golded, queuing it [{rankLabel}]", tag);
-                                Insert_GrabMissionTask(mission);
+                                Insert_GrabMissionTask(mission, $"Relic Grind: not gold yet, and you need more {rankLabel} golds to unlock the next rank");
                                 return true;
                             }
                             return false;
@@ -780,7 +771,7 @@ namespace ICE.Scheduler.Tasks
 
                             foreach (var missionId in filteredList)
                             {
-                                if (CosmicInfo.Missions.TryGetValue(missionId, out var sheetInfo) && (basicMissionList.Contains(missionId) || specialMissionList.Contains(missionId)))
+                                if (CosmicInfo.Missions.TryGetValue(missionId, out var sheetInfo) && (basicMissionList.Contains(missionId) || specialMissionList.Contains(missionId) || criticalMissions.Contains(missionId)))
                                 {
                                     bool allLeveled = true;
                                     foreach (var classes in sheetInfo.Jobs)
@@ -820,7 +811,11 @@ namespace ICE.Scheduler.Tasks
                             if (bestMissionId != 0)
                             {
                                 LogInfo(bestMissionId);
-                                Insert_GrabMissionTask(bestMissionId);
+                                var neededXp = CosmicInfo.Missions[bestMissionId].RewardInfo.RelicXpInfo
+                                    .Where(x => x.Value > 0 && urgency.GetValueOrDefault(x.Key) > 0)
+                                    .OrderByDescending(x => urgency[x.Key] * x.Value)
+                                    .Select(x => $"{CosmicHelper.ExpDictionary.GetValueOrDefault(x.Key, "?")}:{x.Value}");
+                                Insert_GrabMissionTask(bestMissionId, $"Relic Grind: best tool xp you still need out of what was available ({string.Join(", ", neededXp)})");
                                 return true;
                             }
                             else
@@ -846,7 +841,7 @@ namespace ICE.Scheduler.Tasks
                                 if (basicMissionList.Contains(missionId))
                                 {
                                     LogInfo(missionId);
-                                    Insert_GrabMissionTask(missionId);
+                                    Insert_GrabMissionTask(missionId, PickReason(missionId, type));
                                     return true;
                                 }
                             }
@@ -866,7 +861,7 @@ namespace ICE.Scheduler.Tasks
                                 if (specialMissionList.Contains(missionId))
                                 {
                                     LogInfo(missionId);
-                                    Insert_GrabMissionTask(missionId);
+                                    Insert_GrabMissionTask(missionId, PickReason(missionId, type));
                                     return true;
                                 }
                             }
@@ -886,7 +881,7 @@ namespace ICE.Scheduler.Tasks
                                 if (criticalMissions.Contains(missionId))
                                 {
                                     LogInfo(missionId);
-                                    Insert_GrabMissionTask(missionId);
+                                    Insert_GrabMissionTask(missionId, PickReason(missionId, type));
                                     return true;
                                 }
                             }
@@ -906,7 +901,7 @@ namespace ICE.Scheduler.Tasks
                                 if (masteryMissions.Contains(missionId))
                                 {
                                     LogInfo(missionId);
-                                    Insert_GrabMissionTask(missionId);
+                                    Insert_GrabMissionTask(missionId, PickReason(missionId, type));
                                     return true;
                                 }
                             }
@@ -927,10 +922,30 @@ namespace ICE.Scheduler.Tasks
 
             return false;
         }
-        private static void Insert_GrabMissionTask(uint missionId)
+        // Standard + Gold both just take the first one that's available, so the reason is where it was in the priority
+        private static string PickReason(uint missionId, MissionTypes type)
+        {
+            var info = CosmicInfo.Missions[missionId];
+            var kind = type switch
+            {
+                MissionTypes.Critical => "Red Alert",
+                MissionTypes.Provisional => info.IsWeather ? "Weather" : info.IsTimed ? "Timed" : "Sequence",
+                MissionTypes.ToolMastery => "Tool Mastery",
+                _ => info.Rank switch { 5 or 4 => "A Rank", 3 => "B Rank", 2 => "C Rank", _ => "D Rank" },
+            };
+            var source = Mission_Settings.Mode != ModeSelect.MissionGoldMode ? "Standard: it's in your missions"
+                : MissionGolded(missionId) ? "Gold Completion: part of a sequence that isn't all gold yet"
+                : "Gold Completion: not gold yet";
+
+            return $"{source}, and {kind} was the highest thing in your priority order that was available";
+        }
+        private static void Insert_GrabMissionTask(uint missionId, string reason)
         {
             P.TaskManager.Tasks.Clear();
             string tag = "Grab Mission";
+
+            Mission_Settings.LastPick = new(missionId, reason, DateTime.Now);
+            IceLogging.Info($"Why [{missionId}] was picked: {reason}", tag);
 
             // Extract materia between missions if spiritbond is ready and next mission is not EX+
             if (C.SelfSpiritbondGather && Task_Spiritbond.IsSpiritbondReadyAny())

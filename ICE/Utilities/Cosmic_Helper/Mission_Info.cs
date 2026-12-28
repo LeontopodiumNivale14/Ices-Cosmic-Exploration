@@ -245,6 +245,23 @@ public static partial class CosmicHelper
 
         return cosmicClassInfo;
     }
+    /// <summary>
+    /// How badly each kind of tool xp is needed. 1 = have none of it, 0 (or less) = done <br></br>
+    /// Goes off of what the next stage needs, and once that's all done it's how far off you are from the max
+    /// </summary>
+    public static Dictionary<int, float> RelicUrgency(ClassInfo classInfo)
+    {
+        static float Missing(int current, int goal) => goal > 0 ? 1f - (float)current / goal : 0f;
+
+        if (classInfo.Stage_Current != classInfo.Stage_Next)
+        {
+            var needed = classInfo.CurrentExp.ToDictionary(x => x.Key, x => Missing(x.Value.Current, x.Value.Needed));
+            if (needed.Any(x => x.Value > 0))
+                return needed;
+        }
+
+        return classInfo.CurrentExp.ToDictionary(x => x.Key, x => Missing(x.Value.Current, x.Value.Max));
+    }
     public unsafe static void Update_MissionCompletion()
     {
         foreach (var (missionId, mission) in CosmicInfo.Missions)

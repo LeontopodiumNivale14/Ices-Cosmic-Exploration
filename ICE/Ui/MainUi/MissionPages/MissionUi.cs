@@ -1,0 +1,376 @@
+﻿using ChillCore.Gui;
+using Dalamud.Interface;
+using Dalamud.Interface.Textures.TextureWraps;
+using Dalamud.Interface.Utility;
+using Dalamud.Interface.Utility.Raii;
+using ICE.Utilities.Cosmic_Helper;
+using ICE.Utilities.GatheringHelper;
+using System.Collections.Generic;
+using System.Reflection;
+
+namespace ICE.Ui.MainUi.MissionPages;
+
+/// <summary>What the right side of a row shows. Pills = the tool xp ones, otherwise it's just text</summary>
+internal sealed record RowValue(string Text, Vector4? Color = null, List<KeyValuePair<int, int>>? Pills = null)
+{
+    public static readonly RowValue Empty = new(string.Empty);
+}
+
+/// <summary>The pieces that the mission pages share: the rows, the xp pills, and the small layout helpers</summary>
+internal static class MissionUi
+{
+    public static readonly Vector4 Green = new(0.50f, 0.88f, 0.63f, 1f);
+    public static readonly Vector4 Orange = new(0.94f, 0.75f, 0.48f, 1f);
+    public static readonly Vector4 Red = new(0.95f, 0.45f, 0.45f, 1f);
+    public static readonly Vector4 BoardColor = new(0.55f, 0.80f, 1f, 1f);
+
+    private static readonly Vector2 GoldIconMin = new(0.2347f, 0.3500f);
+    private static readonly Vector2 GoldIconMax = new(0.2959f, 0.6500f);
+
+    #region Rows
+
+    /// <summary>
+    /// [add] [type] [done?] [class] name [on the board] ... value <br></br>
+    /// Only the add button and the row itself are real items. The rest is painted on top so the entire row stays clickable
+    /// </summary>
+    /// <returns>True if the row got clicked on (not the add button)</returns>
+    public static bool DrawRow(MissionRow row, RowValue value, bool selected, float height)
+    {
+        using var id = ImRaii.PushId((int)row.Id);
+
+        var scale = ImGuiHelpers.GlobalScale;
+        var info = row.Info;
+
+        AddButton(row.Id, height);
+        ImGui.SameLine(0, 4f * scale);
+
+        var min = ImGui.GetCursorScreenPos();
+        var width = ImGui.GetContentRegionAvail().X;
+        var max = min + new Vector2(width, height);
+
+        var clicked = ImGui.Selectable("##row", selected, ImGuiSelectableFlags.None, new Vector2(width, height));
+        var hovered = ImGui.IsItemHovered();
+        DrawRowMenu(row);
+
+        var draw = ImGui.GetWindowDrawList();
+        var textY = min.Y + (height - ImGui.GetTextLineHeight()) * 0.5f;
+        var iconSize = new Vector2(height - 4f * scale);
+        var iconY = min.Y + 2f * scale;
+        var gap = 4f * scale;
+        var x = min.X;
+
+        PaintTypeIcon(draw, info, new Vector2(x, iconY), iconSize);
+        x += iconSize.X + gap;
+
+        // Always takes up the space, that way the names line up
+        PaintStatus(draw, info.CompletionStatus, new Vector2(x, iconY), iconSize);
+        x += iconSize.X + gap;
+
+        foreach (var job in info.Jobs)
+        {
+            if (CosmicHelper.ClassInfoDict.TryGetValue(job, out var jobInfo))
+                draw.AddImage(jobInfo.JobIcon.GetWrapOrEmpty().Handle, new Vector2(x, iconY), new Vector2(x, iconY) + iconSize);
+            x += iconSize.X + 2f * scale;
+        }
+        x += gap;
+
+        // Right side, whatever you're sorting by
+        var right = max.X - 4f * scale;
+        if (value.Pills is { } pills)
+        {
+            for (var i = pills.Count - 1; i >= 0; i--)
+            {
+                var size = PillSize(pills[i].Key, pills[i].Value);
+                right -= size.X;
+                PaintPill(draw, new Vector2(right, min.Y + (height - size.Y) * 0.5f), pills[i].Key, pills[i].Value);
+                right -= 3f * scale;
+            }
+        }
+        else if (value.Text.Length > 0)
+        {
+            right -= ImGui.CalcTextSize(value.Text).X;
+            draw.AddText(new Vector2(right, textY), ImGui.GetColorU32(value.Color ?? ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]), value.Text);
+        }
+        right -= 8f * scale;
+
+        // On the board icon goes right after the name, and the name gets cut off if there's no room for both
+        var onBoard = MissionData.IsOnBoard(row.Id);
+        var eyeWidth = onBoard ? IconWidth(FontAwesomeIcon.Eye) + gap : 0f;
+        var nameRight = MathF.Max(x, right - eyeWidth);
+        var running = CosmicHelper.CurrentLunarMission == row.Id;
+
+        draw.PushClipRect(new Vector2(x, min.Y), new Vector2(nameRight, max.Y), true);
+        draw.AddText(new Vector2(x, textY), running ? ImGui.GetColorU32(Green) : ImGui.GetColorU32(ImGuiCol.Text), info.Name);
+        draw.PopClipRect();
+
+        if (onBoard)
+        {
+            var eyeX = MathF.Min(x + ImGui.CalcTextSize(info.Name).X, nameRight) + gap;
+            PaintIcon(draw, FontAwesomeIcon.Eye, new Vector2(eyeX, textY), BoardColor);
+        }
+
+        if (hovered)
+        {
+            using var tooltip = ImRaii.Tooltip();
+            ImGui.TextUnformatted(info.Name);
+            if (running)
+                ImGui.TextColored(Green, "You're on this one right now");
+            else if (onBoard)
+                ImGui.TextColored(BoardColor, "On your mission board right now");
+        }
+
+        return clicked;
+    }
+
+    private static void AddButton(uint missionId, float height)
+    {
+        var added = MissionData.IsAdded(missionId);
+        var pos = ImGui.GetCursorScreenPos();
+        var size = new Vector2(height);
+
+        if (ImGui.InvisibleButton("##add", size))
+            MissionData.SetAdded(missionId, !added);
+
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+            ImGui.SetTooltip(added ? "Added, click to remove it" : "Add to your missions");
+
+        var draw = ImGui.GetWindowDrawList();
+        var rounding = ImGui.GetStyle().FrameRounding;
+        var color = added ? Green : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+        var inset = new Vector2(2f * ImGuiHelpers.GlobalScale);
+
+        if (added || hovered)
+            draw.AddRectFilled(pos + inset, pos + size - inset, ImGui.GetColorU32(color with { W = hovered ? 0.35f : 0.20f }), rounding);
+        draw.AddRect(pos + inset, pos + size - inset, ImGui.GetColorU32(color with { W = 0.6f }), rounding);
+
+        var icon = added ? FontAwesomeIcon.Check : FontAwesomeIcon.Plus;
+        PaintIconCentered(draw, icon, pos, size, added ? Green : ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
+    }
+
+    private static void DrawRowMenu(MissionRow row)
+    {
+        using var popup = ImRaii.ContextPopupItem("##rowMenu");
+        if (!popup.Success)
+            return;
+
+        ImGui.TextDisabled(row.Info.Name);
+        ImGui.Separator();
+
+        var added = MissionData.IsAdded(row.Id);
+        if (ImGui.MenuItem(added ? "Remove from your missions" : "Add to your missions"))
+            MissionData.SetAdded(row.Id, !added);
+        if (HasMapSpot(row.Info) && ImGui.MenuItem("Show on map"))
+            ShowOnMap(row.Info);
+        if (ImGui.MenuItem("Copy name"))
+            ImGui.SetClipboardText(row.Info.Name);
+    }
+
+    #endregion
+
+    #region Icons
+
+    /// <summary>Red alert/weather picture, clock, sequence list, or just the letter of the rank</summary>
+    public static void PaintTypeIcon(ImDrawListPtr draw, CosmicInfo.MissionEntry info, Vector2 pos, Vector2 size)
+    {
+        IDalamudTextureWrap? texture = null;
+        if (info.IsCritical)
+            texture = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), "ICE.Resources.Red_Alert.png").GetWrapOrEmpty();
+        else if (info.IsWeather && CosmicHelper.WeatherIconDict.TryGetValue(info.Weather, out var weather))
+            texture = weather.GetWrapOrEmpty();
+
+        var color = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
+        if (texture != null)
+        {
+            draw.AddImage(texture.Handle, pos, pos + size);
+        }
+        else if (info.IsProvisional)
+        {
+            var icon = info.IsWeather ? FontAwesomeIcon.Cloud : info.IsTimed ? FontAwesomeIcon.Clock : FontAwesomeIcon.ListOl;
+            PaintIconCentered(draw, icon, pos, size, color);
+        }
+        else
+        {
+            var letter = info.IsMaster ? "M" : RankLetter(info);
+            draw.AddText(pos + (size - ImGui.CalcTextSize(letter)) * 0.5f, ImGui.GetColorU32(color), letter);
+        }
+    }
+
+    private static void PaintStatus(ImDrawListPtr draw, CosmicHelper.Status status, Vector2 pos, Vector2 size)
+    {
+        if (status == CosmicHelper.Status.Gold)
+        {
+            if (Svc.Texture.GetFromGame("ui/uld/WKSMission_hr1.tex").TryGetWrap(out var wrap, out _))
+                draw.AddImage(wrap.Handle, pos, pos + size, GoldIconMin, GoldIconMax);
+        }
+        else if (status == CosmicHelper.Status.Completed)
+        {
+            PaintIconCentered(draw, FontAwesomeIcon.Check, pos, size, Green);
+        }
+    }
+
+    private static string RankLetter(CosmicInfo.MissionEntry info) => info.Rank switch
+    {
+        5 or 4 => "A",
+        3 => "B",
+        2 => "C",
+        1 => "D",
+        _ => "?",
+    };
+
+    public static string TypeName(CosmicInfo.MissionEntry info)
+    {
+        if (info.IsCritical) return "Red Alert";
+        if (info.IsWeather) return "Weather";
+        if (info.IsTimed) return "Timed";
+        if (info.IsSequence) return "Sequence";
+        if (info.IsMaster) return "Master";
+        return $"{RankLetter(info)} Rank";
+    }
+
+    public static float IconWidth(FontAwesomeIcon icon)
+    {
+        using var font = ImRaii.PushFont(UiBuilder.IconFont);
+        return ImGui.CalcTextSize(icon.ToIconString()).X;
+    }
+
+    private static void PaintIcon(ImDrawListPtr draw, FontAwesomeIcon icon, Vector2 pos, Vector4 color)
+    {
+        using var font = ImRaii.PushFont(UiBuilder.IconFont);
+        draw.AddText(pos, ImGui.GetColorU32(color), icon.ToIconString());
+    }
+
+    private static void PaintIconCentered(ImDrawListPtr draw, FontAwesomeIcon icon, Vector2 pos, Vector2 size, Vector4 color)
+    {
+        using var font = ImRaii.PushFont(UiBuilder.IconFont);
+        var text = icon.ToIconString();
+        draw.AddText(pos + (size - ImGui.CalcTextSize(text)) * 0.5f, ImGui.GetColorU32(color), text);
+    }
+
+    #endregion
+
+    #region Tool xp pills
+
+    // Same colors as the tool xp column in the mission table
+    private static Vector4 PillColor(int tier) => tier switch
+    {
+        1 => new Vector4(0.9f, 0.8f, 0.1f, 0.8f), // I   - Yellow
+        2 => new Vector4(0.9f, 0.5f, 0.1f, 0.8f), // II  - Orange
+        3 => new Vector4(0.8f, 0.2f, 0.2f, 0.8f), // III - Red
+        4 => new Vector4(0.6f, 0.2f, 0.8f, 0.8f), // IV  - Purple
+        5 => new Vector4(0.2f, 0.4f, 0.9f, 0.8f), // V   - Blue
+        6 => new Vector4(0.4f, 0.8f, 1.0f, 0.8f), // VI  - Light Blue
+        7 => new Vector4(0.2f, 0.8f, 0.3f, 0.8f), // VII - Green
+        _ => new Vector4(0.5f, 0.5f, 0.5f, 0.8f),
+    };
+
+    private static string PillText(int tier, int amount) => $"{CosmicHelper.ExpDictionary.GetValueOrDefault(tier, "?")}:{amount}";
+
+    private static Vector2 PillSize(int tier, int amount)
+        => ImGui.CalcTextSize(PillText(tier, amount)) + new Vector2(10, 2) * ImGuiHelpers.GlobalScale;
+
+    private static void PaintPill(ImDrawListPtr draw, Vector2 pos, int tier, int amount)
+    {
+        var size = PillSize(tier, amount);
+        // White text on the bright ones (yellow, light blue, green) isn't readable
+        var textColor = tier is 1 or 6 or 7 ? new Vector4(0.08f, 0.08f, 0.08f, 1f) : Vector4.One;
+
+        draw.AddRectFilled(pos, pos + size, ImGui.GetColorU32(PillColor(tier)), 4f * ImGuiHelpers.GlobalScale);
+        draw.AddText(pos + new Vector2(5, 1) * ImGuiHelpers.GlobalScale, ImGui.GetColorU32(textColor), PillText(tier, amount));
+    }
+
+    /// <summary>Row of pills, wraps if there's no room</summary>
+    /// <param name="sameLine">If the first one goes after whatever was drawn before it</param>
+    public static void DrawPills(List<KeyValuePair<int, int>> xp, bool sameLine = false)
+    {
+        var first = !sameLine;
+        foreach (var (tier, amount) in xp)
+        {
+            var size = PillSize(tier, amount);
+            if (!first)
+                NextItem(size.X);
+            first = false;
+
+            PaintPill(ImGui.GetWindowDrawList(), ImGui.GetCursorScreenPos(), tier, amount);
+            ImGui.Dummy(size);
+        }
+    }
+
+    public static List<KeyValuePair<int, int>> GetXp(CosmicInfo.MissionEntry info)
+        => info.RewardInfo.RelicXpInfo.Where(x => x.Value > 0).OrderBy(x => x.Key).ToList();
+
+    #endregion
+
+    #region Time
+
+    public static RowValue WindowValue(CosmicInfo.MissionEntry info)
+    {
+        var window = MissionData.GetWindow(info);
+        if (!window.HasWindow)
+            return RowValue.Empty;
+
+        if (window.IsUp)
+            return new(window.Remaining is { } left ? $"Up {FormatTime(left)}" : "Up", Green);
+        if (window.Remaining is not { } wait)
+            return new("Not soon");
+
+        return new($"in {FormatTime(wait)}", wait.TotalMinutes < 15 ? Orange : null);
+    }
+
+    public static string FormatTime(TimeSpan time)
+    {
+        if (time < TimeSpan.Zero)
+            time = TimeSpan.Zero;
+
+        return time.TotalHours >= 1 ? $"{(int)time.TotalHours}h {time.Minutes:D2}m" : $"{time.Minutes}m {time.Seconds:D2}s";
+    }
+
+    #endregion
+
+    #region Map
+
+    public static bool HasMapSpot(CosmicInfo.MissionEntry info)
+        => info.Attributes.HasFlag(MissionAttributes.Gather) || info.Attributes.HasFlag(MissionAttributes.Fish);
+
+    public static void ShowOnMap(CosmicInfo.MissionEntry info)
+        => Utils.SetGatheringRing(info.MapInfo.TerritoryId, (int)info.MapInfo.MapPosition.X, (int)info.MapInfo.MapPosition.Y, info.MapInfo.Radius, info.Name);
+
+    public static bool HasRedAlertSpot(CosmicInfo.MissionEntry info) => GatheringUtil.CriticalSpots.ContainsKey(info.MapInfo.CriticalKey);
+
+    public static void ShowRedAlertOnMap(CosmicInfo.MissionEntry info)
+    {
+        if (GatheringUtil.CriticalSpots.TryGetValue(info.MapInfo.CriticalKey, out var spot))
+            Utils.SetGatheringRing(info.MapInfo.TerritoryId, spot.X, spot.Y, spot.Radius, $"Red Alert: {info.Name}", spot.IconId);
+    }
+
+    #endregion
+
+    #region Layout
+
+    /// <summary>Same line if the next item fits, otherwise it goes down to a new one</summary>
+    public static void NextItem(float width)
+    {
+        var right = ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X;
+        if (ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X + width <= right)
+            ImGui.SameLine();
+    }
+
+    public static float ButtonWidth(string label) => ImGui.CalcTextSize(label).X + ImGui.GetStyle().FramePadding.X * 2;
+
+    /// <summary>Toggle chip that wraps to the next line if it doesn't fit</summary>
+    public static bool Chip(string label, ref bool value, string? tooltip = null)
+    {
+        NextItem(ImGui.CalcTextSize(label).X + 24f * ImGuiHelpers.GlobalScale);
+        return IceGui.ToggleChip(label, ref value, tooltip);
+    }
+
+    public static void Section(string title)
+    {
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+        Theme_Colors.HeaderText(title);
+    }
+
+    #endregion
+}

@@ -26,5 +26,8 @@ namespace ICE.Enums
         Plugin_Tips,
 
         MountShopping,
+
+        // New ones go at the end, the selected tab is saved as a number
+        AllMissions,
     }
 }

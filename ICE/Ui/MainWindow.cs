@@ -3,6 +3,7 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using ICE.Ui.MainUi;
 using ICE.Ui.MainUi.HelpFolder;
+using ICE.Ui.MainUi.MissionPages;
 using ICE.Ui.MainUi.ModeSelect_Modes;
 using ICE.Ui.MainUi.Settings;
 using ICE.Ui.MainUi.Settings.Settings_Misc;
@@ -38,6 +39,7 @@ namespace ICE.Ui
 
             // Missions
             AddTab(WindowSelection.MissionSetup, FontAwesomeIcon.List, "Mission Setup", Page(Mission_Setup.Draw, false));
+            AddTab(WindowSelection.AllMissions, FontAwesomeIcon.Search, "All Missions", Page(All_Missions.Draw, false));
             AddTab(WindowSelection.CosmicAgenda, FontAwesomeIcon.ClipboardList, "Cosmic Agenda", Page(Cosmic_Agenda.Draw));
             AddTab(WindowSelection.ExpeditionLogs, FontAwesomeIcon.Trophy, "Expedition Log", Page(Expedition_Log.Draw, false));
 

@@ -1,6 +1,7 @@
 ﻿using Dalamud.Interface;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.ImGuiTools;
+using System.Collections.Generic;
 
 namespace ICE.Ui.MainUi.Settings
 {
@@ -35,13 +36,27 @@ namespace ICE.Ui.MainUi.Settings
             }
         }
 
+        private static string DragId<T>(T entry) => $"{entry}_{entry?.GetHashCode()}";
+
+        // The drag drop only moves things around in the list, so this makes sure that the new order actually gets saved
+        private static void DragHandle<T>(IceGui.RealtimeDragDrop<T> dragDrop, T entry, List<T> list, int index)
+        {
+            dragDrop.DrawButtonDummy(DragId(entry), draggedId =>
+            {
+                var before = list.ToList();
+                GenericHelpers.MoveItemToPosition(list, x => DragId(x) == draggedId, index);
+                if (!before.SequenceEqual(list))
+                    C.SaveDebounced();
+            });
+        }
+
         private static IceGui.RealtimeDragDrop<ProvisionalTypes>? _dragDrop_ProvisionalType;
 
         private static void TypePriorityUi()
         {
             _dragDrop_ProvisionalType ??= new IceGui.RealtimeDragDrop<ProvisionalTypes>(
                 "ProvisionalTypeDragDrop",
-                (info) => $"{info}_{info.GetHashCode()}",
+                DragId,
                 smallButton: false
             );
 
@@ -65,7 +80,7 @@ namespace ICE.Ui.MainUi.Settings
                     _dragDrop_ProvisionalType.SetRowColor(entry);
 
                     ImGui.TableSetColumnIndex(0);
-                    _dragDrop_ProvisionalType.DrawButtonDummy(entry, C.MissionPrio, i);
+                    DragHandle(_dragDrop_ProvisionalType, entry, C.MissionPrio, i);
 
                     ImGui.TableNextColumn();
                     ImGui.AlignTextToFramePadding();
@@ -111,7 +126,7 @@ namespace ICE.Ui.MainUi.Settings
 
             _dragDrop_MissionType ??= new IceGui.RealtimeDragDrop<MissionTypes>(
                 "MissionTypeDragDrop",
-                (info) => $"{info}_{info.GetHashCode()}",
+                DragId,
                 smallButton: false
             );
 
@@ -135,7 +150,7 @@ namespace ICE.Ui.MainUi.Settings
                     _dragDrop_MissionType.SetRowColor(entry);
 
                     ImGui.TableSetColumnIndex(0);
-                    _dragDrop_MissionType.DrawButtonDummy(entry, C.MissionTypePrio, i);
+                    DragHandle(_dragDrop_MissionType, entry, C.MissionTypePrio, i);
 
                     ImGui.TableNextColumn();
                     ImGui.AlignTextToFramePadding();
@@ -194,7 +209,7 @@ namespace ICE.Ui.MainUi.Settings
 
             _dragDrop_JobPrio ??= new IceGui.RealtimeDragDrop<uint>(
                 "JobPrioDragDrop",
-                (info) => ($"{info}_{info.GetHashCode()}"),
+                DragId,
                 smallButton: false
             );
 
@@ -218,7 +233,7 @@ namespace ICE.Ui.MainUi.Settings
                     _dragDrop_JobPrio.SetRowColor(entry);
 
                     ImGui.TableSetColumnIndex(0);
-                    _dragDrop_JobPrio.DrawButtonDummy(entry, C.JobPrio, i);
+                    DragHandle(_dragDrop_JobPrio, entry, C.JobPrio, i);
 
                     ImGui.TableNextColumn();
                     if (CosmicHelper.ClassInfoDict.TryGetValue(entry, out var icon))

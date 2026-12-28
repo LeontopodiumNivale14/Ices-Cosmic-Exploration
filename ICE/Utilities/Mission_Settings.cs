@@ -11,6 +11,10 @@ namespace ICE.Utilities
         internal static ModeSelect Mode = ModeSelect.Standard;
         internal static uint SelectedJob = 8;
 
+        // The last mission that got picked + why, so the ui can tell you
+        internal static MissionPick? LastPick = null;
+        internal sealed record MissionPick(uint MissionId, string Reason, DateTime Time);
+
         // Relic run started over IPC: one class to one tool stage, with the Researchingway turn-in and job swap.
         // Kept in memory only, so the user's agenda and settings are never touched or saved.
         internal static RelicRunInfo? RelicRun = null;
