@@ -350,8 +350,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                     if (exp.Value.Current == exp.Value.Max)
                                         completedSubStages++;
                                 }
-                                // Bar max is highest relic stage across all moons (20 on Auxesia; was hardcoded 17).
-                                currentExpStage = CosmicMoonRegistry.HighestMaxRelicStage + (completedSubStages / 10f);
+                                currentExpStage = jobInfo.Stage_Current + (completedSubStages / 10f);
                             }
 
                             ImGui.TableNextColumn();

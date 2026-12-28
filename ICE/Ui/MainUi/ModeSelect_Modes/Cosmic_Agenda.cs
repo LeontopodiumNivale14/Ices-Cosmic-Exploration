@@ -190,7 +190,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         if (ImGui.Button("Add to Cosmic Agenda"))
                         {
                             var mode = ModeSelect.Standard;
-                            if (SelectedOption is PlaylistOptions.SelectedRelicLv
+                            if (SelectedOption is PlaylistOptions.SelectedRelicLv or PlaylistOptions.ToolMaxExp
                                 || CosmicMoonRegistry.IsMaxRelicPlaylistGoal(SelectedOption))
                             {
                                 mode = ModeSelect.RelicMode;
@@ -248,6 +248,8 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         ImGui.EndPopup();
                     }
 
+                    if (C.FocusJob != 0)
+                        ImGui.TextWrapped($"Focus is set to {(Job)C.FocusJob} only. Clear it in Mission Setup to run all rows.");
                     CosmicAgendaTable();
 
                     ImGui.EndTabItem();
@@ -547,7 +549,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                             var level = agendaInfo.SelectedRelicLevel;
                             if (ImGui.InputInt("##Relic Level", ref level))
                             {
-                                agendaInfo.SelectedRelicLevel = level;
+                                agendaInfo.SelectedRelicLevel = Math.Clamp(level, 1, CosmicMoonRegistry.HighestMaxRelicStage);
                                 C.SaveDebounced();
                             }
                         }
@@ -704,10 +706,12 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                                 var ScoreInfo = CosmicHelper.Cosmic_ClassInfo();
 
                                 var jobInfo = ScoreInfo[job];
-                                current = MaxToolProgress(job);
+                                current = jobInfo.Stage_Current;
+                                if (selectedOption == PlaylistOptions.ToolMaxExp && current >= jobInfo.Stage_Next)
+                                    current += jobInfo.CurrentExp.Values.Count(x => x.Current >= x.Max);
                                 goal = selectedOption switch
                                 {
-                                    PlaylistOptions.ToolMaxExp => MaxToolProgress(job, false),
+                                    PlaylistOptions.ToolMaxExp => Math.Max(jobInfo.Stage_Current, CosmicMoonRegistry.GetMaxRelicStage(territory)) + jobInfo.CurrentExp.Count,
                                     PlaylistOptions.SelectedRelicLv => agendaInfo.SelectedRelicLevel,
                                     _ => CosmicMoonRegistry.GetMaxRelicGoal(selectedOption),
                                 };
@@ -782,32 +786,6 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
             }
 
             _dragDrop.End(); // Step 4: Process drag/drop outside the table
-        }
-        private static int MaxToolProgress(uint job, bool getCurrent = true)
-        {
-            var max = 17;
-
-            var ScoreInfo = CosmicHelper.Cosmic_ClassInfo();
-            var jobInfo = ScoreInfo[job];
-            if (jobInfo.Stage_Current != jobInfo.Stage_Next && getCurrent)
-                return jobInfo.Stage_Current;
-
-            if (getCurrent)
-            {
-                foreach (var exp in jobInfo.CurrentExp)
-                {
-                    if (exp.Value.Current == exp.Value.Max)
-                        max += 1;
-                }
-                return max;
-            }
-            else
-            {
-                foreach (var exp in CosmicHelper.ExpDictionary)
-                    max += 1;
-
-                return max;
-            }
         }
         public static string ExportProfile(AgendaProfileInfo profile)
         {

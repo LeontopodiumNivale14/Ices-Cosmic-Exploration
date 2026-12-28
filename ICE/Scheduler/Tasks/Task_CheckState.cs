@@ -48,6 +48,9 @@ namespace ICE.Scheduler.Tasks
             }
             else if (currentMissionId != 0)
             {
+                if (SchedulerMain.SingleClassMissions && CosmicHelper.SheetMissionDict.TryGetValue(currentMissionId, out var active) &&
+                    (active.Jobs.Count != 1 || active.Jobs[0] != Mission_Settings.SelectedJob))
+                    return SchedulerMain.StopRun("The active mission conflicts with class focus. Finish it manually or clear focus.");
                 IceLogging.Verbose($"Currently in the middle of a mission: {CosmicHelper.CurrentLunarMission}. Checking the state of what we should do");
                 if (GenericHelpers.TryGetAddonMaster<WKSMissionInfomation>("WKSMissionInfomation", out var missionInfo) && missionInfo.IsAddonReady)
                 {
@@ -185,14 +188,16 @@ namespace ICE.Scheduler.Tasks
                 {
                     IceLogging.Error($"We're currently set in agenda mode, and it says we have none... if you believe this is an error, and you can prove that" +
                         $"you have setup your agenda to do as you want, please let me know <3", tag);
-                    Notification($"Agenda is currently empty. Please add items");
-                    SchedulerMain.State = IceState.Idle;
-                    P.TaskManager.Tasks.Clear();
-                    return true;
+                    return SchedulerMain.StopRun($"Agenda is currently empty. Please add items");
                 }
             }
             else
             {
+                if (SchedulerMain.Cycle is { } cycle)
+                {
+                    if (cycle.RotateAfterMission) cycle.Rotate();
+                    Mission_Settings.SelectedJob = cycle.Current;
+                }
                 Mission_Settings.Mode = currentMode;
                 var jobId = Mission_Settings.SelectedJob;
 
@@ -202,6 +207,13 @@ namespace ICE.Scheduler.Tasks
                 IceLogging.Info("We're going to do our standard check of [If we need to stop] and [What we need to do before a mission]", tag);
 
                 var cosmicClassInfo = CosmicHelper.Cosmic_ClassInfo();
+                if (SchedulerMain.Cycle != null && currentMode == ModeSelect.LevelMode)
+                {
+                    int goal = C.StopWhenLevel ? C.TargetLevel : 100;
+                    if (Player.GetLevel((Job)jobId) >= goal)
+                        return SchedulerMain.FinishClass($"Level {goal} reached.");
+                }
+
                 if (C.StopWhenLevel)
                 {
                     var level = Player.GetLevel((Job)jobId);
@@ -407,6 +419,9 @@ namespace ICE.Scheduler.Tasks
 
             IceLogging.Verbose("Checking to see which one we're going to start (if any)", tag);
 
+            if (SchedulerMain.Focused && !agenda.Any(x => x.SelectedJob == C.FocusJob))
+                return SchedulerMain.StopRun($"No agenda rows for {(Job)C.FocusJob}. Change focus or add a goal.");
+
             foreach (var entry in agenda)
             {
                 IceLogging.Verbose($"Checking:\n" +
@@ -414,6 +429,8 @@ namespace ICE.Scheduler.Tasks
                     $"Agenda: {entry.SelectedMode}");
 
                 var job = entry.SelectedJob;
+                if (SchedulerMain.Focused && !MissionPolicy.MatchesFocus(C.FocusJob, job))
+                    continue;
                 var relicInfo = relicProgress[job];
 
                 var relicLevel = relicInfo.Stage_Current;

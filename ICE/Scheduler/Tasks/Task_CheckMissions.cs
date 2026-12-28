@@ -118,7 +118,7 @@ namespace ICE.Scheduler.Tasks
 
             CosmicHandler.EnsureStandardMissionTab(Mission_Settings.SelectedJob);
             IceLogging.Verbose("Rechecking mission board for timed/weather/critical missions", tag);
-            SchedulerMain.State = IceState.GrabMission;
+            SchedulerMain.State = SchedulerMain.Cycle == null && Mission_Settings.Mode == ModeSelect.MissionGoldMode ? IceState.GrabMission : IceState.Start;
             return true;
         }
         private static MissionKind LibraryInfo(KeyValuePair<uint, CosmicHelper.CosmicInfo> mission)
@@ -176,6 +176,10 @@ namespace ICE.Scheduler.Tasks
             foreach (var mission in CosmicHelper.SheetMissionDict)
             {
                 if (mission.Value.TerritoryId != Player.Territory.RowId)
+                    continue;
+
+                if (SchedulerMain.SingleClassMissions && !MissionPolicy.MatchesFocus(Mission_Settings.SelectedJob,
+                    mission.Value.Jobs.FirstOrDefault(), mission.Value.Jobs.Count))
                     continue;
 
                 bool provisional = mission.Value.IsProvisional;
@@ -310,23 +314,7 @@ namespace ICE.Scheduler.Tasks
 
             if (MissionLibrary.All(x => x.Value.Count == 0))
             {
-                if (modeSelected == ModeSelect.RelicMode && C.XPRelicOnlyEnabled)
-                {
-                    IceLogging.ChatInfo("\"Only selected missions\" is enabled for Relic Grind, but no selected missions match your current job. Please select missions for this job, switch jobs, or disable the option.", "[I.C.E.]");
-                    if (C.PlaySoundAlert)
-                    {
-                        _ = SoundPlayer.PlaySoundAsync();
-                    }
-                }
-                else
-                {
-                    IceLogging.Verbose("We currently have no viable missions... which is odd. Please make sure you have some enabled, or report back if this is incorrect\n" +
-                        $"Config Mode: {C.SelectedMode} | Mode going into this: {Mission_Settings.Mode}", tag);
-                }
-
-                SchedulerMain.State = IceState.Idle;
-                P.TaskManager.Tasks.Clear();
-                return true;
+                return SchedulerMain.FinishClass($"No eligible {modeSelected} missions for {(Job)Mission_Settings.SelectedJob} here. Check enabled missions, class focus, level and moon.");
             }
             else
             {
@@ -550,15 +538,20 @@ namespace ICE.Scheduler.Tasks
 
             if (CosmicHandler.CanQueryMissionsWithoutUi() || (GenericHelpers.TryGetAddonMaster<WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady))
             {
+                var job = Goldjob != 0 ? Goldjob : Mission_Settings.SelectedJob;
+                if (!CorrectJobTab(job)) return false;
                 var basicMissionList = CosmicHandler.Basic_AvailableMissions();
                 var specialMissionList = CosmicHandler.Provisional_AvailableMissions();
                 var criticalMissions = CosmicHandler.Critical_AvailableMissions();
                 var masteryMissions = CosmicHandler.Mastery_AvailableMissions();
                 var mode = Mission_Settings.Mode;
+                if (type == MissionTypes.Standard)
+                    SchedulerMain.RunStatus = $"{(Job)job} · {missionList.Count} eligible basic missions · {missionList.Count(basicMissionList.Contains)} on board";
 
-                var job = Goldjob != 0 ? Goldjob : Mission_Settings.SelectedJob;
+                if (SchedulerMain.Cycle != null && mode == ModeSelect.LevelMode && basicMissionList.Count == 0)
+                    return true;
 
-                if (CorrectJobTab(job))
+                if (mode != ModeSelect.LevelMode || basicMissionList.Count > 0)
                 {
                     if (mode == ModeSelect.LevelMode)
                     {
@@ -591,7 +584,7 @@ namespace ICE.Scheduler.Tasks
 
                         IceLogging.Verbose($"We seem to have not found the mission. Going to double check to make sure we have the tab unlocked", tag);
 
-                        var highestRank = basicMissionList.Max(x => CosmicHelper.SheetMissionDict[x].Rank);
+                        var highestRank = basicMissionList.Select(x => (int)CosmicHelper.SheetMissionDict[x].Rank).DefaultIfEmpty().Max();
                         var level = Player.GetLevel((Job)Mission_Settings.SelectedJob);
                         uint missionId = 0;
 
@@ -931,6 +924,9 @@ namespace ICE.Scheduler.Tasks
         private static void Insert_GrabMissionTask(uint missionId)
         {
             P.TaskManager.Tasks.Clear();
+            SchedulerMain.Rerolls = 0;
+            var selected = CosmicHelper.SheetMissionDict[missionId];
+            SchedulerMain.RunStatus = $"{(Job)selected.Jobs.First()} · {selected.Name} · {Mission_Settings.Mode}";
             string tag = "Grab Mission";
 
             // Extract materia between missions if spiritbond is ready and next mission is not EX+
@@ -992,6 +988,11 @@ namespace ICE.Scheduler.Tasks
 
             var mission = CosmicHelper.SheetMissionDict[missionId];
             var jobId = mission.Jobs.First();
+            if (SchedulerMain.SingleClassMissions &&
+                !MissionPolicy.MatchesFocus(Mission_Settings.SelectedJob, jobId, mission.Jobs.Count))
+                return SchedulerMain.StopRun("Class focus prevents switching for this mission.");
+            if ((uint)Player.Job != jobId && !GearsetHandler.HasGearset(jobId))
+                return SchedulerMain.FinishClass($"Missing gearset for {(Job)jobId}.");
 
             if ((uint)Player.Job == jobId)
                 return true;
@@ -1171,6 +1172,9 @@ namespace ICE.Scheduler.Tasks
                 }
                 else
                 {
+                    SchedulerMain.Cycle?.StartedMission(Mission_Settings.Mode != ModeSelect.RelicMode);
+                    if (Mission_Settings.Mode == ModeSelect.RelicMode)
+                        SchedulerMain.Research.MissionStarted = true;
                     SchedulerMain.State = IceState.ExecutingMission;
                     Task_AbandonMission.ForceAbandon = false;
                 }
@@ -1248,6 +1252,34 @@ namespace ICE.Scheduler.Tasks
         {
             string tag = "[Check Missions: Find Reroll]";
 
+            bool standard = Mission_Settings.Mode == ModeSelect.Standard;
+            bool limited = standard || Mission_Settings.Mode == ModeSelect.RelicMode || SchedulerMain.Cycle != null;
+            if (Mission_Settings.Mode == ModeSelect.RelicMode)
+            {
+                var info = CosmicHelper.Cosmic_ClassInfo()[Mission_Settings.SelectedJob];
+                bool bank = info.Stage_Current >= info.Stage_Next || info.CurrentExp.Values.All(x => x.Current >= x.Needed);
+                if (!MissionLibrary.Values.SelectMany(ids => ids).Any(id =>
+                    CosmicHelper.SheetMissionDict[id].RelicXpInfo.Any(x => x.Value > 0 &&
+                        info.CurrentExp.TryGetValue(x.Key, out var bar) && bar.Current < (bank ? bar.Max : bar.Needed))))
+                    return SchedulerMain.FinishClass("No eligible missions reward the remaining research XP. Check mission filters, rank unlocks and moon.");
+            }
+            if (limited && EnabledStandardMissionCount() == 0 && !C.WaitForBoard && C.RerollLimit == 0)
+                return SchedulerMain.FinishClass("No matching special mission is available. Enable waiting to recheck later.");
+            if (SchedulerMain.Cycle is { } cycle && (WaitingForSpecialMissions() ||
+                (limited && (C.WaitForBoard || EnabledStandardMissionCount() == 0))))
+                return SchedulerMain.AdvanceCycle(cycle.WaitForBoard());
+
+            if (limited && (C.WaitForBoard || EnabledStandardMissionCount() == 0))
+            {
+                SchedulerMain.RunStatus = "Waiting for an eligible mission. Checking the board every 15 seconds.";
+                SchedulerMain.State = IceState.Waiting;
+                return true;
+            }
+            if (limited && C.RerollLimit == 0)
+                return SchedulerMain.FinishClass("No matching mission is available. Rerolls are disabled.");
+            if (limited && !MissionPolicy.CanReroll(SchedulerMain.Rerolls, C.RerollLimit))
+                return SchedulerMain.FinishClass($"No matching mission after {SchedulerMain.Rerolls} rerolls. Check your selection, rank unlocks and moon.");
+
             if (WaitingForSpecialMissions())
             {
                 EnterWaitForSpecialMissions(tag);
@@ -1286,6 +1318,16 @@ namespace ICE.Scheduler.Tasks
                         foreach (var mission in missionInfo.StellerMissions)
                         {
                             var missionId = mission.MissionId;
+
+                            var jobs = CosmicHelper.SheetMissionDict[missionId].Jobs;
+                            if (SchedulerMain.SingleClassMissions &&
+                                !MissionPolicy.MatchesFocus(Mission_Settings.SelectedJob, jobs.FirstOrDefault(), jobs.Count))
+                                continue;
+                            if (standard && StandardMissionKinds.Any(rank => MissionLibrary[rank].Contains(missionId)))
+                            {
+                                Insert_GrabMissionTask(missionId);
+                                return true;
+                            }
 
                             // Increment appearance count
                             if (!Mission_Settings.missionApperenceCount.ContainsKey(missionId))
@@ -1516,8 +1558,12 @@ namespace ICE.Scheduler.Tasks
                             }
                         }
 
+                        if (limited && missionToAbandon == 0)
+                            return SchedulerMain.FinishClass("No eligible rank to reroll. Check unlocked ranks and class focus.");
                         if (missionToAbandon != 0)
                         {
+                            if (limited)
+                                SchedulerMain.RunStatus = $"No match. Reroll {++SchedulerMain.Rerolls} of {C.RerollLimit} · abandoning mission {missionToAbandon}.";
                             P.TaskManager.EnqueueMulti
                                 (
                                     new(() => Mission_ChangeJob(missionToAbandon)),

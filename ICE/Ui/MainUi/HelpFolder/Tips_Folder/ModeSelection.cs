@@ -40,6 +40,7 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
 
                 if (ImGui.BeginTabItem("Agenda Mode"))
                 {
+                    ImGui.TextWrapped("Open Cosmic Agenda. Add a class and goal, then choose how to earn it. ICE skips completed rows and stops after the final goal. Each row uses its own class. For multiple tool stages enable automatic relic turn-in and configure a battle gearset.");
                     ImGui.EndTabItem();
                 }
 

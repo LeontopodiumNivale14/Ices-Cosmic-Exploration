@@ -10,7 +10,7 @@ using System.Collections.Generic;
 
 namespace ICE.Ui.MainUi.ModeSelect_Modes
 {
-    internal class Mission_Setup
+    internal partial class Mission_Setup
     {
         private static readonly Dictionary<string, uint> BattleJobs = new()
         {
@@ -122,12 +122,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 uint currentJobId = (uint)Player.Job;
                 bool usingSupportedJob = CosmicHelper.CrafterJobList.Contains(currentJobId) || CosmicHelper.GatheringJobList.Contains(currentJobId);
 
-                bool AnyStop = C.StopOnceHitCosmicScore
-                             | C.StopWhenLevel
-                            || C.StopOnceHitCosmoCredits
-                            || C.StopOnceHitLunarCredits
-                            || C.StopOnceRelicFinished
-                            || C.StopOnceStandardMissionsGolded;
+                bool AnyStop = StopWhen.AnyStop;
                 if (AnyStop)
                 {
                     ImGui.SameLine(0, 10 * scale);
@@ -146,6 +141,10 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                             ImGui.BulletText($"Stop once cosmo credit hit [{C.CosmoCreditsCap:N0}]");
                         if (C.StopOnceHitLunarCredits)
                             ImGui.BulletText($"Stop once planetary credit hit [{C.LunarCreditsCap:N0}]");
+                        if (C.StopAtRelicLv)
+                            ImGui.BulletText($"Stop at relic stage {C.RelicLv}");
+                        if (C.StopWhenMasteryComplete)
+                            ImGui.BulletText($"Stop at mastery score {C.MasteryCap}");
                         if (C.StopOnceRelicFinished)
                             ImGui.BulletText($"Stop once relic completed");
                         if (C.StopOnceStandardMissionsGolded)
@@ -166,13 +165,17 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                     && !CosmicMoonRegistry.HasLevelingContent(currentMoon);
 
                 // Leveling on a hub requires QuickLevelList entries; gathering still needs route YAML per territory
-                using (ImRaii.Disabled(SchedulerMain.State != IceState.Idle || !usingSupportedJob || unsupportedMoon))
+                using (ImRaii.Disabled(SchedulerMain.State != IceState.Idle || !usingSupportedJob || unsupportedMoon || (SchedulerMain.Focused && C.FocusJob != currentJobId) || (agendaMode && C.Cosmic_Agenda.Count == 0)))
                 {
                     if (ImGui.Button("Start", new Vector2(150 * scale, 0)))
                     {
                         SchedulerMain.EnablePlugin();
                     }
                 }
+
+                if (SchedulerMain.State == IceState.Idle && SchedulerMain.FocusWarning is { } warning &&
+                    ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                    ImGui.SetTooltip(warning);
 
                 if (unsupportedArtisan)
                 {
@@ -246,26 +249,27 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 }
                 if (ImGui.BeginPopup("Mission Settings: Popup"))
                 {
-                    // TODO: Mission Settings
-                    bool grindAllProvisionals = C.GrindAllProvisionals;
-                    if (ImGui.Checkbox("Provisional: Allow All Classes", ref grindAllProvisionals))
+                    using (ImRaii.Disabled(SchedulerMain.Focused || SchedulerMain.CycleSelected || relicMode || xpLeveling))
                     {
-                        C.GrindAllProvisionals = grindAllProvisionals;
-                        C.Save();
-                    }
-                    ImGuiEx.HelpMarker("Enabling this will show you all weather/timed/sequence missions that you can grind,\n" +
-                                       "ON TOP OF doing the normal missions for whichever class you start on.\n" +
-                                       "If you just want to focus one specific class, set this to false");
+                        bool grindAllProvisionals = C.GrindAllProvisionals;
+                        if (ImGui.Checkbox("Provisional: Allow All Classes", ref grindAllProvisionals))
+                        {
+                            C.GrindAllProvisionals = grindAllProvisionals;
+                            C.Save();
+                        }
+                        ImGuiEx.HelpMarker("Enabling this will show you all weather/timed/sequence missions that you can grind,\n" +
+                                           "ON TOP OF doing the normal missions for whichever class you start on.\n" +
+                                           "If you just want to focus one specific class, set this to false");
 
-                    bool allowCriticalsAllClass = C.GrindOffClassRedAlert;
-                    if (ImGui.Checkbox("Critical: Allow All Classes", ref allowCriticalsAllClass))
-                    {
-                        C.GrindOffClassRedAlert = allowCriticalsAllClass;
-                        C.Save();
+                        bool allowCriticalsAllClass = C.GrindOffClassRedAlert;
+                        if (ImGui.Checkbox("Critical: Allow All Classes", ref allowCriticalsAllClass))
+                        {
+                            C.GrindOffClassRedAlert = allowCriticalsAllClass;
+                            C.Save();
+                        }
+                        ImGuiEx.HelpMarker($"This will allow you to grind other classes for criticals/red alerts. " +
+                            $"(So if you're on crp, but a bsm red alert pops up)");
                     }
-                    ImGuiEx.HelpMarker($"This will allow you to grind other classes for criticals/red alerts. " +
-                        $"(So if you're on crp, but a bsm red alert pops up)");
-
                     bool removeGold = C.RemoveAfterGold;
                     if (ImGui.Checkbox("Remove Mission Upon Gold Completion", ref removeGold))
                     {
@@ -283,42 +287,15 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                     }
 
                     ImGui.Checkbox("Stop after current mission", ref Mission_Settings.StopAfterCurrent);
-                    bool relicTurnin = C.TurninRelic;
-                    if (ImGui.Checkbox($"Turnin if relic is complete##RelicTurnin_GeneralSetting", ref relicTurnin))
+                    if (!relicMode)
                     {
-                        C.TurninRelic = relicTurnin;
-                        C.Save();
-                    }
-                    ImGui.SameLine();
-                    ImGui.TextDisabled("?");
-                    if (ImGui.IsItemHovered())
-                    {
-                        ImGui.SetTooltip("THIS IS YOUR HEADS UP ON HOW THIS WORKS. If I change this in the future, this tooltip will also change.\n" +
-                                         "1: This will check for your current CLASS [not menu class, actual current class] for relic turnin.\n" +
-                                         "2: You must not have the tool eqipped for this to run full auto. \n" +
-                                         "\t- This is due to the fact that I cba coding this in at this time. (might change my mind in the future *shrugs*)\n" +
-                                         "3: This will take prio over \"Stop @ Relic Turnin\", in the sense that if you have both enabled, it will turnin vs stop. And continue about it's day\n" +
-                                         "4: If you're on a crafting class, it will return you back to the stop you were crafting post turnin. \n" +
-                                         "\t- This is optional, you can disable it at your own free will, I just like this so I can just go back to an isolated area of my choosing");
-                    }
-
-                    ImGui.Separator();
-                    bool relic_AllowRedAlert = C.Relic_IncludeCriticals;
-                    if (ImGui.Checkbox("Relic Mode: Allow Red Alerts", ref relic_AllowRedAlert))
-                    {
-                        C.Relic_IncludeCriticals = relic_AllowRedAlert;
-                        C.Save();
-                    }
-
-                    bool OnlySelected = C.XPRelicOnlyEnabled;
-                    if (ImGui.Checkbox("Relic Mode: Only Enabled", ref OnlySelected))
-                    {
-                        C.XPRelicOnlyEnabled = OnlySelected;
-                        C.Save();
-                    }
-                    if (ImGui.Button("Open Job Swap Settings"))
-                    {
-                        C.SelectedTab = WindowSelection.CharacterSettings;
+                        bool turnin = C.TurninRelic;
+                        if (ImGui.Checkbox("Automatic relic turn-in", ref turnin))
+                        {
+                            C.TurninRelic = turnin;
+                            C.Save();
+                        }
+                        if (ImGui.Button("Turn-in gearset")) C.SelectedTab = WindowSelection.CharacterSettings;
                     }
 
                     if (ImGui.Button("Save Current Mission Preset"))
@@ -439,6 +416,12 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 }
             }
 
+            if (SchedulerMain.State == IceState.Idle && SchedulerMain.FocusWarning is { } reason)
+            {
+                using (ImRaii.PushColor(ImGuiCol.Text, EColor.Yellow))
+                    ImGui.TextWrapped(reason);
+            }
+            RunSetup();
             using (var bodyChild = ImRaii.Child("##modeSelect_Body", new Vector2(0, -1), true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
             {
                 if (!bodyChild.Success) return;

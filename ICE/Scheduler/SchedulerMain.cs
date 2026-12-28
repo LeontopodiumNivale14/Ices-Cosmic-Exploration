@@ -6,6 +6,61 @@ namespace ICE.Scheduler
 {
     internal static unsafe class SchedulerMain
     {
+        internal static string RunStatus = "";
+        internal static ResearchProgress Research = new();
+        internal static int Rerolls;
+        internal static long ResearchWaitStarted;
+        internal static bool Focused => Mission_Settings.RelicRun == null && C.SelectedMode != ModeSelect.RelicMode && C.FocusJob != 0;
+        internal static bool SingleClassMissions => Focused || Cycle != null ||
+            (C.SelectedMode == ModeSelect.RelicMode && Mission_Settings.RelicRun == null);
+
+        internal static ClassCycle? Cycle;
+        internal static bool CycleSelected => Mission_Settings.RelicRun == null && C.SelectedMode != ModeSelect.AgendaMode &&
+            (C.SelectedMode == ModeSelect.RelicMode ? (C.CycleRelicClasses ?? C.CycleClasses) : C.CycleClasses && !Focused);
+
+        internal static bool FinishClass(string reason)
+        {
+            if (Cycle == null) return StopRun(reason);
+            var job = Cycle.Current;
+            Cycle.Finished();
+            if (Cycle.Current == 0)
+                return StopRun($"No more applicable classes. {(Job)job}: {reason}");
+
+            IceLogging.ChatInfo($"{(Job)job}: {reason}", "[I.C.E.]");
+            return AdvanceCycle(false);
+        }
+
+        internal static bool AdvanceCycle(bool waiting)
+        {
+            P.TaskManager.Tasks.Clear();
+            ResearchWaitStarted = 0;
+            Rerolls = 0;
+            State = waiting ? Waiting : Start;
+            RunStatus = waiting ? "No matching boards. Rechecking classes in 15 seconds."
+                : $"Checking {CosmicHelper.GetJobName(Cycle!.Current)}...";
+            return true;
+        }
+
+        internal static string? FocusWarning
+        {
+            get
+            {
+                if (!Focused || (uint)Player.Job == C.FocusJob) return null;
+                var active = (uint)Player.Job is >= 8 and <= 18 ? CosmicHelper.GetJobName((uint)Player.Job) : Player.Job.ToString();
+                return $"Start blocked. You're on {active}. Switch to {CosmicHelper.GetJobName(C.FocusJob)} or change Focus class in Mission Setup.";
+            }
+        }
+
+        internal static bool StopRun(string reason)
+        {
+            DisablePlugin();
+            RunStatus = reason;
+            IceLogging.ChatInfo(reason, "[I.C.E.]");
+            if (C.PlaySoundAlert) _ = Sounds.SoundPlayer.PlaySoundAsync();
+            P.NotificationIPC.NotifyUser();
+            return true;
+        }
+
         internal static bool EnablePlugin(bool relicRun = false)
         {
             // Any other start (UI, command, StartUponEnterMoon, other IPC) is the user's own run.
@@ -14,6 +69,26 @@ namespace ICE.Scheduler
                 Mission_Settings.RelicRun = null;
             }
 
+            if (FocusWarning is { } warning)
+            {
+                RunStatus = warning;
+                IceLogging.ChatInfo(RunStatus, "[I.C.E.]");
+                return false;
+            }
+            RunStatus = "Checking mission requirements...";
+            Cycle = CycleSelected ? new ClassCycle(C.JobPrio.Where(job =>
+                job is >= 8 and <= 18 && Player.GetLevel((Job)job) > 0 && GearsetHandler.HasGearset(job)),
+                (uint)Player.Job, Player.Territory.RowId, Player.Position) : null;
+            if (Cycle is { Current: 0 })
+            {
+                Cycle = null;
+                RunStatus = "Equip a crafting or gathering class or save a gearset first.";
+                IceLogging.ChatInfo(RunStatus, "[I.C.E.]");
+                return false;
+            }
+            Research = new();
+            Rerolls = 0;
+            ResearchWaitStarted = 0;
             State = Start;
             IceLogging.Info($"Setting State to: {State} / Enabling Plugin");
             Mission_Settings.SelectedJob = (uint)Player.Job;
@@ -24,6 +99,8 @@ namespace ICE.Scheduler
         internal static bool DisablePlugin()
         {
             IceLogging.Debug("Stopping the plugin state", "[Schedular - Disable Plugin]");
+            Cycle = null;
+            RunStatus = "Stopped.";
             State = IceState.Idle;
             P.TaskManager.Abort();
             GenericManager.RestorePandoraStates();
