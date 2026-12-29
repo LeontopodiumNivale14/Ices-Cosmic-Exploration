@@ -184,6 +184,7 @@ namespace ICE.Scheduler.Tasks
                     {
                         IceLogging.Info($"Somehow, out of mats. Need to exit. And either attempt to turnin, or just straight up abandon.", "[Task Craft: Check Materials]");
                         SchedulerMain.State = IceState.AbandonMission;
+                        RunStatus.Ending("You're out of materials to craft with");
                         P.TaskManager.Tasks.Clear();
                         return true;
                     }
@@ -213,6 +214,7 @@ namespace ICE.Scheduler.Tasks
                                 // You don't have enough to craft this for the mission. Exiting out and checking for score/force abandon
                                 IceLogging.Info("You have no remaining items to craft the main crafting items. Going to abandon the mission now", "[Crafts: No Pre-Mats]");
                                 SchedulerMain.State = IceState.AbandonMission;
+                                RunStatus.Ending("You're out of materials to craft with");
                                 P.TaskManager.Tasks.Clear();
                                 return true;
                             }
@@ -236,6 +238,7 @@ namespace ICE.Scheduler.Tasks
                     {
                         // You don't have enough to craft this for the mission. Exiting out and checking for score/force abandon
                         SchedulerMain.State = IceState.AbandonMission;
+                        RunStatus.Ending("You're out of materials to craft with");
                         IceLogging.Info("You have no remaining items to craft the pre-crafts. Going to abandon the mission now", "[Crafts: No Pre-Mats]");
                         P.TaskManager.Tasks.Clear();
                         return true;

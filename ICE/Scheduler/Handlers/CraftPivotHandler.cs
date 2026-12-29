@@ -251,6 +251,7 @@ namespace ICE.Scheduler.Handlers
             IceLogging.Error(reason, Tag);
             ChatPrinter.Red($"[ICE] {reason} Stopping here.");
             SchedulerMain.DisablePlugin();
+            RunStatus.Stopped(reason);
         }
 
         #endregion

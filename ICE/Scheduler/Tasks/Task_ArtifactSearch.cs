@@ -17,39 +17,12 @@ namespace ICE.Scheduler.Tasks
         {
             P.TaskManager.EnqueueMulti
                 (
-                    new(Drone_PathToVendor, "Drone NPC: Path to"),
+                    new(() => Task_NavmeshMove.Task_NavToNpc(NpcData.NpcType.Drone, 6), "Drone NPC: Path to"),
                     new(TalkToDroneNpc, "Drone NPC: Talk"),
                     new(SelectShop, "Drone NPC: Select Shop"),
                     new(BuyDroneCrates, "Drone NPC: Buying"),
                     new(ExitDroneShop, "Drone NPC: Leaving Shop")
                 );
-        }
-        private static bool? Drone_PathToVendor()
-        {
-            string handle = "[Task_Artifact: PathTo]";
-            var zoneId = Player.Territory.RowId;
-
-            if (NpcData.TryGetNpc(zoneId, NpcData.NpcType.Drone, out var npcEntry))
-            {
-                Vector3 randomPos = NpcData.GetRandomPointInCircle(npcEntry.Location_Circle, 0.5f);
-                if (!Task_NavmeshMove.Task_NavTo(randomPos, distance: 6, npcLoc: npcEntry.Location_Npc).Value)
-                {
-                    if (IceThrottler.Throttle("Drone Move Message", 1000))
-                        IceLogging.Verbose($"Pathing to drone NPC. Current distance: {Player.DistanceTo(npcEntry.Location_Npc)}", handle);
-                }
-                else
-                {
-                    IceLogging.Debug("We're close enough to the drone npc! Continuing on", handle);
-                    return true;
-                }
-            }
-            else
-            {
-                if (IceThrottler.Throttle("Error message: NPC", 5000))
-                    IceLogging.Error("Hey! We don't have this npc coded yet, which means I forgot bout it, could you let me know\n" +
-                                     $"Planet Territory ID: {Player.Territory.RowId}", handle);
-            }
-            return false;
         }
         private static bool? TalkToDroneNpc()
         {
@@ -272,7 +245,8 @@ namespace ICE.Scheduler.Tasks
                 IceLogging.Debug("We've found the map flag! Setting it for us to travel to", tag);
                 droneLoc = marker.Position;
                 P.TaskManager.Insert(InteractWithDrone, "Interact with drone");
-                Task_NavmeshMove.Enqueue_NavmeshTask(droneLoc, false, 3.5f);
+                Task_Travel.To(droneLoc, false, 3.5f);
+                RunStatus.Set("Going to the drone", "There's one out on the map");
                 return true;
             }
             else
@@ -281,6 +255,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     IceLogging.Debug("We have a crate to use! Initiating the task to start using it", tag);
                     P.TaskManager.Insert(UseDroneBox, "Use Drone Box");
+                    RunStatus.Set("Using a drone box", $"There's no drone out right now, and you have {count}");
                     return true;
                 }
                 else
@@ -289,6 +264,7 @@ namespace ICE.Scheduler.Tasks
                     if (SchedulerMain.State == IceState.ArtifactSearch)
                     {
                         SchedulerMain.State = IceState.Idle;
+                        RunStatus.Stopped("There's no drone out right now, and you're out of boxes");
                         P.TaskManager.Tasks.Clear();
                     }
                     return true;

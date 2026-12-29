@@ -17,7 +17,7 @@ namespace ICE.Scheduler.Tasks
             (
                 new(RegisterJob, "Register Job Swap Class"),
                 new(CheckJobSwap, "Checking to see if we need to swap jobs", Utils.TaskConfig),
-                new(Relic_PathTo, "Heading to the relic NPC for turnin"),
+                new(() => Task_NavmeshMove.Task_NavToNpc(NpcData.NpcType.Relic), "Heading to the relic NPC for turnin"),
                 new(TalkToResearchWay, "Talk to researchway"),
                 new(SelectReport, "Selecting Report", Utils.TaskConfig),
                 new(SelectRelicClass, "Selecting the class to turnin on", Utils.TaskConfig)
@@ -66,35 +66,6 @@ namespace ICE.Scheduler.Tasks
                 IceLogging.Debug("No swap is necessary/not configured properly. Continuing on");
                 return true;
             }
-        }
-
-        public static bool? Relic_PathTo()
-        {
-            string handle = "[Task_Relic: PathTo]";
-            var zoneId = Player.Territory;
-
-            if (NpcData.TryGetNpc(Player.Territory.RowId, NpcData.NpcType.Relic, out var npcEntry))
-            {
-                Vector3 randomPos = NpcData.GetRandomPointInCircle(npcEntry.Location_Circle, 0.5f);
-                if (!Task_NavmeshMove.Task_NavTo(randomPos, distance: 5, npcLoc: npcEntry.Location_Npc).Value)
-                {
-                    if (IceThrottler.Throttle("Repair move message", 1000))
-                        IceLogging.Verbose($"Pathing to repair NPC. Current distance: {Player.DistanceTo(npcEntry.Location_Npc)}", handle);
-                }
-                else
-                {
-                    IceLogging.Debug("We're close enough to the repair npc! Continuing on", handle);
-                    return true;
-                }
-            }
-            else
-            {
-                if (IceThrottler.Throttle("Error message: NPC", 5000))
-                    IceLogging.Error("Hey! We don't have this npc coded yet, which means I forgot bout it, could you let me know\n" +
-                                     $"Planet Territory ID: {Player.Territory.RowId}", handle);
-            }
-
-            return false;
         }
 
         public static bool? TalkToResearchWay()

@@ -289,8 +289,8 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                     if (ImGui.Button("Move To [Smart]"))
                     {
                         Task_NavmeshMove.ResetGatherMove();
-                        var randomPosition = Task_NavmeshMove.Gather_RandomFanPosition(nodeInfo);
-                        Task_NavmeshMove.Enqueue_NavmeshTask(randomPosition);
+                        var randomPosition = GatherFan.RandomPosition(nodeInfo);
+                        Task_Travel.To(randomPosition);
                     }
 
                     ImGui.Dummy(new(0, 5));

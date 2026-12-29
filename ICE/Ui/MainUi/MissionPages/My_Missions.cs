@@ -2,6 +2,7 @@
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using ICE.Scheduler;
+using ICE.Scheduler.Tasks;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
@@ -58,7 +59,6 @@ internal static class My_Missions
         ModeSelect.Standard => (FontAwesomeIcon.List, "Standard"),
         ModeSelect.RelicMode => (FontAwesomeIcon.ArrowUpRightDots, "Relic Grind"),
         ModeSelect.LevelMode => (FontAwesomeIcon.Leaf, "Leveling Grind"),
-        ModeSelect.MissionGoldMode => (FontAwesomeIcon.Trophy, "Gold Completion Grind"),
         ModeSelect.AgendaMode => (FontAwesomeIcon.ClipboardList, "Cosmic Agenda"),
         _ => (FontAwesomeIcon.Question, mode.ToString()),
     };
@@ -136,6 +136,8 @@ internal static class My_Missions
 
         if (startProblem != null)
             Warning(startProblem);
+        if (MissionPlan.NoFishing.Length > 0)
+            Warning(MissionPlan.NoFishing);
         if (!P.AutoHook.UpdatedPlugin() && MoonRegistery.Auxesia.TerritoryId == Player.Territory.RowId)
             Warning("Your version of AutoHook doesn't work on this planet, you need to be on the testing version for it to fish here.");
     }
@@ -392,7 +394,6 @@ internal static class My_Missions
         var note = MissionPlan.Mode switch
         {
             ModeSelect.LevelMode => "Leveling picks one of these based on your level, and turns it in as soon as it has bronze. It doesn't use your added missions.",
-            ModeSelect.MissionGoldMode => "Gold Completion doesn't use this list. It goes for everything that you don't have gold on yet.",
             ModeSelect.AgendaMode => "Agenda goes by the class + mode of each goal. This list only gets used for goals that are on Standard, or on Relic Grind with \"Only use my missions\" on.",
             ModeSelect.RelicMode when MissionPlan.UsesList => "Out of your missions, these are the ones that Relic Grind can use. It goes through the groups in order, and takes the available one that's highest up.",
             ModeSelect.RelicMode => "Everything on this planet that Relic Grind can use for your class, best tool xp first. It goes through the groups in order, and takes the available one that's highest up.",
@@ -411,11 +412,10 @@ internal static class My_Missions
             return;
         }
 
-        // No sections to put these in for these two, but they still count
-        if (MissionPlan.Mode is ModeSelect.MissionGoldMode or ModeSelect.AgendaMode)
-            AllClassToggles();
         if (MissionPlan.Mode == ModeSelect.AgendaMode)
         {
+            AllClassToggles(); // No sections to put these in here, but they still count
+
             using var id = ImRaii.PushId("Relic");
             ImGui.TextDisabled("For the goals that are on Relic Grind:");
             RelicToggles();
@@ -509,6 +509,9 @@ internal static class My_Missions
 
             case MissionTypes.Standard:
                 ImGui.TextDisabled(relic ? "Best tool xp first" : "Goes from the highest rank to the lowest: EX, A, B, C, D");
+                if (!relic && ImGui.IsItemHovered())
+                    ImGui.SetTooltip("The class you start on goes first, and then the other ones by the class order (that's in Provisional).\n" +
+                        "If none of them have one available, it goes back to the class you started on and rerolls for that one.\nEach class needs a gearset");
                 break;
 
             case MissionTypes.ToolMastery:
@@ -541,8 +544,7 @@ internal static class My_Missions
 
     private static void DrawProvisionalSettings()
     {
-        Toggle("Allow all classes", C.GrindAllProvisionals, x => C.GrindAllProvisionals = x,
-            "Does the ones for your other classes too, on top of the normal missions for the class you start on");
+        DrawOtherPlanetSettings();
 
         ImGui.AlignTextToFramePadding();
         ImGui.TextDisabled("Type order");
@@ -556,29 +558,70 @@ internal static class My_Missions
                 draw.AddText(pos + new Vector2(size.Y + ImGui.GetStyle().FramePadding.X, (size.Y - ImGui.GetTextLineHeight()) * 0.5f), ImGui.GetColorU32(text), name);
             });
 
-        // Still lets you change it when it's off, it just doesn't do much
-        var allClasses = C.GrindAllProvisionals;
-        using (ImRaii.PushStyle(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * 0.5f, !allClasses))
+        // Goes next to the type order if the entire thing fits
+        MissionUi.NextItem(ImGui.CalcTextSize("Class order").X + C.JobPrio.Count * (ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.X));
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextDisabled("Class order");
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Which class goes first when there's multiple of the same type up.\nThe other sections sort by this too, but for the normal missions the class you start on always goes first");
+
+        changed |= MissionUi.OrderStrip("ICE_ClassOrder", C.JobPrio, CosmicHelper.GetJobName, _ => ImGui.GetFrameHeight(), (draw, job, pos, size) =>
         {
-            ImGui.AlignTextToFramePadding();
-            ImGui.TextDisabled("Class order");
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("Which class goes first when there's multiple of the same type up.\nThe other sections sort by this too, so it also counts for red alerts if all classes are allowed there");
-
-            changed |= MissionUi.OrderStrip("ICE_ClassOrder", C.JobPrio, CosmicHelper.GetJobName, _ => ImGui.GetFrameHeight(), (draw, job, pos, size) =>
-            {
-                if (CosmicHelper.ClassInfoDict.TryGetValue(job, out var info))
-                    draw.AddImage(info.JobIcon.GetWrapOrEmpty().Handle, pos, pos + size, Vector2.Zero, Vector2.One, ImGui.GetColorU32(Vector4.One));
-            });
-        }
-        if (!allClasses)
-            ImGui.TextDisabled("Class order only matters when all classes are allowed");
-
+            if (CosmicHelper.ClassInfoDict.TryGetValue(job, out var info))
+                draw.AddImage(info.JobIcon.GetWrapOrEmpty().Handle, pos, pos + size, Vector2.Zero, Vector2.One, ImGui.GetColorU32(Vector4.One));
+        });
         if (changed)
         {
             C.SaveDebounced();
             MissionPlan.SetDirty();
         }
+    }
+
+    private static void DrawOtherPlanetSettings()
+    {
+        // Neither of these would do anything without it
+        if (MissionPlan.NeedsMtr)
+        {
+            ImGui.TextDisabled("Needs MappingTheRealm for the other planets");
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("With it, it also goes to the other planets for your weather/timed/sequence missions.\nWithout it, it only does the ones on the planet you're on");
+            return;
+        }
+
+        ButtonToggle(FontAwesomeIcon.Tasks, "Everything there", C.OtherPlanet_DoEverything, x => C.OtherPlanet_DoEverything = x,
+            "When one of your weather/timed/sequence missions is up on another planet, it goes there and keeps doing those until the weather/time is over.\n" +
+            "With this on it also does the rest of your missions on that planet: the normal ones to fill the time, and red alerts if one is up while it's there.\n" +
+            "Once there's nothing left to do on your planet, it also goes to the other ones just for those (one time each).", true);
+
+        var early = C.OtherPlanet_LeaveEarly;
+        if (MissionUi.LabelToggle(FontAwesomeIcon.HourglassHalf, "LeaveEarly", early > 0 ? $"Early: {early} min" : "Early: off",
+            "How long before the weather/time starts it can already head over, so it's at the right spot once it does.\nIt still finishes the mission that it's on first. Off = waits until it's up\nClick to change it", early > 0))
+            ImGui.OpenPopup("##LeaveEarlyPopup");
+        DrawPopup("##LeaveEarlyPopup", DrawLeaveEarly);
+    }
+
+    private static void DrawLeaveEarly()
+    {
+        ImGui.TextDisabled("Minutes to leave early");
+
+        var minutes = C.OtherPlanet_LeaveEarly;
+        ImGui.SetNextItemWidth(200f * ImGuiHelpers.GlobalScale);
+        if (ImGui.SliderInt("##LeaveEarly", ref minutes, 0, 15, minutes > 0 ? "%d min" : "Off", ImGuiSliderFlags.AlwaysClamp))
+        {
+            C.OtherPlanet_LeaveEarly = minutes;
+            C.SaveDebounced();
+            MissionPlan.SetDirty();
+        }
+    }
+
+    private static void ButtonToggle(FontAwesomeIcon icon, string label, bool value, Action<bool> set, string tooltip, bool newLine = false)
+    {
+        if (!MissionUi.LabelToggle(icon, label, label, $"{label}: {(value ? "ON" : "OFF")}\n{tooltip}", value, newLine))
+            return;
+
+        set(!value);
+        C.SaveDebounced();
+        MissionPlan.SetDirty();
     }
 
     private static (FontAwesomeIcon Icon, string Name) ProvisionalInfo(ProvisionalTypes type) => type switch

@@ -256,6 +256,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             if (ImGui.Button("Clear Task"))
             {
                 P.TaskManager.Abort();
+                Task_Travel.Stop();
             }
             if (ImGui.Button("Artisan Craft"))
             {

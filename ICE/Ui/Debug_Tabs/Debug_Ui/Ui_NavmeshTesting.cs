@@ -1,4 +1,6 @@
-﻿using Pictomancy;
+﻿using Dalamud.Interface.Utility.Raii;
+using ICE.Utility_Ex;
+using Pictomancy;
 using System.Collections.Generic;
 
 namespace ICE.Ui.Debug_Tabs.Debug_Ui
@@ -16,12 +18,38 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
         private static uint WPColor = 4294180358;
         private static uint TextCol = 2667577343;
 
+        private static void DrawPlanetTravel()
+        {
+            ImGui.Text($"Travel task: {Task_Travel.Status} | {P.NavTask.CurrentTask?.Name ?? "Not going anywhere"}");
+
+            foreach (var moon in MoonRegistery.All)
+            {
+                using (ImRaii.Disabled(!Task_Travel.CanTravelToPlanet(moon.TerritoryId) || Player.Territory.RowId == moon.TerritoryId))
+                {
+                    if (ImGui.Button($"Travel to {moon.DisplayName}"))
+                        Task_Travel.ToPlanet(moon.TerritoryId);
+                }
+                ImGui.SameLine();
+            }
+
+            if (ImGui.Button("Stop traveling"))
+            {
+                P.TaskManager.Abort();
+                Task_Travel.Stop();
+                Task_Travel.ResetFailedPlanets();
+            }
+
+            ImGui.Separator();
+        }
+
         public static void Draw()
         {
             if (Player.Object != null)
                 currentPos = Player.Object.Position;
             else
                 currentPos = new Vector3(0, 0, 0);
+
+            DrawPlanetTravel();
 
             ImGui.Text($"Current pos: {currentPos.X:N2} | {currentPos.Y:N2} | {currentPos.Z:N2}");
 

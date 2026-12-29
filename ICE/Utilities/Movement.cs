@@ -24,6 +24,7 @@ public static class Movement
     private static Task? route;
     private static CancellationTokenSource? routeCancel;
     private static Vector3 routeTarget;
+    private static bool routeChangesZones;
     private static bool routeFinished; // the last route made it to its end
     private static int routeFailures; // in a row
     private static long giveUpUntil;
@@ -35,6 +36,19 @@ public static class Movement
     public static bool Installed => UsesMappingTheRealm || P.Navmesh.Installed;
 
     public static bool IsReady() => UsesMappingTheRealm ? P.MappingTheRealm.IsReady() : P.Navmesh.Installed && P.Navmesh.IsReady();
+
+    /// <summary>True when we can go to other zones, only MappingTheRealm can do that. Failing local routes has nothing to do with it</summary>
+    public static bool CanChangeZones => P.MappingTheRealm.IsAvailable;
+
+    /// <summary>True while a MappingTheRealm route of ours is going</summary>
+    public static bool HasRoute
+    {
+        get
+        {
+            UpdateRoute();
+            return route != null;
+        }
+    }
 
     /// <summary>What we're waiting on while <see cref="IsReady"/> is false. For the logs.</summary>
     public static string ReadyStatus()
@@ -70,13 +84,27 @@ public static class Movement
     }
 
     /// <summary>
+    /// Goes to a spot in this zone with whatever MappingTheRealm thinks is the fastest, aethernet and all. vnavmesh just walks there.
+    /// </summary>
+    public static bool StartTravel(Vector3 pos)
+    {
+        if (!UsesMappingTheRealm)
+            return Start(pos);
+
+        UpdateRoute();
+        var territory = Player.Territory.RowId;
+        var options = TravelOptions();
+        return StartRoute(pos, token => P.MappingTheRealm.PathToAsync(territory, pos, token, options));
+    }
+
+    /// <summary>
     /// MappingTheRealm only: walks to wherever it can stand within range of a spot, for when the exact spot left us just short.
     /// </summary>
     public static bool StartNear(Vector3 pos, float range)
     {
         UpdateRoute();
 
-        // Only the walking. Aethernet, Stellar Return and the red alert npc are picked by Task_NavmeshMove
+        // We're basically there already, so only the walking
         var options = new MovementOptions
         {
             UseMount = false,
@@ -90,6 +118,20 @@ public static class Movement
 
         // A bit inside of the range, so stopping right on the edge still counts
         return StartRoute(pos, token => P.MappingTheRealm.PathToAreaAsync(territory, pos, range * 0.85f, token, options));
+    }
+
+    /// <summary>
+    /// MappingTheRealm only: goes to another zone, with whatever it needs to get there. False when it couldn't start yet, so try again on a later tick.<br></br>
+    /// <see cref="HasRoute"/> turns false when it ends, so check the zone to know if it worked.
+    /// </summary>
+    public static bool StartToZone(uint territory)
+    {
+        UpdateRoute();
+
+        var options = TravelOptions();
+
+        // The zone we're leaving might not have a mesh, and a teleport doesn't need one
+        return StartRoute(Vector3.Zero, token => P.MappingTheRealm.PathToTerritoryAsync(territory, token, options), changesZones: true);
     }
 
     /// <summary>
@@ -151,12 +193,25 @@ public static class Movement
         return path;
     }
 
-    private static bool StartRoute(Vector3 target, Func<CancellationToken, Task> start)
+    /// <summary>If we're allowed to use a mount right now</summary>
+    public static bool UseMount => CosmicHelper.CurrentLunarMission != 0 ? C.UseMountInMission : C.UseMountOutsideMission;
+
+    // Our own settings where we have them, everything else is up to what's set in MappingTheRealm
+    private static MovementOptions TravelOptions() => new()
+    {
+        UseMount = UseMount,
+        UseMountRoulette = Char_Info.MountId == 0,
+        MountId = Char_Info.MountId == 0 ? null : Char_Info.MountId,
+        MinMountDistance = (uint)Math.Max(0, C.MountRadius),
+        UseAethernet = C.UseAethernet ? null : false,
+    };
+
+    private static bool StartRoute(Vector3 target, Func<CancellationToken, Task> start, bool changesZones = false)
     {
         if (route != null)
             return false;
 
-        if (!P.MappingTheRealm.IsReady())
+        if (!changesZones && !P.MappingTheRealm.IsReady())
             return false;
 
         // A route that was just cancelled takes a moment to wind down, and a new one is refused until then
@@ -168,8 +223,9 @@ public static class Movement
             return false;
         }
 
-        IceLogging.Debug($"Starting route to {target:N2}", tag);
+        IceLogging.Debug(changesZones ? "Starting route to another zone" : $"Starting route to {target:N2}", tag);
         routeTarget = target;
+        routeChangesZones = changesZones;
         routeFinished = false;
         routeCancel = new();
         route = start(routeCancel.Token);
@@ -197,13 +253,22 @@ public static class Movement
 
         if (finished.IsCompletedSuccessfully)
         {
-            routeFinished = true;
+            routeFinished = !routeChangesZones;
             routeFailures = 0;
             return;
         }
 
+        var reason = finished.Exception?.GetBaseException().Message ?? "cancelled";
+
+        // Says nothing about walking around here, so it shouldn't count towards swapping to vnavmesh
+        if (routeChangesZones)
+        {
+            IceLogging.Warning($"Route to another zone ended early: {reason}", tag);
+            return;
+        }
+
         routeFailures++;
-        IceLogging.Warning($"Route to {routeTarget:N2} ended early (attempt {routeFailures}): {finished.Exception?.GetBaseException().Message ?? "cancelled"}", tag);
+        IceLogging.Warning($"Route to {routeTarget:N2} ended early (attempt {routeFailures}): {reason}", tag);
 
         if (routeFailures >= MaxRouteFailures && P.Navmesh.Installed)
         {

@@ -13,7 +13,7 @@ namespace ICE.Scheduler.Tasks
     {
         public static void Enqueue()
         {
-            P.TaskManager.Enqueue(Credit_PathToVendor, "Pathing to the credit vendor");
+            P.TaskManager.Enqueue(() => Task_NavmeshMove.Task_NavToNpc(NpcData.NpcType.Credit, 6), "Pathing to the credit vendor");
 
             if (CanPurchaseFromShop(C.CosmoShoppingOrder_Gear, Shop_Cosmocredits.Shop_MountsCards))
             {
@@ -110,34 +110,6 @@ namespace ICE.Scheduler.Tasks
                 {
                     return bookletCount >= mountAmount && bookletCount >= mountBuyAmount && C.PlanetMount_Enable;
                 }
-            }
-
-            return false;
-        }
-        private static bool? Credit_PathToVendor()
-        {
-            string handle = "[Task_Credits: PathTo]";
-            var zoneId = Player.Territory.RowId;
-
-            if (NpcData.TryGetNpc(Player.Territory.RowId, NpcData.NpcType.Credit, out var npcEntry))
-            {
-                Vector3 randomPos = NpcData.GetRandomPointInCircle(npcEntry.Location_Circle, 0.5f);
-                if (!Task_NavmeshMove.Task_NavTo(randomPos, distance: 6, npcLoc: npcEntry.Location_Npc).Value)
-                {
-                    if (IceThrottler.Throttle("Repair move message", 1000))
-                        IceLogging.Verbose($"Pathing to repair NPC. Current distance: {Player.DistanceTo(npcEntry.Location_Npc)}", handle);
-                }
-                else
-                {
-                    IceLogging.Debug("We're close enough to the repair npc! Continuing on", handle);
-                    return true;
-                }
-            }
-            else
-            {
-                if (IceThrottler.Throttle("Error message: NPC", 5000))
-                    IceLogging.Error("Hey! We don't have this npc coded yet, which means I forgot bout it, could you let me know\n" +
-                                     $"Planet Territory ID: {Player.Territory.RowId}", handle);
             }
 
             return false;

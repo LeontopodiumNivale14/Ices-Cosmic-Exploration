@@ -55,7 +55,6 @@ internal static class MissionData
     private static readonly Dictionary<uint, Dictionary<int, float>> Urgency = new();
     private static readonly Dictionary<uint, (DateTime Checked, List<WeatherForecast> Weathers)> Forecasts = new();
     private static readonly HashSet<uint> UnlockerIds = new();
-    private static double EorzeaHour;
     private static long NextRefresh;
 
     public static void Refresh()
@@ -77,7 +76,6 @@ internal static class MissionData
         CanSeeMastery = CanSeeBoard && GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var window) && window.IsAddonReady;
         Board = MissionBoard.Read();
         OnBoard = [.. Board.Basic, .. Board.Provisional, .. Board.Critical, .. Board.Mastery];
-        EorzeaHour = GetEorzeaHour();
 
         foreach (var job in CosmicHelper.SupportedJobs)
         {
@@ -129,8 +127,45 @@ internal static class MissionData
     /// <summary>Adding one that's part of a sequence also adds the ones before it, since you can't get to it without those</summary>
     public static void SetAdded(uint missionId, bool added)
     {
+        LastAddedAll.Remove(missionId); // You changed this one yourself, so undo leaves it alone
+        if (Set(missionId, added))
+            AddedChanged();
+    }
+
+    /// <summary>If this one can be added at all, and isn't yet</summary>
+    public static bool CanAdd(uint missionId) => C.MissionConfig.TryGetValue(missionId, out var config) && !config.Enabled;
+
+    // What the last "Add all" added, so it can be undone. Doesn't get saved
+    private static List<uint> LastAddedAll = [];
+
+    /// <summary>How many of the last "Add all" are still added</summary>
+    public static int UndoCount => LastAddedAll.Count(IsAdded);
+
+    /// <summary>Same as adding all of these one by one, but it only saves once</summary>
+    public static void AddAll(IEnumerable<uint> missions)
+    {
+        // Sequences bring the ones before them along, so this is what actually changed
+        var before = C.MissionConfig.Where(x => x.Value.Enabled).Select(x => x.Key).ToHashSet();
+        foreach (var missionId in missions.Where(CanAdd).ToList())
+            Set(missionId, true);
+
+        LastAddedAll = C.MissionConfig.Where(x => x.Value.Enabled && !before.Contains(x.Key)).Select(x => x.Key).ToList();
+        AddedChanged();
+    }
+
+    /// <summary>Only takes out what the last "Add all" added</summary>
+    public static void UndoAddAll()
+    {
+        foreach (var missionId in LastAddedAll)
+            Set(missionId, false);
+        LastAddedAll = [];
+        AddedChanged();
+    }
+
+    private static bool Set(uint missionId, bool added)
+    {
         if (!C.MissionConfig.TryGetValue(missionId, out var config))
-            return;
+            return false;
 
         config.Enabled = added;
         if (added && CosmicInfo.Missions.TryGetValue(missionId, out var info))
@@ -141,8 +176,7 @@ internal static class MissionData
                     previousConfig.Enabled = true;
             }
         }
-
-        AddedChanged();
+        return true;
     }
 
     /// <summary>Swaps what you have added for exactly these</summary>
@@ -150,6 +184,7 @@ internal static class MissionData
     {
         foreach (var (missionId, config) in C.MissionConfig)
             config.Enabled = missions.Contains(missionId);
+        LastAddedAll = []; // That was for a different list
         AddedChanged();
     }
 
@@ -241,14 +276,14 @@ internal static class MissionData
 
     private static MissionWindow TimedWindow(CosmicInfo.MissionEntry info)
     {
-        double start = info.StartTime, end = info.EndTime;
+        double start = info.StartTime, end = info.EndTime, now = GetEorzeaHour();
 
         // Start being after the end means that it goes past midnight
         var isUp = start <= end
-            ? EorzeaHour >= start && EorzeaHour < end
-            : EorzeaHour >= start || EorzeaHour < end;
+            ? now >= start && now < end
+            : now >= start || now < end;
 
-        var hours = (isUp ? end : start) - EorzeaHour;
+        var hours = (isUp ? end : start) - now;
         if (hours <= 0)
             hours += 24;
 

@@ -20,6 +20,12 @@ namespace ICE.Scheduler.Tasks
 
         public static void Enqueue()
         {
+            var missionId = CosmicHelper.CurrentLunarMission;
+            var critical = CosmicInfo.Missions.TryGetValue(missionId, out var mission) && mission.IsCritical;
+            var rank = Task_CheckScore.CurrentRank();
+            RunStatus.Set($"Turning in {RunStatus.MissionName(missionId)}", critical ? "It has everything that the red alert needs"
+                : rank is MissionRank.None or MissionRank.Failed ? "" : $"It's at {rank}", missionId);
+
             P.TaskManager.EnqueueMulti
                 (
                     new(() => CheckRedAlert(), "Checking for Red Alert Info"),
@@ -52,7 +58,7 @@ namespace ICE.Scheduler.Tasks
                         else
                         {
                             IceLogging.Verbose("We're far enough away that we need to consider taking the npc for getting there, so going to do so");
-                            P.TaskManager.Insert(() => Task_NavmeshMove.Enqueue_RedAlertNavmesh(criticalInfo.WorldCords, distance: 75, missionId: id), "Checking to make sure we're close enough");
+                            Task_Travel.ToRedAlert(id, criticalInfo.WorldCords, distance: 75);
                         }
                     }
                     else
@@ -81,7 +87,7 @@ namespace ICE.Scheduler.Tasks
 
             if (Utils.TryGetObjectCollectionPoint() is { } collectionPoint)
             {
-                if (!Task_NavmeshMove.Task_NavTo(collectionPoint.Position, false, 4).Value)
+                if (!Task_NavmeshMove.Task_NavTo(collectionPoint.Position, false, 4))
                 {
                     return false;
                 }
@@ -136,6 +142,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     IceLogging.Debug($"Stop after current was enabled. Stopping now", "[Task Turnin]");
                     SchedulerMain.State = IceState.Idle;
+                    RunStatus.Stopped("You wanted it to stop after that mission");
                     return true;
                 }
                 else
@@ -161,7 +168,7 @@ namespace ICE.Scheduler.Tasks
                         }
 
                         var collectionPoint = Utils.TryGetObjectCollectionPoint();
-                        if (!Task_NavmeshMove.Task_NavTo(collectionPoint.Position, false, 4).Value)
+                        if (!Task_NavmeshMove.Task_NavTo(collectionPoint.Position, false, 4))
                         {
                             return false;
                         }
@@ -298,6 +305,7 @@ namespace ICE.Scheduler.Tasks
             if (managerPtr == null) return false;
 
             var isGold = managerPtr->IsMissionGolded(PreviousMissionId);
+            Task_OtherPlanets.MissionDone(PreviousMissionId);
 
             var sheetInfo = CosmicInfo.Missions[PreviousMissionId];
 
@@ -341,6 +349,7 @@ namespace ICE.Scheduler.Tasks
                 IceLogging.Info("We're stopping after this mission", "[Gold Check Task]");
                 Mission_Settings.StopAfterCurrent = false;
                 SchedulerMain.State = IceState.Idle;
+                RunStatus.Stopped("You wanted it to stop after that mission");
 
                 if (C.PlaySoundAlert)
                     _ = SoundPlayer.PlaySoundAsync();

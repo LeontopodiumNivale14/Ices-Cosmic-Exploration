@@ -16,6 +16,7 @@ namespace ICE.Scheduler.Tasks
                 if (Mission_Settings.StopAfterCurrent)
                 {
                     SchedulerMain.State = IceState.Idle;
+                    RunStatus.Stopped("You wanted it to stop after that mission");
                     Mission_Settings.StopAfterCurrent = false;
                     P.TaskManager.Tasks.Clear();
                 }

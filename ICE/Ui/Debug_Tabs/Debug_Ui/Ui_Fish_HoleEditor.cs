@@ -181,6 +181,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                         {
                             P.TaskManager.Tasks.Clear();
                             P.TaskManager.Abort();
+                            Task_Travel.Stop();
                         }
                         ImGui.Text($"Viable fishing spot: {_fishingDebug.IsFishable()}");
                         if (_fishingDebug.FindFishableLocation(out var fishablePosition))
@@ -308,7 +309,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
                             if (ImGui.Button("Test Naving to [New]"))
                             {
-                                Task_NavmeshMove.Enqueue_NavmeshTask(spot.FishingSpot);
+                                Task_Travel.To(spot.FishingSpot);
                                 P.TaskManager.EnqueueDelay(200);
                                 if (_fishingDebug.FindFishableLocation(out var fisablePosition, searchSteps: 128))
                                 {

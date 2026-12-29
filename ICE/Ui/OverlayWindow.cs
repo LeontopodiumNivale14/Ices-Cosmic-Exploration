@@ -172,7 +172,6 @@ namespace ICE.Ui
         {
             ModeSelect.RelicMode => "Relic",
             ModeSelect.LevelMode => "Leveling",
-            ModeSelect.MissionGoldMode => "Gold",
             ModeSelect.AgendaMode => "Agenda",
             _ => My_Missions.ModeInfo(mode).Name,
         };

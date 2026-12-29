@@ -9,7 +9,7 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
     {
         public static void Draw()
         {
-            ImGui.TextWrapped("There is 5 different modes that exist currently (as of writing this) that all serve minorly differently functions.");
+            ImGui.TextWrapped("There is 4 different modes that exist currently (as of writing this) that all serve minorly differently functions.");
             ImGui.TextWrapped("Depending on what you want / what your goal is, these all serve all different functions.");
 
             if (ImGui.BeginTabBar("Mode Selection Info"))
@@ -32,12 +32,6 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
                     ImGui.EndTabItem();
                 }
 
-                if (ImGui.BeginTabItem("Gold Completion Grind"))
-                {
-                    GoldCompletion();
-                    ImGui.EndTabItem();
-                }
-
                 if (ImGui.BeginTabItem("Agenda Mode"))
                 {
                     ImGui.EndTabItem();
@@ -52,16 +46,17 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
             ImGui.Dummy(new(0, 5));
             IceGui.Icon(FontAwesomeIcon.List, "Standard");
             ImGui.TextWrapped(
-                "The most straightforward mode. Standard runs only the missions you have enabled " +
-                "for your current class — you pick what you want done, and it handles the rest.");
+                "The most straightforward mode. Standard runs only the missions you have enabled, " +
+                "for all of your classes — you pick what you want done, and it handles the rest.");
             ImGui.TextWrapped("This gives you full control over what missions to run, making it ideal for:");
             ImGui.BulletText("Score Farming — select specific high-value missions");
             ImGui.BulletText("Exp Grinding");
             ImGui.BulletText("Credit / Planetary Credits / Token farming");
             ImGui.TextWrapped(
-                "Basic missions (Ranks D→A) will only pull from the class you started on. " +
-                "Provisional missions (Weather, Timed, and Sequence) and Red Alerts will be picked up " +
-                "between missions — enable the multi-class setting to allow switching classes for these as well.");
+                "Basic missions (Ranks D→A) start with the class you started on, and then go through your other classes. " +
+                "Provisional missions (Weather, Timed, and Sequence) get picked up between missions for every class, " +
+                "and it'll go to the other planets for them if you have MappingTheRealm. " +
+                "Red Alerts are only for your class, unless you allow all classes for those.");
         }
 
         private static void RelicGrind()
@@ -83,22 +78,6 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
             ImGui.BulletText("Auxesia - Rank VII Max");
             ImGui.TextWrapped("So make sure that you're on the correct planet to accomodate for the exp that you need" +
                 "and to allow for completion your relic.");
-        }
-
-        public static void GoldCompletion()
-        {
-            ImGui.Dummy(new(0, 5));
-            IceGui.Icon(FontAwesomeIcon.Trophy, "Gold Completion");
-
-            ImGui.TextWrapped(
-                "A very direct mode of aiming to get a gold completion of every single mission that is not currently gold-completed." +
-                "Removed the need of selecting each mission that you want to do, and will automatically pick->choose the missions based on" +
-                "the priority that you currently have set.");
-            ImGui.TextWrapped("PLEASE NOTE: that this has no other internal logic. It has no way to tell it can't do the mission due to either" +
-                "a set of missing stats, no food... ect. This is just meant to be the most direct \"auto select missions that it can do\"." +
-                "If you want some control over WHICH missions that you know you can do, select standard mode and choose the missions that need completed");
-            ImGui.TextWrapped("This mode also respects the settings of being able to grind off class provisionals");
-
         }
 
         public static void LevelingMode()

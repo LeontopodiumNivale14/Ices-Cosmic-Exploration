@@ -14,6 +14,9 @@ namespace ICE.IPC;
 public sealed record MovementOptions
 {
     public bool? UseMount { get; init; }
+    public bool? UseMountRoulette { get; init; }
+    public uint? MountId { get; init; }
+    public uint? MinMountDistance { get; init; }
     public bool? UseFlight { get; init; }
     public bool? UseAetherytes { get; init; }
     public bool? UseAethernet { get; init; }
@@ -38,6 +41,8 @@ public sealed class MappingTheRealmIPC
     [IceIPC] private readonly Func<Vector3, Vector3, bool, CancellationToken, Task<Vector3[]>> CalculatePath;
     [IceIPC] private readonly Func<Vector3, bool, Task> MoveTo;
     [IceIPC] private readonly Func<uint, Vector3, float, bool, MovementOptions?, Task> PathToArea;
+    [IceIPC] private readonly Func<uint, MovementOptions?, Task> PathToTerritory;
+    [IceIPC] private readonly Func<uint, Vector3, MovementOptions?, Task> PathTo;
 #pragma warning restore CS0649
 
     /// <summary>True when MappingTheRealm is loaded and has the calls we need. Older versions don't have IsReady.</summary>
@@ -70,6 +75,14 @@ public sealed class MappingTheRealmIPC
     /// <summary>Goes to somewhere reachable within the radius of a point.</summary>
     public Task PathToAreaAsync(uint territory, Vector3 center, float radius, CancellationToken token, MovementOptions? options = null) =>
         RunRouteAsync(() => PathToArea(territory, center, radius, true, options), token);
+
+    /// <summary>Goes to a spot with the best route it can find, not just by walking.</summary>
+    public Task PathToAsync(uint territory, Vector3 position, CancellationToken token, MovementOptions? options = null) =>
+        RunRouteAsync(() => PathTo(territory, position, options), token);
+
+    /// <summary>Goes to another zone, and finishes once we're in it.</summary>
+    public Task PathToTerritoryAsync(uint territory, CancellationToken token, MovementOptions? options = null) =>
+        RunRouteAsync(() => PathToTerritory(territory, options), token);
 
     public void Stop()
     {

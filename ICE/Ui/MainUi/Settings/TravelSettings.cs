@@ -116,19 +116,14 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
                 "You'll be banned by the shadow realm");
 
 
-            bool useHubReturn = C.UseHubReturn;
-            if (ImGui.Checkbox("Use Hub Return", ref useHubReturn))
-            {
-                C.UseHubReturn = useHubReturn;
-                C.Save();
-            }
-            ImGui.SameLine();
             bool useAethernet = C.UseAethernet;
             if (ImGui.Checkbox("Use Aethernet", ref useAethernet))
             {
                 C.UseAethernet = useAethernet;
                 C.Save();
             }
+            IceGui.HelpMarker("Only works with MappingTheRealm, which picks the best way to get places by itself.\n" +
+                "vnavmesh always walks");
 
             bool useRedAlertNpc = C.UseRedAlertNpc;
             if (ImGui.Checkbox("Use Red Alert NPC for travel", ref useRedAlertNpc))
@@ -138,39 +133,6 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
             }
             ImGui.SameLine();
             ImGui.TextDisabled("Beta, might not work");
-
-            bool avoidStellarReturn = C.AvoidStellarReturn;
-            if (ImGui.Checkbox("Avoid Stellar Return for pathing", ref avoidStellarReturn))
-            {
-                C.AvoidStellarReturn = avoidStellarReturn;
-                C.Save();
-            }
-            if (ImGui.IsItemHovered())
-            {
-                ImGui.SetTooltip("When enabled, the pathfinder will not use Stellar Return to travel to gathering nodes.\nThis applies to both Hub Return and Hub + Aethernet travel methods.");
-            }
-            if (C.AvoidStellarReturn)
-            {
-                ImGui.SameLine();
-                bool exceptHub = C.AvoidStellarReturnExceptHub;
-                if (ImGui.Checkbox("Except for hub activities", ref exceptHub))
-                {
-                    C.AvoidStellarReturnExceptHub = exceptHub;
-                    C.Save();
-                }
-                if (ImGui.IsItemHovered())
-                {
-                    ImGui.SetTooltip("When enabled, Stellar Return will still be used to return to the hub\nfor activities like credit purchases, gambling, drone bits, and repairs.");
-                }
-            }
-
-            var minHubReturnDistance = C.HubReturn_Distance;
-            ImGui.SetNextItemWidth(200);
-            if (ImGui.DragFloat("Distance before hub return is used (yalms)", ref minHubReturnDistance))
-            {
-                C.HubReturn_Distance = minHubReturnDistance;
-                C.SaveDebounced();
-            }
 
             bool DisableRedAlertPathing = C.DisablePathfindingToRedAlert;
             if (ImGui.Checkbox("Disable Pathfinding to Red Alerts", ref DisableRedAlertPathing))
@@ -187,12 +149,12 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
             }
 
             bool delayAether = C.Delay_Aethernet;
-            if (ImGui.Checkbox("Add delay to athernet / npc travel", ref delayAether))
+            if (ImGui.Checkbox("Add delay to red alert npc travel", ref delayAether))
             {
                 C.Delay_Aethernet = delayAether;
                 C.Save();
             }
-            IceGui.HelpMarker("Adds a random delay before interacting with the aethershard / red alert npc travel.\n" +
+            IceGui.HelpMarker("Adds a random delay before talking to the red alert npc.\n" +
                 "The delays will be before, and a little bit inbetween interacting with menus");
         }
         private static void StuckSettings()

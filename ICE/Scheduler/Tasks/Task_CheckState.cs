@@ -56,6 +56,7 @@ namespace ICE.Scheduler.Tasks
                         // Mission time has reached 0, checking the score/aborting if necessary
                         IceLogging.Info("Mission is currently timed out. Going to abandon the mission state", "[Task: Check State]");
                         SchedulerMain.State = IceState.AbandonMission;
+                        RunStatus.Ending("The time ran out");
                         P.TaskManager.Tasks.Clear();
                         return true;
                     }
@@ -226,7 +227,9 @@ namespace ICE.Scheduler.Tasks
                         return true;
                     }
                 }
-                if (C.StopOnceHitLunarCredits)
+                // These go by the planet you're on, so they don't count while we're only visiting a different one
+                var visiting = Task_OtherPlanets.IsAway;
+                if (C.StopOnceHitLunarCredits && !visiting)
                 {
                     var territory = Player.Territory.RowId;
                     if (!MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
@@ -251,7 +254,7 @@ namespace ICE.Scheduler.Tasks
                         return true;
                     }
                 }
-                if (C.StopOnceRelicFinished)
+                if (C.StopOnceRelicFinished && !visiting)
                 {
                     var relicInfo = cosmicClassInfo[(uint)jobId];
                     bool potentionalTurnin = relicInfo.Stage_Current < relicInfo.Stage_Next;
@@ -355,7 +358,7 @@ namespace ICE.Scheduler.Tasks
                     }
                 }
 
-                if (TryStopWhenStandardMissionsGolded(tag) == true)
+                if (!visiting && TryStopWhenStandardMissionsGolded(tag) == true)
                     return true;
 
                 IceLogging.Info("We have passed all stop when checks. So going to just do a general check on what we need to do", tag);
@@ -493,6 +496,7 @@ namespace ICE.Scheduler.Tasks
             IceLogging.Info("We've actually finished our agenda! Congrats. Stopping the process", tag);
             P.TaskManager.Tasks.Clear();
             SchedulerMain.State = IceState.Idle;
+            RunStatus.Stopped("Everything on your agenda is done");
 
             return true;
         }
@@ -515,7 +519,7 @@ namespace ICE.Scheduler.Tasks
             bool repairAllGear = PlayerHelper.AnyNeedsRepair(Char_Info.RepairPercent) && Char_Info.RepairAllGear;
 
             var eventInfo = CosmicHandler.EventInfo();
-            var worldState = eventInfo.Value.wksEvent;
+            var worldState = eventInfo?.wksEvent; // Null if it hasn't loaded in yet, like right after getting to a planet
 
             if (C.DisableHub_Critical && worldState is CosmicHandler.WKSEvents.RedAlert_Progressing)
             {
@@ -619,6 +623,10 @@ namespace ICE.Scheduler.Tasks
                 }
             }
 
+            // Only visiting this planet, so everything but the repairs can wait until we're back
+            if (Task_OtherPlanets.IsAway)
+                BuyDrones = GambaWheel = BuyItems = TurninRelic = false;
+
             if (BuyDrones || GambaWheel || BuyItems || RepairVendor || TurninRelic)
             {
                 IceLogging.Info("We have some reason to return back to the base so... we're doing so.\n" +
@@ -649,6 +657,9 @@ namespace ICE.Scheduler.Tasks
             if (C.PlaySoundAlert)
                 _ = SoundPlayer.PlaySoundAsync();
             P.NotificationIPC.NotifyUser();
+
+            // Only gets used for when it's stopping
+            RunStatus.Stopped(chatMessage);
         }
     }
 }

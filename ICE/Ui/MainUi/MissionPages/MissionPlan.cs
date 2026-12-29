@@ -56,6 +56,10 @@ internal static class MissionPlan
         AddedCount = added.Count;
 
         var library = MissionOrder.BuildLibrary(Mode, Who);
+        if (running)
+            Task_OtherPlanets.LimitToTrip(library);
+        NeedsMtr = Mode == ModeSelect.Standard && !Movement.CanChangeZones;
+        NoFishing = Mode == ModeSelect.AgendaMode ? "" : FishingHandler.Note(Job, Who.Territory);
         Next = GetUpNext(library, running);
         Groups = Mode == ModeSelect.LevelMode ? GetLevelingGroups(added)
             : Mode == ModeSelect.RelicMode ? GetRelicGroups(added, library)
@@ -63,12 +67,16 @@ internal static class MissionPlan
             : [new(null, "Added, but this mode doesn't use them", string.Empty, added.Select(x => (x, WithGoal(x, string.Empty))).ToList())];
     }
 
+    /// <summary>It'd go to the other planets, but MappingTheRealm isn't there for it</summary>
+    public static bool NeedsMtr { get; private set; }
+
+    /// <summary>If it's skipping the fisher missions since there's no plugin for it. Empty if it isn't</summary>
+    public static string NoFishing { get; private set; } = string.Empty;
+
     #region Up next
 
     /// <summary>The basic tab only has the missions of whatever class it's on, which could be a different one if you've been clicking around in it</summary>
-    private static bool StandardTabIsForJob
-        => MissionData.Board.Basic.Count > 0
-        && MissionData.Board.Basic.All(x => CosmicInfo.Missions.TryGetValue(x, out var info) && info.Jobs.Contains(Job));
+    private static bool StandardTabIsForJob => MissionOrder.BoardIsFor(Job, MissionData.Board.Basic);
 
     private static UpNext GetUpNext(Dictionary<Task_CheckMissions.MissionKind, List<uint>> library, bool running)
     {
@@ -89,14 +97,22 @@ internal static class MissionPlan
             return new("Running now", $"{reason}.", current);
         }
 
+        if (running && Task_Travel.ChangingPlanet)
+            return new(cantTell, "It checks the board once it gets there.");
         if (!PlayerHelper.IsInCosmicZone())
             return new(cantTell, "You're not on one of the planets right now.");
         if (Mode == ModeSelect.AgendaMode)
             return new(cantTell, "It goes by your agenda, so it's whatever the first goal that isn't done yet needs.");
         if (!running && !CosmicHelper.ClassInfoDict.ContainsKey((uint)Player.Job))
             return new(cantTell, "You need to be on a crafter or gatherer.");
+        if (library.All(x => x.Value.Count == 0) && running && Task_OtherPlanets.IsAway)
+            return new("Heading back", "It's done with what it came here for.");
+        if (library.All(x => x.Value.Count == 0) && (Task_OtherPlanets.FindNext(Who) ?? Task_OtherPlanets.FindNextPlanet(Who)) is { } onlyAway)
+            return new("Up next", $"{onlyAway.Reason}.", onlyAway.MissionId);
+        if (library.All(x => x.Value.Count == 0) && Task_OtherPlanets.CouldLeaveLater(Who))
+            return new("Nothing's available yet", "There's nothing to run here, so it'll wait until one of your missions on the other planets is up.");
         if (library.All(x => x.Value.Count == 0))
-            return new("Nothing to run", UsesList
+            return new("Nothing to run", NoFishing.Length > 0 ? $"{NoFishing} There's nothing else that can run here with this class, so it'd stop right away." : UsesList
                 ? "None of your added missions can run on this planet with this class, so it'd stop right away."
                 : "This mode doesn't have anything for this class on this planet, so it'd stop right away.");
         if (!MissionData.CanSeeBoard)
@@ -124,10 +140,39 @@ internal static class MissionPlan
                 continue;
             }
 
-            var missions = MissionOrder.InOrder(library, type, Mode);
+            var missions = MissionOrder.InOrder(library, type);
+
+            // These get checked right after the provisionals that are here
+            if (type == MissionTypes.Provisional && Task_OtherPlanets.FindNext(Who) is { } away
+                && MissionOrder.Pick(type, missions, MissionData.Board, Mode, Who) == null)
+                return new("Up next", $"{away.Reason}.{Skipped(skipped)}", away.MissionId);
+
             if (!MissionOrder.GetsChecked(type, missions))
             {
                 skipped.Add($"there's no {TypeName(type)} missions to run");
+                continue;
+            }
+
+            // One class at a time, same as the run
+            if (type == MissionTypes.Standard && MissionOrder.DoesEverything)
+            {
+                foreach (var (job, wanted) in MissionOrder.StandardByClass(library, Job))
+                {
+                    if (job != Job && wanted.All(x => Task_CheckMissions.WasNotOnBoard(x)))
+                        continue;
+
+                    if (!MissionOrder.BoardIsFor(job, MissionData.Board.Basic))
+                    {
+                        return new(cantTell, job == Job
+                            ? $"The mission window isn't on {CosmicHelper.GetJobName(job)} right now, so I can't see those missions.{Skipped(skipped)}"
+                            : $"It's going to check the {CosmicHelper.GetJobName(job)} missions next, but the game only shows one class at a time so I can't see those from here.{Skipped(skipped)}");
+                    }
+
+                    if (MissionOrder.Pick(type, wanted, MissionData.Board, Mode, Who) is { } found)
+                        return new("Up next", $"{(job == Job ? found.Reason : MissionOrder.OtherClassReason(found.Reason, job))}.{Skipped(skipped)}", found.MissionId);
+
+                    skipped.Add($"none of the {CosmicHelper.GetJobName(job)} missions it wants are available");
+                }
                 continue;
             }
 
@@ -151,10 +196,13 @@ internal static class MissionPlan
                 : $"none of the {TypeName(type)} missions it wants are available");
         }
 
-        return new("Nothing's available yet", Task_CheckMissions.OnlySpecialsLeft(Mode, library)
+        return new("Nothing's available yet", Task_CheckMissions.OnlySpecialsLeft(library)
             ? $"It'll wait for one of them to show up.{Skipped(skipped)}"
-            : $"It'll reroll the standard missions until something shows up.{Skipped(skipped)}");
+            : $"It'll reroll the {RerollClass(library)} missions until something shows up.{Skipped(skipped)}");
     }
+
+    private static string RerollClass(Dictionary<Task_CheckMissions.MissionKind, List<uint>> library)
+        => MissionOrder.DoesEverything ? CosmicHelper.GetJobName(MissionOrder.StandardByClass(library, Job)[0].Job) : "standard";
 
     private static string Skipped(List<string> skipped)
         => skipped.Count == 0 ? string.Empty : $"\nAlready checked: {string.Join(", ", skipped)}.";
@@ -168,15 +216,45 @@ internal static class MissionPlan
         var rows = added.ToDictionary(x => x.Id);
         var groups = new List<PlanGroup>();
 
+        var elsewhere = Task_OtherPlanets.Allowed ? MissionOrder.LibraryElsewhere(Mode, Who, Task_OtherPlanets.CanGoTo) : null;
+
         foreach (var type in MissionOrder.CheckOrder().Distinct())
         {
-            var missions = new List<(MissionRow, RowValue)>();
-            foreach (var missionId in MissionOrder.InOrder(library, type, Mode))
+            var missions = new List<(MissionRow Row, RowValue Value)>();
+            var inOrder = type == MissionTypes.Standard
+                ? MissionOrder.StandardByClass(library, Job).SelectMany(x => x.Missions).Distinct()
+                : MissionOrder.InOrder(library, type);
+            foreach (var missionId in inOrder)
             {
                 if (rows.Remove(missionId, out var row))
                     missions.Add((row, GetState(row, type)));
             }
-            groups.Add(new(type, Title(type), GetStatus(type, missions), missions));
+
+            // The board can only show one class, so the other ones get their own count
+            var otherClasses = type == MissionTypes.Standard ? missions.Where(x => !x.Row.Info.Jobs.Contains(Job)).ToList() : [];
+            var status = GetStatus(type, missions.Except(otherClasses).ToList());
+            if (otherClasses.Count > 0)
+                status = $"{(missions.Count > otherClasses.Count ? $"{status}, " : "")}{otherClasses.Count} for other classes";
+
+            // It checks the other planets right after the ones that are here, so they go in the same spot
+            if (type == MissionTypes.Provisional && elsewhere != null)
+            {
+                var away = TakeElsewhere(MissionOrder.WorthATrip(elsewhere));
+                if (away.Count > 0)
+                    status = $"{(missions.Count > 0 ? $"{status}, " : "")}{away.Count} on other planets";
+                missions.AddRange(away);
+            }
+            groups.Add(new(type, Title(type), status, missions));
+        }
+
+        // These are never the reason to leave while there's still something to do here, so they get their own spot
+        if (elsewhere != null && C.OtherPlanet_DoEverything)
+        {
+            var extra = TakeElsewhere(MissionOrder.CheckOrder().Distinct()
+                .Where(x => x is MissionTypes.Critical or MissionTypes.Standard or MissionTypes.ToolMastery)
+                .SelectMany(x => MissionOrder.InOrder(elsewhere, x)));
+            if (extra.Count > 0)
+                groups.Add(new(null, "Also on the other planets", $"{extra.Count}", extra, Collapsed: true));
         }
 
         // Whatever is left over didn't make it into any of those, so it's not going to run
@@ -189,6 +267,43 @@ internal static class MissionPlan
             groups.Add(new(null, "Won't run right now", $"{leftover.Count}", leftover));
         }
         return groups;
+
+        List<(MissionRow, RowValue)> TakeElsewhere(IEnumerable<uint> missions)
+        {
+            var taken = new List<(MissionRow, RowValue)>();
+            foreach (var missionId in missions)
+            {
+                if (rows.Remove(missionId, out var row))
+                    taken.Add((row, GetElsewhereState(row) with { Planet = row.Info.MapInfo.TerritoryId }));
+            }
+            return taken;
+        }
+    }
+
+    /// <summary>For the ones on another planet. The board is only for the planet you're on, so this goes by the weather/time</summary>
+    private static RowValue GetElsewhereState(MissionRow row)
+    {
+        if (Next.MissionId == row.Id)
+            return WithGoal(row, "Up next", MissionUi.Green);
+        if (Task_OtherPlanets.Home == row.Info.MapInfo.TerritoryId)
+            return WithGoal(row, "Once it's back home");
+        if (Task_OtherPlanets.IsSkipped(row.Id))
+            return WithGoal(row, "Already went for it");
+
+        var window = MissionData.GetWindow(row.Info);
+        if (window is { HasWindow: true, IsUp: true })
+        {
+            var left = window.Remaining is { } time ? $" {MissionUi.FormatTime(time)}" : string.Empty;
+            return MissionOrder.EnoughTimeLeft(window)
+                ? WithGoal(row, $"Up there{left}", MissionUi.Green)
+                : WithGoal(row, $"Too late to go{left}", MissionUi.Orange);
+        }
+        if (window.HasWindow)
+            return MissionUi.WindowValue(row.Info) with { Goal = GoalName(row) };
+
+        if (row.Info.SequenceMissions_Previous.Count > 0)
+            return WithGoal(row, "After the one before it");
+        return WithGoal(row, row.Info.IsProvisional ? "Can go any time" : row.Info.IsCritical ? "If it's up during a trip" : "While it's there");
     }
 
     /// <summary>
@@ -235,7 +350,7 @@ internal static class MissionPlan
             // Nothing in your list works, so here's what you could add
             var everything = MissionOrder.BuildLibrary(Mode, Who, false);
             var couldAdd = MissionOrder.CheckOrder().Distinct().Where(x => x != MissionTypes.ToolMastery).SelectMany(x => Best(everything, x)).ToList();
-            groups = [new(null, couldAdd.Count > 0 ? "None of your missions work for this. These would, if you add them" : "Nothing on this planet gives tool xp that you need", $"{couldAdd.Count}", couldAdd, Button: RowButton.Add)];
+            groups = [new(null, couldAdd.Count > 0 ? "None of your missions work for this. These would, if you add them" : NoFishing.Length > 0 ? "Fisher needs AutoHook" : "Nothing on this planet gives tool xp that you need", $"{couldAdd.Count}", couldAdd, Button: RowButton.Add)];
         }
 
         var leftover = added.Where(x => !used.Contains(x.Id)).Select(x => (x, WithGoal(x, WhyRelicSkipsIt(x), MissionUi.Orange))).ToList();
@@ -243,7 +358,7 @@ internal static class MissionPlan
             groups.Add(new(null, "Won't run right now", $"{leftover.Count}", leftover));
         return groups;
 
-        List<(MissionRow Row, RowValue Value)> Best(Dictionary<Task_CheckMissions.MissionKind, List<uint>> from, MissionTypes type) => MissionOrder.InOrder(from, type, Mode)
+        List<(MissionRow Row, RowValue Value)> Best(Dictionary<Task_CheckMissions.MissionKind, List<uint>> from, MissionTypes type) => MissionOrder.InOrder(from, type)
             .Select(x => allRows[x])
             .Where(x => MissionOrder.GivesNeededXp(x.Info, needs))
             .OrderByDescending(x => MissionOrder.RelicScore(x.Info, needs))
@@ -295,7 +410,8 @@ internal static class MissionPlan
         }
         else
         {
-            state = new(row.Info.Level > level ? $"From Lv {row.Info.Level}" : "Already past this");
+            state = FishingHandler.Problem(row.Id, row.Info) is { } noFishing ? new(noFishing, MissionUi.Orange)
+                : new(row.Info.Level > level ? $"From Lv {row.Info.Level}" : "Already past this");
         }
         return state with { Goal = Bracket((int)row.Info.Level) };
     }
@@ -309,8 +425,28 @@ internal static class MissionPlan
     };
 
     private static string WhyItsLeftOut(MissionRow row)
-        => MissionOrder.WhyItCantRun(row.Id, row.Info, Mode, Who)
-        ?? (MissionOrder.TypeOf(row.Info) == null ? "Don't know what type this is" : "Class isn't in your job order");
+    {
+        var planet = row.Info.MapInfo.TerritoryId;
+        var isTripMission = row.Info.IsProvisional || C.OtherPlanet_DoEverything;
+        if (planet != Who.Territory && Task_OtherPlanets.Allowed && isTripMission)
+        {
+            // It's allowed to go there, so being on another planet isn't the reason
+            if (MissionOrder.WhyItCantRun(row.Id, row.Info, Mode, Who with { Territory = planet }) is { } reason)
+                return reason;
+            if (!Movement.CanChangeZones)
+                return $"{MoonRegistery.GetDisplayName(planet)}, needs MappingTheRealm";
+            if (!Task_OtherPlanets.CanGoTo(planet))
+                return $"Couldn't get to {MoonRegistery.GetDisplayName(planet)}";
+            if (row.Info.SequenceMissions_Previous.Any(x => !MissionData.IsAdded(x)))
+                return "Needs one that isn't added";
+        }
+
+        return MissionOrder.WhyItCantRun(row.Id, row.Info, Mode, Who)
+            ?? (MissionOrder.TypeOf(row.Info) == null ? "Don't know what type this is"
+            : Task_OtherPlanets.WasDone(row.Id) ? "Already did it on this trip"
+            : Task_OtherPlanets.IsAway ? "Not part of this trip"
+            : "Class isn't in your job order");
+    }
 
     private static string GetStatus(MissionTypes type, List<(MissionRow Row, RowValue Value)> missions)
     {
@@ -334,9 +470,15 @@ internal static class MissionPlan
         if (Next.MissionId == row.Id)
             return WithGoal(row, "Up next", MissionUi.Green);
 
-        var canSee = CanSee(type);
+        // The normal ones only show up on the board of their own class
+        var otherClass = type == MissionTypes.Standard && !row.Info.Jobs.Contains(Job);
+        var canSee = otherClass
+            ? !Who.Pretend && MissionData.CanSeeBoard && row.Info.Jobs.Any(x => MissionOrder.BoardIsFor(x, MissionData.Board.Basic))
+            : CanSee(type);
         if (canSee && BoardFor(type).Contains(row.Id))
             return WithGoal(row, "Waiting its turn");
+        if (otherClass && Task_CheckMissions.WasNotOnBoard(row.Id))
+            return WithGoal(row, "Not available");
 
         if (row.Info.SequenceMissions_Previous.Any(x => !MissionData.IsAdded(x)))
             return WithGoal(row, "Needs one that isn't added", MissionUi.Orange);

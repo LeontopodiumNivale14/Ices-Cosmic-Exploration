@@ -15,6 +15,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             ImGui.Text($"Running task: {P.TaskManager.NumQueuedTasks != 0} | Amount of queue'd task: {P.TaskManager.NumQueuedTasks}");
             string currentTask = P.TaskManager.CurrentTask?.Name ?? "";
             ImGui.Text($"Current task running: {currentTask}");
+            ImGui.Text($"Travel task: {Task_Travel.Status} | {P.NavTask.CurrentTask?.Name ?? "Not going anywhere"}");
             ImGui.Text($"Current State: {SchedulerMain.State}");
             ImGui.Text($"Task Count: {P.TaskManager.Tasks.Count}");
             if (ImGui.Button("Set State to Idle"))
@@ -26,6 +27,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             {
                 P.TaskManager.Tasks.Clear();
                 P.TaskManager.Abort();
+                Task_Travel.Stop();
             }
 
             ImGui.SetNextItemWidth(100);
@@ -37,7 +39,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             }
             if (ImGui.Button("Path to repair NPC"))
             {
-                P.TaskManager.Enqueue(() => Task_Repair.Repair_PathTo(), "Pathing to repair NPC");
+                P.TaskManager.Enqueue(() => Task_NavmeshMove.Task_NavToNpc(NpcData.NpcType.Repair), "Pathing to repair NPC");
             }
             if (ImGui.Button("Test Repair Function"))
             {

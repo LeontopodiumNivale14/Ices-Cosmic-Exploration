@@ -34,89 +34,6 @@ namespace ICE.Scheduler.Tasks
                 );
             }
         }
-        public static unsafe bool? HubCheck()
-        {
-            string tag = "[Hub Return]";
-
-            if (!C.UseHubReturn)
-            {
-                IceLogging.Info("We were told we didn't wanna hub return, so we gonna respec this");
-                return true;
-            }
-
-            if (C.AvoidStellarReturn && !C.AvoidStellarReturnExceptHub)
-            {
-                IceLogging.Info("Stellar Return is fully disabled, walking to hub instead", tag);
-                return true;
-            }
-
-            if (MoonRegistery.TryGetHubCenter(Player.Territory.RowId, out var HubCenter))
-            {
-                Vector3 PlayerPos = Player.Position;
-
-                if (Player.DistanceTo(HubCenter) < C.HubReturn_Distance)
-                {
-                    if (PlayerHelper.IsScreenReady())
-                    {
-                        IceLogging.Info("Player is in the range of the main hub area right now", tag);
-                        return true;
-                    }
-                    else
-                    {
-                        if (IceThrottler.Throttle("Waiting for screen to be ready", 2000))
-                            IceLogging.Verbose("Waiting for screen to be ready", tag);
-                    }
-                }
-                else
-                {
-                    //Not within the vicinity of the hub area, time to return
-                    if (!Player.IsBusy)
-                    {
-                        if (IceThrottler.Throttle("Returning back to the moon base"))
-                            ActionManager.Instance()->UseAction(ActionType.GeneralAction, 26);
-                    }
-                }
-
-                return false;
-            }
-            else
-            {
-                IceLogging.Error($"HEY. WE'RE MISSING THE HUB. THIS ISN'T GOOD. PLEASE ICE FIX THIS <3\n" +
-                    $"From: Past Ice.", tag);
-                SchedulerMain.State = IceState.Idle;
-                P.TaskManager.Tasks.Clear();
-                return true;
-            }
-        }
-        public static bool? Repair_PathTo()
-        {
-            string handle = "[Task_Repair: PathTo]";
-
-            var zoneId = Player.Territory;
-
-            if (NpcData.TryGetNpc(Player.Territory.RowId, NpcData.NpcType.Repair, out var npcEntry))
-            {
-                Vector3 randomPos = NpcData.GetRandomPointInCircle(npcEntry.Location_Circle, 0.5f);
-                if (!Task_NavmeshMove.Task_NavTo(randomPos, distance: 5, npcLoc: npcEntry.Location_Npc).Value)
-                {
-                    if (IceThrottler.Throttle("Repair move message", 1000))
-                        IceLogging.Verbose($"Pathing to repair NPC. Current distance: {Player.DistanceTo(npcEntry.Location_Npc)}", handle);
-                }
-                else
-                {
-                    IceLogging.Debug("We're close enough to the repair npc! Continuing on", handle);
-                    return true;
-                }
-            }
-            else
-            {
-                if (IceThrottler.Throttle("Error message: NPC", 5000))
-                    IceLogging.Error("Hey! We don't have this npc coded yet, which means I forgot bout it, could you let me know\n" +
-                                     $"Planet Territory ID: {Player.Territory.RowId}", handle);
-            }
-
-            return false;
-        }
         public static unsafe bool? RepairAtNpc()
         {
             var zoneId = Player.Territory;
@@ -186,6 +103,7 @@ namespace ICE.Scheduler.Tasks
             {
                 IceLogging.ChatInfo("We've ran below the amount of dark matter we want to have, and we can't repair. So we're just hard stopping", "[I.C.E.] Task: Self Repair");
                 SchedulerMain.State = IceState.Idle;
+                RunStatus.Stopped("You have less dark matter than you want to keep, so it can't repair");
                 P.TaskManager.Tasks.Clear();
                 return true;
             }

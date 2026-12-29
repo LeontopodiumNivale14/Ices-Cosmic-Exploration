@@ -1,5 +1,6 @@
 ﻿using ChillCore.Gui.Windows;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using ICE.Ui.MainUi;
 using ICE.Ui.MainUi.HelpFolder;
@@ -69,7 +70,7 @@ namespace ICE.Ui
             {
                 Icon = FontAwesomeIcon.Cog,
                 Label = "Settings",
-                Draw = SettingsUi.Draw,
+                Draw = WithRunStatus(SettingsUi.Draw, false),
             });
         }
 
@@ -79,7 +80,84 @@ namespace ICE.Ui
         }
 
         private void AddTab(WindowSelection id, FontAwesomeIcon icon, string label, Action draw)
-            => Tabs[id] = new() { Icon = icon, Label = label, Draw = draw };
+            => Tabs[id] = new() { Icon = icon, Label = label, Draw = WithRunStatus(draw, id == WindowSelection.MyMissions) };
+
+        // The sidebar only puts the very first thing next to it, so without the group the page ends up below the entire sidebar
+        private static Action WithRunStatus(Action draw, bool onMyMissions) => () =>
+        {
+            using var group = ImRaii.Group();
+            DrawRunStatus(onMyMissions);
+            draw();
+        };
+
+        // Only gets cut down again if the text or the size changes
+        private static (string Text, float Width, string Shown) trimmedWhy = (string.Empty, 0f, string.Empty);
+
+        /// <summary>One line on top of every tab: what it's doing, when the next weather/timed one is, and why. All of it is in the tooltip in case it doesn't fit</summary>
+        private static void DrawRunStatus(bool onMyMissions)
+        {
+            var status = RunStatus.Current;
+            var idle = SchedulerMain.State == IceState.Idle;
+            var dim = ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+            var color = idle ? (status.Why == string.Empty ? dim : MissionUi.Orange)
+                : SchedulerMain.State == IceState.Waiting ? MissionUi.Orange : MissionUi.Green;
+
+            var next = string.Empty;
+            if (status.Next is { } upcoming)
+            {
+                var left = upcoming.At - DateTime.UtcNow;
+                next = $"Next weather/timed one: \"{upcoming.Name}\" on {upcoming.Planet} {(left > TimeSpan.Zero ? $"in {MissionUi.FormatTime(left)}" : "any moment now")}";
+            }
+
+            // Up next already says why on My Missions, so no need to have it twice
+            var why = onMyMissions && status.MissionId != 0 && MissionPlan.Next.MissionId == status.MissionId ? string.Empty : status.Why;
+
+            using (ImRaii.Group())
+            {
+                var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+                Part(status.Text, color, right, true);
+                Part(next, null, right, false);
+                Part(why, dim, right, false);
+            }
+
+            if (!ImGui.IsItemHovered() || (status.Why == string.Empty && next == string.Empty))
+                return;
+
+            using var tip = ImRaii.Tooltip();
+            using var wrap = ImRaii.TextWrapPos(400f * ImGuiHelpers.GlobalScale);
+            ImGui.TextUnformatted(string.Join("\n", new[] { status.Text, next, status.Why }.Where(x => x != string.Empty)));
+        }
+
+        private static void Part(string text, Vector4? color, float right, bool first)
+        {
+            if (text == string.Empty)
+                return;
+
+            // No point in only having a letter or two of it
+            var gap = 12f * ImGuiHelpers.GlobalScale;
+            var room = right - (first ? ImGui.GetCursorScreenPos().X : ImGui.GetItemRectMax().X + gap);
+            if (!first && room < 60f * ImGuiHelpers.GlobalScale)
+                return;
+            if (!first)
+                ImGui.SameLine(0, gap);
+
+            if (ImGui.CalcTextSize(text).X > room)
+                text = Trim(text, room);
+            using var push = ImRaii.PushColor(ImGuiCol.Text, color ?? Vector4.One, color != null);
+            ImGui.TextUnformatted(text);
+        }
+
+        private static string Trim(string text, float room)
+        {
+            if (trimmedWhy.Text == text && trimmedWhy.Width == room)
+                return trimmedWhy.Shown;
+
+            var length = text.Length;
+            while (length > 0 && ImGui.CalcTextSize($"{text[..length].TrimEnd()}...").X > room)
+                length--;
+            trimmedWhy = (text, room, length > 0 ? $"{text[..length].TrimEnd()}..." : string.Empty);
+            return trimmedWhy.Shown;
+        }
 
         // Gives the page its own spot to scroll in. Border is off for the ones that already have their own boxes in them
         // Don't rename the child, the saved column order/widths of the mission tables are tied to it
@@ -131,7 +209,6 @@ namespace ICE.Ui
             bool standard = C.SelectedMode == ModeSelect.Standard;
             bool relicMode = C.SelectedMode == ModeSelect.RelicMode;
             bool xpLeveling = C.SelectedMode == ModeSelect.LevelMode;
-            bool goldMode = C.SelectedMode == ModeSelect.MissionGoldMode;
             bool agendaMode = C.SelectedMode == ModeSelect.AgendaMode;
 
             ImGui.Text("Select Mode");
@@ -156,12 +233,6 @@ namespace ICE.Ui
                 C.Save();
             }
             IceGui.HelpMarker(HelpInfoText(ModeSelect.LevelMode));
-            if (ImGui.RadioButton("Gold Completion Grind", goldMode))
-            {
-                C.SelectedMode = ModeSelect.MissionGoldMode;
-                C.Save();
-            }
-            IceGui.HelpMarker(HelpInfoText(ModeSelect.MissionGoldMode));
             if (ImGui.RadioButton("Agenda Mode", agendaMode))
             {
                 C.SelectedMode = ModeSelect.AgendaMode;
@@ -177,7 +248,7 @@ namespace ICE.Ui
                     "Standard Mode \n" +
                     "-> Used to select which missions you want to grind. It'll priortize in the following order by default:\n" +
                     "-> Critical -> Provisional [Sequence/Timed/Weather] -> Standard [A->D] -> Mastery (if applicable)\n" +
-                    "-> Select which missions you want to do, and go at it.\n" +
+                    "-> Select which missions you want to do, and go at it. That's for all of your classes, and on the other planets too if you have MappingTheRealm (agenda goals stick to their own class + planet)\n" +
                     "-> If you would like to change the priority, set it in Settings -> Mission Priority",
                 ModeSelect.LevelMode =>
                     "Leveling Grind\n" +
@@ -196,12 +267,6 @@ namespace ICE.Ui
                     "Or if you wanted to do the relic on WVR -> Then farm score on BTN -> Farm credits on BSM\n" +
                     "Really is the \"I want to do this order of things\" kind of thing.\n" +
                     "Note. I'm not responsible if you leave this on and get banned for it. I'm not one for leaving things at their pc, but people are watching always. Keep this in mind",
-                ModeSelect.MissionGoldMode =>
-                    "Gold Completion Mode\n" +
-                    "-> Will automatically pick all the missions that you do not have currently gold, AND ONLY THOSE MISSIONS.\n" +
-                    "-> If it is apart of a sequence chain, it will grab the mission that are needed previously to help complete it, and the missions post if necessary\n" +
-                    "-> If it runs out of missions to reroll, it will just continually swap tabs until the mission is available (via provisional or critical)\n" +
-                    "**This will respect the want to grind off class provisionals, and criticals if you have those enabled",
                 _ => "???? For some reason we're missing this. Please Report this to I"
             };
         }

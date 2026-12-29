@@ -113,6 +113,7 @@ namespace ICE.Scheduler.Tasks
                     (
                         new(GamblingTime, "Time to go gambling!", Utils.TaskConfig),
                         new(CloseTalk, "Closing the talk window"),
+                        new(() => RunStatus.Stopped("Done at the wheel")),
                         new(() => SchedulerMain.State = IceState.Idle)
                     );
             }
@@ -121,41 +122,13 @@ namespace ICE.Scheduler.Tasks
                 // If this is the case, then we're here to initalize the gamba
                 P.TaskManager.EnqueueMulti
                     (
-                        new(Gamba_PathTo, "Pathing to the gamba NPC"),
+                        new(() => Task_NavmeshMove.Task_NavToNpc(NpcData.NpcType.Gamba), "Pathing to the gamba NPC"),
                         new(TalkToGambaNpc, "Talk to the Gamba NPC"),
                         new(SelectGamba, "Selecting the options to go to gamba"),
                         new(GamblingTime, "Time to go gambling!", Utils.TaskConfig),
                         new(CloseTalk, "Closing the talk window")
                     );
             }
-        }
-        private static bool? Gamba_PathTo()
-        {
-            string handle = "Task_Gamba: PathTo";
-            var zoneId = Player.Territory;
-
-            if (NpcData.TryGetNpc(Player.Territory.RowId, NpcData.NpcType.Gamba, out var npcEntry))
-            {
-                Vector3 randomPos = NpcData.GetRandomPointInCircle(npcEntry.Location_Circle, 0.5f);
-                if (!Task_NavmeshMove.Task_NavTo(randomPos, distance: 5, npcLoc: npcEntry.Location_Npc).Value)
-                {
-                    if (IceThrottler.Throttle("Repair move message", 1000))
-                        IceLogging.Verbose($"Pathing to repair NPC. Current distance: {Player.DistanceTo(npcEntry.Location_Npc)}", handle);
-                }
-                else
-                {
-                    IceLogging.Debug("We're close enough to the repair npc! Continuing on", handle);
-                    return true;
-                }
-            }
-            else
-            {
-                if (IceThrottler.Throttle("Error message: NPC", 5000))
-                    IceLogging.Error("Hey! We don't have this npc coded yet, which means I forgot bout it, could you let me know\n" +
-                                     $"Planet Territory ID: {Player.Territory.RowId}", handle);
-            }
-
-            return false;
         }
         private static bool? TalkToGambaNpc()
         {

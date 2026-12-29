@@ -39,6 +39,7 @@ public sealed partial class ICE : IDalamudPlugin
 
     // Taskmanager from Ecommons
     internal TaskManager TaskManager;
+    internal TaskManager NavTask; // Only for traveling, see Task_Travel
 
     // Internal IPC's that I use for... well plugins. 
     internal LifestreamIPC Lifestream;
@@ -90,6 +91,7 @@ public sealed partial class ICE : IDalamudPlugin
         NotificationIPC = new();
 
         TaskManager = new(new(showDebug: false, timeLimitMS: 10 * 60 * 3000));
+        NavTask = new(new(showDebug: false, timeLimitMS: 10 * 60 * 3000));
 
         // timer stuff
         MissionTimer = new MissionTimer();
@@ -215,7 +217,7 @@ public sealed partial class ICE : IDalamudPlugin
                 GlamourIpc.SetClownHead();
             }
         }
-        else if (!Player.Available)
+        else if (!Player.Available && !Task_Travel.ChangingPlanet)
         {
             if (SchedulerMain.State != IceState.Idle)
                 PlayerHandlers.DisablePlugin();
@@ -231,8 +233,12 @@ public sealed partial class ICE : IDalamudPlugin
         }
         else
         {
-            if (SchedulerMain.State != IceState.Idle)
+            // Going to another planet can take us through other zones, anything else means we left
+            if (SchedulerMain.State != IceState.Idle && !Task_Travel.ChangingPlanet)
+            {
                 SchedulerMain.DisablePlugin();
+                RunStatus.Stopped("You're not on one of the planets anymore");
+            }
         }
 
         if (SchedulerMain.State == IceState.Idle && !GenericManager.Pandora_WasRestored)

@@ -8,7 +8,8 @@ public partial class Config
     public class AgendaInfo
     {
         public PlaylistOptions SelectedOption { get; set; } = PlaylistOptions.None;
-        public ModeSelect SelectedMode { get; set; } = ModeSelect.Standard;
+        private ModeSelect selectedMode = ModeSelect.Standard;
+        public ModeSelect SelectedMode { get => selectedMode; set => selectedMode = value.OrStandard(); }
         public uint SelectedJob { get; set; } = 8;
         public int SelectedRelicLevel { get; set; } = 17;
         public int CreditAmount { get; set; } = 30_000;

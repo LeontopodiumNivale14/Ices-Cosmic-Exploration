@@ -63,6 +63,7 @@ namespace ICE.Scheduler.Tasks
                         if (IceThrottler.Throttle("Timed out message"))
                             IceLogging.Debug("Mission is either timed out, or out of resources. So going to force a turnin", tag);
                         SchedulerMain.State = IceState.AbandonMission;
+                        RunStatus.Ending("It timed out, or there's nothing left to do it with");
                         P.TaskManager.Tasks.Clear();
                         return true;
                     }
@@ -203,6 +204,7 @@ namespace ICE.Scheduler.Tasks
             {
                 IceLogging.Debug("Mission is either timed out, or out of resources. So going to force a turnin", tag);
                 SchedulerMain.State = IceState.AbandonMission;
+                RunStatus.Ending("It timed out, or there's nothing left to do it with");
                 P.TaskManager.Tasks.Clear();
                 return true;
             }
@@ -340,6 +342,7 @@ namespace ICE.Scheduler.Tasks
             {
                 IceLogging.Debug("Mission is either timed out, or out of resources. So going to force a turnin", tag);
                 SchedulerMain.State = IceState.AbandonMission;
+                RunStatus.Ending("It timed out, or there's nothing left to do it with");
                 P.TaskManager.Tasks.Clear();
                 return true;
             }
@@ -471,12 +474,14 @@ namespace ICE.Scheduler.Tasks
                 if (CosmicHandler.IsMissionTimedOut())
                 {
                     SchedulerMain.State = IceState.AbandonMission;
+                    RunStatus.Ending("The time ran out");
                     P.TaskManager.Tasks.Clear();
                     return true;
                 }
                 else if (rank == MissionRank.Failed)
                 {
                     SchedulerMain.State = IceState.AbandonMission;
+                    RunStatus.Ending("It timed out, or there's nothing left to do it with");
                     P.TaskManager.Tasks.Clear();
                     return true;
                 }

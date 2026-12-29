@@ -97,6 +97,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     IceLogging.Info("We are reporting to be out of bait, proceeding to abandon/turnin mission");
                     SchedulerMain.State = IceState.AbandonMission;
+                    RunStatus.Ending("You're out of bait");
                     SafetyThrottle = 0;
                     return true;
                 }
@@ -203,6 +204,7 @@ namespace ICE.Scheduler.Tasks
 
                     IceLogging.Info("If we've gotten here, that means we're out of bait. Proceeding to turnin/abandon the mission");
                     SchedulerMain.State = IceState.AbandonMission;
+                    RunStatus.Ending("You're out of bait");
                     P.TaskManager.Tasks.Clear();
                     return true;
                 }
@@ -228,6 +230,7 @@ namespace ICE.Scheduler.Tasks
             {
                 IceLogging.Info("If we've gotten here, that means we're out of bait. Proceeding to turnin/abandon the mission");
                 SchedulerMain.State = IceState.AbandonMission;
+                RunStatus.Ending("You're out of bait");
                 P.TaskManager.Tasks.Clear();
                 return true;
             }

@@ -28,7 +28,11 @@ namespace ICE.Scheduler
                 Mission_Settings.RelicRun = null;
             }
 
+            RunStatus.Clear();
             CraftPivotHandler.Reset();
+            Task_CheckMissions.Reset();
+            Task_OtherPlanets.Reset();
+            Task_Travel.ResetFailedPlanets();
             State = Start;
             IceLogging.Info($"Setting State to: {State} / Enabling Plugin");
             Mission_Settings.SelectedJob = (uint)Player.Job;
@@ -49,7 +53,8 @@ namespace ICE.Scheduler
             State = IceState.Idle;
             P.TaskManager.Abort();
             GenericManager.RestorePandoraStates();
-            Movement.Stop();
+            Task_Travel.Stop();
+            RunStatus.Clear();
 
             return true;
         }
@@ -65,6 +70,7 @@ namespace ICE.Scheduler
         {
             if (P.TaskManager.NumQueuedTasks == 0 && State != Idle)
             {
+                RunStatus.StepStarted();
                 switch (State)
                 {
                     case Gambling: Task_Gamba.Enqueue(); break;
@@ -84,7 +90,11 @@ namespace ICE.Scheduler
                     case DualClass: Task_DualClass.Enqueue(); break;
                     case ManualMode: Task_Manual.Enqueue(); break;
                     case ArtifactSearch: Task_ArtifactSearch.Enqueue_DroneCheck(); break;
-                    default: DisablePlugin(); break;
+                    default:
+                        var unknown = State;
+                        DisablePlugin();
+                        RunStatus.Stopped($"It ended up in a state that I can't do anything with ({unknown})");
+                        break;
                 }
             }
         }

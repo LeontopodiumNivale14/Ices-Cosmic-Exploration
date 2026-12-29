@@ -120,6 +120,8 @@ internal static class MissionDetails
     {
         if (UnsupportedMissions.Ids.Contains(missionId))
             Warning(MissionUi.Red, "This one is missing stuff that it needs to work. It could be planet locked, or it just needs mapped out.");
+        if (FishingHandler.Problem(missionId, info) != null)
+            Warning(MissionUi.Red, "This one needs AutoHook to do the fishing, so it gets skipped until that's installed + turned on.");
         if (info.IsFishMission && !GatheringUtil.FishingPreset.ContainsKey(missionId))
             Warning(MissionUi.Orange, "There's no built in fishing preset for this one yet.");
         if (info.Attributes.HasFlag(MissionAttributes.Collectables) && !QuestCheck.CollectablesUnlocked())

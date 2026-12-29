@@ -47,6 +47,8 @@ internal static class All_Missions
     private static List<(MissionRow Row, RowValue Value)> Filtered = new();
     private static (ItemFilter Planets, JobFilter Jobs, uint Job, int Added) BuiltFrom;
     private static bool Dirty = true;
+    private static int CanAddCount;
+    private static int UndoCount;
     private static long NextRefresh;
 
     private static uint SelectedId;
@@ -117,6 +119,8 @@ internal static class All_Missions
                 .Select(x => x.Row),
         };
         Filtered = sorted.Select(x => (x, GetValue(x))).ToList();
+        CanAddCount = Filtered.Count(x => MissionData.CanAdd(x.Row.Id));
+        UndoCount = MissionData.UndoCount;
 
         if (SelectedId == 0 && Filtered.Count > 0)
             Select(Filtered[0].Row.Id, false);
@@ -514,7 +518,7 @@ internal static class All_Missions
 
         ImGui.Separator();
         ImGui.AlignTextToFramePadding();
-        ImGui.TextDisabled($"{Filtered.Count:N0} of {MissionData.Rows.Count:N0}");
+        DrawCountAndAddAll();
         DrawSort();
 
         IceGui.Icon(FontAwesomeIcon.Eye, MissionUi.BoardColor);
@@ -526,10 +530,49 @@ internal static class All_Missions
             ImGui.SetTooltip(legend);
     }
 
+    // Has to stay on one line together with the sorting, so it uses shorter text if the list is too narrow
+    private static void DrawCountAndAddAll()
+    {
+        var style = ImGui.GetStyle();
+        var room = ImGui.GetContentRegionAvail().X - 80f * ImGuiHelpers.GlobalScale - 10f; // The least that sorting needs
+        var count = $"{Filtered.Count:N0} of {MissionData.Rows.Count:N0}";
+        var add = $"Add all ({CanAddCount:N0})";
+        var undoWidth = UndoCount > 0 ? MissionUi.IconSize.X + style.ItemSpacing.X : 0f;
+
+        float Width() => ImGui.CalcTextSize(count).X + style.ItemSpacing.X + MissionUi.ButtonWidth(add) + undoWidth;
+        if (Width() > room)
+            add = $"+{CanAddCount:N0}";
+        if (Width() > room)
+            count = $"{Filtered.Count:N0}";
+
+        ImGui.TextDisabled(count);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"Showing {Filtered.Count:N0} of {MissionData.Rows.Count:N0} missions");
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(CanAddCount == 0))
+        {
+            if (ImGui.Button($"{add}###AddAll"))
+                MissionData.AddAll(Filtered.Select(x => x.Row.Id));
+        }
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+        {
+            ImGui.SetTooltip(CanAddCount == 0 ? "Everything in this list is already added"
+                : $"Adds all {CanAddCount:N0} missions in this list that aren't added yet, also the ones that you'd have to scroll to.\n" +
+                    "If one is part of a sequence, the ones before it get added too (even if they're filtered out)");
+        }
+
+        if (UndoCount == 0)
+            return;
+        ImGui.SameLine();
+        if (MissionUi.IconButton(FontAwesomeIcon.Undo, "Undo add all", $"Takes the {UndoCount:N0} missions from the last time back out. Leaves everything else alone"))
+            MissionData.UndoAddAll();
+    }
+
     private static void DrawSort()
     {
         var right = ImGui.GetContentRegionMax().X;
-        var left = ImGui.GetItemRectSize().X + 10f;
+        var left = ImGui.GetItemRectMax().X - ImGui.GetWindowPos().X + 10f;
         var width = MathF.Max(80f * ImGuiHelpers.GlobalScale, MathF.Min(170f * ImGuiHelpers.GlobalScale, right - left));
         ImGui.SameLine(MathF.Max(left, right - width));
         ImGui.SetNextItemWidth(width);

@@ -287,7 +287,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
         private static bool? MovetoFlag()
         {
-            if (Task_NavmeshMove.Task_NavTo(customDestination, stayMounted: true).Value)
+            if (Task_NavmeshMove.Task_NavTo(customDestination, stayMounted: true))
             {
                 return true;
             }

@@ -58,7 +58,6 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                     bool standard = C.SelectedMode == ModeSelect.Standard;
                     bool relicMode = C.SelectedMode == ModeSelect.RelicMode;
                     bool xpLeveling = C.SelectedMode == ModeSelect.LevelMode;
-                    bool goldMode = C.SelectedMode == ModeSelect.MissionGoldMode;
                     bool agendaMode = C.SelectedMode == ModeSelect.AgendaMode;
 
 
@@ -73,11 +72,6 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                     {
                         modeType = "Leveling Grind";
                         modeIcon = FontAwesomeIcon.Leaf;
-                    }
-                    else if (goldMode)
-                    {
-                        modeType = "Gold Completion Grind";
-                        modeIcon = FontAwesomeIcon.Trophy;
                     }
                     else if (agendaMode)
                     {
@@ -422,7 +416,6 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                 ModeSelect.RelicMode => "Relic Grind Mode",
                 ModeSelect.LevelMode => "Leveling Mode",
                 // ModeSelect.ScoreMode => "Scoring Mode",
-                ModeSelect.MissionGoldMode => "Gold Completion Mode",
                 ModeSelect.AgendaMode => "Cosmic Agenda Mode",
                 _ => $"??? {mode}"
             };
@@ -637,7 +630,7 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
                         {
                             foreach (ModeSelect option in Enum.GetValues(typeof(ModeSelect)))
                             {
-                                if (option == ModeSelect.AgendaMode || option == ModeSelect.MissionGoldMode)
+                                if (option == ModeSelect.AgendaMode)
                                     continue;
                                 else
                                 {

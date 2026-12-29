@@ -71,6 +71,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     // This means we've ran out of crates. Going to just exit out and abandon
                     SchedulerMain.State = IceState.AbandonMission;
+                    RunStatus.Ending("You're out of crates");
                     P.TaskManager.Tasks.Clear();
                     IceLogging.Info("We've ran out of crates. Proceeding to turnin/abandon mission");
                     return true;

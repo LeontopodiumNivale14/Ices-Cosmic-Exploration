@@ -10,7 +10,12 @@ namespace ICE.Scheduler.Tasks
         {
             P.TaskManager.Enqueue(() => AbandonMission(), "Abandoning the current mission");
             P.TaskManager.Enqueue(() => Task_TurninMission.GoldCheck(), "Checking post mission state + gold state condition");
-            P.TaskManager.Enqueue(() => Task_TurninMission.CommandCheck(), "Checking for post mission commands");
+            // The dual class ones can leave you on the other class
+            if (Mission_Settings.Mode is ModeSelect.RelicMode or ModeSelect.LevelMode)
+                P.TaskManager.Enqueue(() => Task_TurninMission.JobSwapCheck(), "Swapping back to your class");
+            // A reroll isn't really doing a mission, so those don't count
+            if (!ForceAbandon)
+                P.TaskManager.Enqueue(() => Task_TurninMission.CommandCheck(), "Checking for post mission commands");
             if (C.DelayGrabMission)
                 P.TaskManager.EnqueueDelay(C.DelayIncrease);
         }
@@ -30,6 +35,9 @@ namespace ICE.Scheduler.Tasks
                         P.MissionTimer.CompleteMission();
                     else
                         P.MissionTimer.AbandonMission();
+
+                    if (WasAbandoned)
+                        Task_OtherPlanets.MissionFailed(Task_TurninMission.PreviousMissionId);
 
                     Mission_Settings.TurninState = TurninState.None;
 
@@ -74,6 +82,8 @@ namespace ICE.Scheduler.Tasks
                     }
                         
 
+                    if (!ForceAbandon)
+                        RunStatus.Set($"Turning in {RunStatus.MissionName(CosmicHelper.CurrentLunarMission)}", $"It can't keep going, but it's at {rank} so it still counts", CosmicHelper.CurrentLunarMission);
                     IceLogging.Debug("Reporting the mission", tag);
                     ReportMissionInstance();
                     WasAbandoned = false;

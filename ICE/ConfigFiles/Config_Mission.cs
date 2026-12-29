@@ -5,7 +5,8 @@ namespace ICE.ConfigFiles;
 
 public partial class Config
 {
-    public ModeSelect SelectedMode { get; set; } = ModeSelect.Standard;
+    private ModeSelect selectedMode = ModeSelect.Standard;
+    public ModeSelect SelectedMode { get => selectedMode; set => selectedMode = value.OrStandard(); }
     public bool OnlyGrabMission_Debug { get; set; } = false;
     public int TargetLevel { get; set; } = 100;
     public bool StopWhenLevel { get; set; } = false;
@@ -49,7 +50,9 @@ public partial class Config
     public Dictionary<string, List<uint>> Mission_Playlist { get; set; } = new();
     public List<string> MissionGroups_Toggled { get; set; } = new(); // Sections on My Missions that aren't how they start out (open/folded)
 
-    public bool GrindAllProvisionals { get; set; } = true;
+    public bool GrindAllProvisionals { get; set; } = true; // Only for the agenda goals, Standard always does all of them
+    public bool OtherPlanet_DoEverything { get; set; } = false; // The rest of your missions over there too
+    public int OtherPlanet_LeaveEarly { get; set; } = 0; // Minutes before the weather/time starts
     public bool GrindOffClassRedAlert { get; set; } = false;
     public bool Relic_IncludeCriticals { get; set; } = true;
     public bool DisableHub_Critical { get; set; } = false;

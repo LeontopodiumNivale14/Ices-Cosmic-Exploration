@@ -34,10 +34,6 @@ public static class CosmicMoonContent
     public static bool HasNpcData(uint territoryId) =>
         NpcData.MoonNpcs.ContainsKey(territoryId);
 
-    public static bool HasPlanetAethernet(uint territoryId) =>
-        Task_NavmeshMove.PlanetAethernet.ContainsKey(territoryId)
-        && Task_NavmeshMove.PlanetAethernet[territoryId].Count > 0;
-
     public static bool HasRedAlertAnnouncements(uint territoryId) =>
         AnnouncementHandlers.HasRedAlertData(territoryId);
 
@@ -83,8 +79,6 @@ public static class CosmicMoonContent
                 tags.Add("leveling");
             if (MoonRegistery.HasUnlockContent(moon))
                 tags.Add("unlock list");
-            if (HasPlanetAethernet(territoryId))
-                tags.Add("aethernet");
             if (HasGatheringRoutes(territoryId))
                 tags.Add("gather routes");
             if (HasFishingHoles(territoryId))
@@ -117,7 +111,7 @@ public static class CosmicMoonContent
     }
 
     /// <summary>
-    /// Startup sanity check: every registry moon should have NPCs, aethernet, etc.
+    /// Startup sanity check: every registry moon should have NPCs etc.
     /// Logs warnings for missing authored content (gather YAML, fish holes, red-alert coords).
     /// Watch the [CosmicMoonContent] line on plugin load — Auxesia will look thin until you fill data.
     /// </summary>
@@ -151,9 +145,6 @@ public static class CosmicMoonContent
             if (moon.HasCosmodrome && !NpcData.TryGetNpc(territoryId, NpcData.NpcType.Drone, out _))
                 IceLogging.Warning($"[CosmicMoonRegistry] {moon.DisplayName} has cosmodrome but no Drone NPC");
 
-            if (!HasPlanetAethernet(territoryId))
-                IceLogging.Warning($"[CosmicMoonRegistry] {moon.DisplayName} ({territoryId}) has no PlanetAethernet entries");
-
             // Colleague-owned gaps — info only, not a hard failure
             if (!HasFishingHoles(territoryId) && CosmicInfo.Missions.Values.Any(x => x.MapInfo.TerritoryId == territoryId && x.Jobs.Contains(18)))
                 IceLogging.Info($"[CosmicMoonRegistry] {moon.DisplayName} has fisher missions but no MoonFishingLocations entry yet");
@@ -179,12 +170,6 @@ public static class CosmicMoonContent
         {
             if (!MoonRegistery.IsKnownCosmicTerritory(territoryId))
                 IceLogging.Warning($"[CosmicMoonRegistry] NpcInfo has territory {territoryId} but it is not in CosmicMoonRegistry.All");
-        }
-
-        foreach (var territoryId in Task_NavmeshMove.PlanetAethernet.Keys)
-        {
-            if (!MoonRegistery.IsKnownCosmicTerritory(territoryId))
-                IceLogging.Warning($"[CosmicMoonRegistry] PlanetAethernet has territory {territoryId} but it is not in CosmicMoonRegistry.All");
         }
 
         foreach (var territoryId in GatheringUtil.MoonFishingLocations.Keys)

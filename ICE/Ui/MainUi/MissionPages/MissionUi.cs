@@ -5,6 +5,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Reflection;
 using static ICE.ConfigFiles.Config;
@@ -13,7 +14,8 @@ namespace ICE.Ui.MainUi.MissionPages;
 
 /// <summary>What the right side of a row shows. Pills = the tool xp ones, those go in front of the text. The goal goes in front of the text if there is one</summary>
 /// <param name="XpNeeds">If this is set, the kinds of tool xp that aren't needed get faded out</param>
-internal sealed record RowValue(string Text, Vector4? Color = null, List<KeyValuePair<int, int>>? Pills = null, string Goal = "", Dictionary<int, float>? XpNeeds = null)
+/// <param name="Planet">Shows the icon of this planet in front of the name, for the ones that aren't on yours. 0 = nothing</param>
+internal sealed record RowValue(string Text, Vector4? Color = null, List<KeyValuePair<int, int>>? Pills = null, string Goal = "", Dictionary<int, float>? XpNeeds = null, uint Planet = 0)
 {
     public static readonly RowValue Empty = new(string.Empty);
 }
@@ -80,6 +82,12 @@ internal static class MissionUi
                 draw.AddImage(jobInfo.JobIcon.GetWrapOrEmpty().Handle, new Vector2(x, iconY), new Vector2(x, iconY) + iconSize);
             x += iconSize.X + 2f * scale;
         }
+        if (MoonRegistery.TryGetMoon(value.Planet, out var planet))
+        {
+            var texture = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), planet.IconResource).GetWrapOrEmpty();
+            draw.AddImage(texture.Handle, new Vector2(x, iconY), new Vector2(x, iconY) + iconSize);
+            x += iconSize.X + 2f * scale;
+        }
         x += gap;
 
         // Right side, whatever you're sorting by
@@ -128,6 +136,8 @@ internal static class MissionUi
         {
             using var tooltip = ImRaii.Tooltip();
             ImGui.TextUnformatted(info.Name);
+            if (value.Planet != 0)
+                ImGui.TextDisabled($"On {MoonRegistery.GetDisplayName(value.Planet)}");
             if (running)
                 ImGui.TextColored(Green, "You're on this one right now");
             else if (onBoard)
@@ -516,6 +526,39 @@ internal static class MissionUi
     {
         NextItem(IconSize.X);
         return IceGui.IconToggle(icon, name, on, $"{name}: {(on ? "ON" : "OFF")}\n{tooltip}");
+    }
+
+    /// <summary>Same look as the icon toggles, but with a short label next to it. Only draws the state, you need to flip it yourself</summary>
+    /// <param name="newLine">For the first one in a row, the rest go next to each other until there's no room</param>
+    public static bool LabelToggle(FontAwesomeIcon icon, string id, string label, string tooltip, bool on, bool newLine = false)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var style = ImGui.GetStyle();
+        var height = ImGui.GetFrameHeight();
+        var size = new Vector2(height + ImGui.CalcTextSize(label).X + style.FramePadding.X * 2, height);
+
+        if (!newLine)
+            NextItem(size.X);
+        var pos = ImGui.GetCursorScreenPos();
+        var clicked = ImGui.InvisibleButton($"##{id}", size);
+        var hovered = ImGui.IsItemHovered();
+        if (hovered)
+            ImGui.SetTooltip(tooltip);
+
+        var background = !on ? ImGui.GetColorU32(ImGuiCol.Button, hovered ? 0.7f : 0.35f)
+            : ImGui.IsItemActive() ? ImGui.GetColorU32(ImGuiCol.ButtonActive)
+            : ImGui.GetColorU32(hovered ? ImGuiCol.ButtonHovered : ImGuiCol.Button);
+        var border = on ? ImGui.GetColorU32(Theme_Colors.Accent) : ImGui.GetColorU32(ImGuiCol.Border);
+        var color = style.Colors[(int)ImGuiCol.Text];
+        if (!on)
+            color.W *= hovered ? 0.8f : 0.45f;
+
+        var draw = ImGui.GetWindowDrawList();
+        draw.AddRectFilled(pos, pos + size, background, style.FrameRounding);
+        draw.AddRect(pos, pos + size, border, style.FrameRounding, ImDrawFlags.None, (on ? 1.5f : 1f) * scale);
+        PaintIconCentered(draw, icon, pos + new Vector2(style.FramePadding.X * 0.5f, 0), new Vector2(height), color);
+        draw.AddText(pos + new Vector2(height + style.FramePadding.X, (height - ImGui.GetTextLineHeight()) * 0.5f), ImGui.GetColorU32(color), label);
+        return clicked;
     }
 
     public static bool IconButton(FontAwesomeIcon icon, string name, string tooltip = "")

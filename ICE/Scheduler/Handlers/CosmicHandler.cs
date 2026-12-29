@@ -261,15 +261,6 @@ namespace ICE.Utilities
 
             return selectedInfo;
         }
-        internal static unsafe bool IsMissionGold(uint missionId)
-        {
-            var managerPtr = WKSManager.Instance();
-            if (managerPtr == null) return false;
-
-            var isGold = managerPtr->IsMissionGolded(missionId);
-
-            return isGold;
-        }
         internal static unsafe CosmicHelper.Status MissionStatus(uint missionId)
         {
             var managerPtr = WKSManager.Instance();

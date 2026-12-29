@@ -436,7 +436,7 @@ namespace ICE.Scheduler.Tasks
 
             var location = gatherInfo[Mission_Settings.nodeCounter];
 
-            if (!Task_NavmeshMove.Task_GatherMove(location).Value)
+            if (!Task_NavmeshMove.Task_GatherMove(location))
             {
                 UseCordial();
                 return false;
@@ -451,6 +451,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     IceLogging.Info($"We've managed to time out the mission. Going to attempt to turnin, and abandon if not", "[Gathering: Open Gathering Menu]");
                     SchedulerMain.State = IceState.AbandonMission;
+                    RunStatus.Ending("The time ran out");
                     P.TaskManager.Tasks.Clear();
                     return true;
                 }

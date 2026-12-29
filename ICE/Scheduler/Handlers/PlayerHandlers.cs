@@ -46,7 +46,7 @@ internal static unsafe class PlayerHandlers
             UseSprint();
         }
 
-        if ((!PlayerHelper.IsInCosmicZone()) && SchedulerMain.State != IceState.Idle)
+        if ((!PlayerHelper.IsInCosmicZone()) && SchedulerMain.State != IceState.Idle && !Task_Travel.ChangingPlanet)
         {
             DisablePlugin();
         }
@@ -73,8 +73,13 @@ internal static unsafe class PlayerHandlers
             if (PlayerHelper.IsInCosmicZone() && !PlayerFirstCosmicZone)
             {
                 PlayerFirstCosmicZone = true;
-                P.TaskManager.EnqueueDelay(1000);
-                P.TaskManager.Enqueue(() => InitiateFirstCosmic(), "Waiting for player to be available");
+
+                // Already running means that we traveled here ourselves, and pressing start again would reset that run
+                if (SchedulerMain.State == IceState.Idle && Task_Travel.Status != TravelStatus.Traveling)
+                {
+                    P.TaskManager.EnqueueDelay(1000);
+                    P.TaskManager.Enqueue(() => InitiateFirstCosmic(), "Waiting for player to be available");
+                }
             }
             if (PlayerFirstCosmicZone && !PlayerHelper.IsInCosmicZone())
                 PlayerFirstCosmicZone = false;
@@ -86,7 +91,8 @@ internal static unsafe class PlayerHandlers
     {
         if (Player.Interactable && Player.Available)
         {
-            SchedulerMain.EnablePlugin();
+            if (SchedulerMain.State == IceState.Idle)
+                SchedulerMain.EnablePlugin();
             return true;
         }
 
@@ -99,6 +105,7 @@ internal static unsafe class PlayerHandlers
         {
             P.TaskManager.Abort();
             SchedulerMain.DisablePlugin();
+            RunStatus.Stopped("You left the planet, or there was a loading screen that I didn't expect");
         }
         PlayerFirstCosmicZone = false;
     }
