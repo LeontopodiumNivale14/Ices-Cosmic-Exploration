@@ -115,7 +115,7 @@ namespace ICE.Scheduler.Tasks
 
         /// <summary>
         /// Your own Standard run does everything that's on your list: every class, and the other planets too. <br></br>
-        /// Leveling, Relic Grind, and the agenda goals are for one class on the planet you're on, so those never do
+        /// Leveling and Relic Grind are for one class on the planet you're on, so those never do. The agenda has its own way of picking (GoalOrder)
         /// </summary>
         public static bool DoesEverything => C.SelectedMode == ModeSelect.Standard && Mission_Settings.RelicRun == null;
 
@@ -136,7 +136,7 @@ namespace ICE.Scheduler.Tasks
 
             // These can be for a different class (Leveling + Relic Grind don't look at this, those only do their own)
             var everyClass = mode == ModeSelect.Standard && DoesEverything;
-            var classAllowed = hasJob || (mission.IsProvisional ? everyClass || C.GrindAllProvisionals
+            var classAllowed = hasJob || (mission.IsProvisional ? everyClass
                 : mission.IsCritical ? C.GrindOffClassRedAlert
                 : everyClass && TypeOf(mission) == MissionTypes.Standard);
             var classProblem = !classAllowed ? wrongClass : FishingHandler.Problem(missionId, mission) ?? (hasJob && !dualClass ? null : MissingGearset());
@@ -565,7 +565,7 @@ namespace ICE.Scheduler.Tasks
             return $"It's in your missions, and {kind} was the highest thing in your priority order that was available";
         }
 
-        private static (uint, string)? PickForLeveling(List<uint> missions, MissionBoard board, MissionPlayer player, Action<string>? log)
+        public static (uint MissionId, string Reason)? PickForLeveling(List<uint> missions, MissionBoard board, MissionPlayer player, Action<string>? log)
         {
             var levelingMission = missions.FirstOrDefault();
             if (levelingMission != 0 && board.Basic.Contains(levelingMission))
@@ -682,7 +682,7 @@ namespace ICE.Scheduler.Tasks
         }
 
         /// <summary>If the higher ranks aren't unlocked yet, then that comes before anything else in relic mode</summary>
-        private static (uint, string)? RankToUnlock(MissionBoard board, MissionPlayer player, Action<string>? log)
+        public static (uint MissionId, string Reason)? RankToUnlock(MissionBoard board, MissionPlayer player, Action<string>? log)
         {
             if (board.Basic.Count == 0)
                 return null;

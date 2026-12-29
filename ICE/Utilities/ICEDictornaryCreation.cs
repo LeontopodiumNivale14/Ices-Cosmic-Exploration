@@ -414,6 +414,8 @@ public sealed partial class ICE
             C.Config_Versioning = 4;
             C.SaveDebounced();
         }
+
+        AgendaGoals.ConvertConfig();
     }
     public static void EnsureAllMission()
     {

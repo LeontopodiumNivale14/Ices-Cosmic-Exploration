@@ -15,7 +15,8 @@ namespace ICE.Ui.MainUi.MissionPages;
 /// <summary>What the right side of a row shows. Pills = the tool xp ones, those go in front of the text. The goal goes in front of the text if there is one</summary>
 /// <param name="XpNeeds">If this is set, the kinds of tool xp that aren't needed get faded out</param>
 /// <param name="Planet">Shows the icon of this planet in front of the name, for the ones that aren't on yours. 0 = nothing</param>
-internal sealed record RowValue(string Text, Vector4? Color = null, List<KeyValuePair<int, int>>? Pills = null, string Goal = "", Dictionary<int, float>? XpNeeds = null, uint Planet = 0)
+/// <param name="Tags">Short labels that go right after the name</param>
+internal sealed record RowValue(string Text, Vector4? Color = null, List<KeyValuePair<int, int>>? Pills = null, string Goal = "", Dictionary<int, float>? XpNeeds = null, uint Planet = 0, List<string>? Tags = null)
 {
     public static readonly RowValue Empty = new(string.Empty);
 }
@@ -119,7 +120,13 @@ internal static class MissionUi
         // On the board icon goes right after the name, and the name gets cut off if there's no room for both
         var onBoard = MissionData.IsOnBoard(row.Id);
         var eyeWidth = onBoard ? IconWidth(FontAwesomeIcon.Eye) + gap : 0f;
-        var nameRight = MathF.Max(x, right - eyeWidth);
+        var nameWidth = ImGui.CalcTextSize(info.Name).X;
+
+        // Tags get left out if they'd take up all of the room for the name, they're in the tooltip too
+        var tags = value.Tags ?? [];
+        var tagWidth = tags.Sum(TagWidth);
+        var showTags = tags.Count > 0 && right - eyeWidth - tagWidth - x >= MathF.Min(nameWidth, 90f * scale);
+        var nameRight = MathF.Max(x, right - eyeWidth - (showTags ? tagWidth : 0f));
         var running = CosmicHelper.CurrentLunarMission == row.Id;
 
         draw.PushClipRect(new Vector2(x, min.Y), new Vector2(nameRight, max.Y), true);
@@ -128,8 +135,17 @@ internal static class MissionUi
 
         if (onBoard)
         {
-            var eyeX = MathF.Min(x + ImGui.CalcTextSize(info.Name).X, nameRight) + gap;
+            var eyeX = MathF.Min(x + nameWidth, nameRight) + gap;
             PaintIcon(draw, FontAwesomeIcon.Eye, new Vector2(eyeX, textY), BoardColor);
+        }
+        if (showTags)
+        {
+            var tagX = MathF.Min(x + nameWidth, nameRight) + eyeWidth;
+            foreach (var tag in tags)
+            {
+                PaintTag(draw, new Vector2(tagX + gap, min.Y + 2f * scale), height - 4f * scale, tag);
+                tagX += TagWidth(tag);
+            }
         }
 
         if (hovered)
@@ -142,23 +158,64 @@ internal static class MissionUi
                 ImGui.TextColored(Green, "You're on this one right now");
             else if (onBoard)
                 ImGui.TextColored(BoardColor, "On your mission board right now");
+            if (tags.Count > 0)
+                ImGui.TextColored(Orange, string.Join(", ", tags));
         }
 
         return clicked;
     }
 
+    // With the space in front of it
+    private static float TagWidth(string tag) => ImGui.CalcTextSize(tag).X + 14f * ImGuiHelpers.GlobalScale;
+
+    private static void PaintTag(ImDrawListPtr draw, Vector2 pos, float height, string tag)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var size = new Vector2(ImGui.CalcTextSize(tag).X + 10f * scale, height);
+        draw.AddRectFilled(pos, pos + size, ImGui.GetColorU32(Orange with { W = 0.18f }), 4f * scale);
+        draw.AddText(pos + new Vector2(5f * scale, (height - ImGui.GetTextLineHeight()) * 0.5f), ImGui.GetColorU32(Orange), tag);
+    }
+
+    public static string ClassNames(MissionRate rate) => rate.From.Count > 2 ? $"{rate.From.Count} classes" : string.Join(" + ", rate.From.Select(CosmicHelper.GetJobName));
+
+    /// <summary>The turnin that a number is for + where it came from</summary>
+    public static string RateText(MissionRate rate)
+    {
+        var tier = rate.Tier switch
+        {
+            _ when !rate.KnownTier => "",
+            TurninState.SequenceGold => "Gold sequence, ",
+            TurninState.Bronze or TurninState.Silver or TurninState.Gold => $"{rate.Tier}, ",
+            _ => "",
+        };
+        var source = rate.Source switch
+        {
+            TimeSource.Own => "yours",
+            TimeSource.SameType => rate.Estimate ? "MIN/BTN twin" : $"same type, {ClassNames(rate)}",
+            TimeSource.Shared => "imported",
+            TimeSource.BuiltIn => "built in",
+            _ => "notes",
+        };
+        return $"{tier}{source}{(rate.Runs > 0 ? $" ({rate.Runs})" : "")}";
+    }
+
     private static void AddButton(uint missionId, float height, bool removeButton)
     {
         var added = MissionData.IsAdded(missionId);
+        if (AddButton("##add", height, added, removeButton ? "Remove from your missions" : added ? "Added, click to remove it" : "Add to your missions", removeButton))
+            MissionData.SetAdded(missionId, !added);
+    }
+
+    /// <summary>Only the button itself, you need to add/remove it yourself</summary>
+    public static bool AddButton(string id, float height, bool added, string tooltip, bool removeButton = false)
+    {
         var pos = ImGui.GetCursorScreenPos();
         var size = new Vector2(height);
-
-        if (ImGui.InvisibleButton("##add", size))
-            MissionData.SetAdded(missionId, !added);
+        var clicked = ImGui.InvisibleButton(id, size);
 
         var hovered = ImGui.IsItemHovered();
         if (hovered)
-            ImGui.SetTooltip(removeButton ? "Remove from your missions" : added ? "Added, click to remove it" : "Add to your missions");
+            ImGui.SetTooltip(tooltip);
 
         var draw = ImGui.GetWindowDrawList();
         var rounding = ImGui.GetStyle().FrameRounding;
@@ -171,6 +228,7 @@ internal static class MissionUi
 
         var icon = removeButton ? FontAwesomeIcon.Times : added ? FontAwesomeIcon.Check : FontAwesomeIcon.Plus;
         PaintIconCentered(draw, icon, pos, size, added || hovered ? color : ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
+        return clicked;
     }
 
     private static void DrawRowMenu(MissionRow row)

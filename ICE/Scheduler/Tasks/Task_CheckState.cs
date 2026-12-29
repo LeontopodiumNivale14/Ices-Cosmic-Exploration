@@ -34,7 +34,7 @@ namespace ICE.Scheduler.Tasks
 
             IceLogging.Verbose("We've started fresh from start (or atleast was in a state to start). So we're going to see where we need to go from here", tag);
 
-            var currentMode = Mission_Settings.RelicRun != null ? ModeSelect.AgendaMode : C.SelectedMode;
+            var currentMode = C.SelectedMode;
             var currentMissionId = CosmicHelper.CurrentLunarMission;
             if (CosmicHelper.CurrentLunarMission != 0)
                 UpdateMissionState(currentMissionId);
@@ -139,57 +139,16 @@ namespace ICE.Scheduler.Tasks
                     return false;
                 }
             }
+            else if (Mission_Settings.RelicRun != null)
+            {
+                P.TaskManager.Enqueue(() => RelicRunCheck(), "Checking the goal of the relic run");
+                return true;
+            }
             else if (currentMode == ModeSelect.AgendaMode)
             {
-                // A relic run only stops at its stage goal; the credit and gold stops belong to the user's own agenda.
-                if (Mission_Settings.RelicRun == null)
-                {
-                    if (C.StopOnceHitLunarCredits)
-                    {
-                        var territory = Player.Territory.RowId;
-                        if (!MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
-                            return false;
-
-                        PlayerHelper.GetItemCount(itemId, out var credits);
-                        if (credits >= C.LunarCreditsCap)
-                        {
-                            string message = $"You've either hit the Lunar Credit threshold, or gone above it.\n" +
-                                             $"Stopping I.C.E.";
-                            Notification(message);
-                            SchedulerMain.State = IceState.Idle;
-                            return true;
-                        }
-                    }
-                    if (C.StopOnceHitCosmoCredits && !C.BuyItems)
-                    {
-                        if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSHud>("WKSHud", out var hud) && hud.IsAddonReady && (hud.CosmoCredit >= C.CosmoCreditsCap))
-                        {
-                            Notification($"Stopping the plugin as you have {hud.CosmoCredit} Cosmocredits.");
-                            SchedulerMain.State = IceState.Idle;
-                            return true;
-                        }
-                    }
-
-                    if (TryStopWhenStandardMissionsGolded(tag) == true)
-                        return true;
-                }
-
-                IceLogging.Verbose("We're currently in agenda mode. We need to check to see if we have anything even in the agenda before we continue", tag);
-                if (Mission_Settings.Agenda.Count > 0)
-                {
-                    IceLogging.Verbose($"We have a task list that we need to complete! Going to swap over to check and see what goal we need to complete");
-                    P.TaskManager.Enqueue(() => AgendaCheck(), "Start Mode: Agenda Check");
-                    return true;
-                }
-                else
-                {
-                    IceLogging.Error($"We're currently set in agenda mode, and it says we have none... if you believe this is an error, and you can prove that" +
-                        $"you have setup your agenda to do as you want, please let me know <3", tag);
-                    Notification($"Agenda is currently empty. Please add items");
-                    SchedulerMain.State = IceState.Idle;
-                    P.TaskManager.Tasks.Clear();
-                    return true;
-                }
+                // The goals are what stops this one, so none of the stop when settings count here
+                P.TaskManager.Enqueue(() => Task_Goals.Check(), "Checking which goal to work on");
+                return true;
             }
             else
             {
@@ -387,120 +346,29 @@ namespace ICE.Scheduler.Tasks
             P.TaskManager.Tasks.Clear();
             return true;
         }
-        private static bool? AgendaCheck()
+        /// <summary>Started from another plugin, so it only cares about the one stage and none of your own goals or stop settings</summary>
+        private static bool? RelicRunCheck()
         {
-            string tag = "[Agenda Check]";
+            // Stopped in the meantime
+            if (Mission_Settings.RelicRun is not { } run)
+                return true;
 
-            var agenda = Mission_Settings.Agenda;
-            var relicProgress = CosmicHelper.Cosmic_ClassInfo();
-            PlayerHelper.GetItemCount(CosmicHelper.CosmoCreditItemId, out var creditAmount);
-            int planetCreditAmount = 10000;
-            var territory = Player.Territory.RowId;
-            if (PlayerHelper.IsInCosmicZone())
+            var stage = CosmicHelper.Cosmic_ClassInfo()[run.Job].Stage_Current;
+            if (stage >= run.TargetStage)
             {
-                if (MoonRegistery.TryGetPlanetCreditItemId(territory, out var planetCreditId))
-                    PlayerHelper.GetItemCount(planetCreditId, out planetCreditAmount);
+                IceLogging.Info($"The relic run is done, {CosmicHelper.GetJobName(run.Job)} is at stage {stage}", "[Relic Run]");
+                P.TaskManager.Tasks.Clear();
+                SchedulerMain.State = IceState.Idle;
+                RunStatus.Stopped($"The tool made it to stage {stage}");
+                return true;
             }
 
-            // Dronebits exist on Oizys and Auxesia only — TryGetValue avoids throwing on Sinus/Phaenna
-            int dronebitAmount = 5000;
-            if (MoonRegistery.TryGetDronebit(territory, out var dronebit))
-                PlayerHelper.GetItemCount(dronebit.creditId, out dronebitAmount);
-
-            IceLogging.Verbose("Checking to see which one we're going to start (if any)", tag);
-
-            foreach (var entry in agenda)
-            {
-                IceLogging.Verbose($"Checking:\n" +
-                    $"Job: {entry.SelectedJob}\n" +
-                    $"Agenda: {entry.SelectedMode}");
-
-                var job = entry.SelectedJob;
-                var relicInfo = relicProgress[job];
-
-                var relicLevel = relicInfo.Stage_Current;
-                var classScore = relicInfo.Score;
-                var masteryScore = relicInfo.Mastery;
-                var level = Player.GetLevel((Job)job);
-
-                bool MaxLevelExp = true;
-                foreach (var exp in relicInfo.CurrentExp)
-                {
-                    if (relicInfo.Stage_Current < relicInfo.Stage_Next)
-                    {
-                        MaxLevelExp = false;
-                        break;
-                    }
-
-                    if (exp.Value.Current != exp.Value.Max)
-                    {
-                        MaxLevelExp = false;
-                        break;
-                    }
-                }
-
-                var sheetInfo = CosmicInfo.Missions.Where(x => x.Value.Jobs.Contains(job))
-                    .Where(x => x.Value.MapInfo.TerritoryId == Player.Territory.RowId);
-
-                var totalCompleted = sheetInfo.Where(x => x.Value.CompletionStatus is CosmicHelper.Status.Completed).ToList().Count();
-                var totalMissions = sheetInfo.Count();
-
-                var goal = entry.SelectedOption;
-                bool achieved = false;
-
-                if (MoonRegistery.IsMaxRelicPlaylistGoal(goal))
-                    achieved = relicLevel >= MoonRegistery.GetMaxRelicGoal(goal);
-                else
-                achieved = goal switch
-                {
-                    PlaylistOptions.SelectedRelicLv => relicLevel >= entry.SelectedRelicLevel,
-                    PlaylistOptions.CreditAmount => creditAmount >= entry.CreditAmount,
-                    PlaylistOptions.PlanetAmount => planetCreditAmount >= entry.PlanetAmount,
-                    PlaylistOptions.DronebitAmount => dronebitAmount >= entry.DronebitAmount,
-                    PlaylistOptions.ClassLevel => level >= entry.ClassLevel,
-                    PlaylistOptions.ClassScore => classScore >= entry.ClassScore,
-                    PlaylistOptions.ToolMaxExp => MaxLevelExp,
-                    PlaylistOptions.GoldClassMissions => totalCompleted == totalMissions,
-                    PlaylistOptions.MasteryScore => masteryScore >= entry.ClassScore,
-                    _ => true
-                };
-
-                if (!achieved)
-                {
-                    var progress = goal switch
-                    {
-                        _ when MoonRegistery.IsMaxRelicPlaylistGoal(goal) => $"{relicLevel}/{MoonRegistery.GetMaxRelicGoal(goal)}",
-                        PlaylistOptions.SelectedRelicLv => $"{relicLevel}/{entry.SelectedRelicLevel}",
-                        PlaylistOptions.CreditAmount => $"{creditAmount}/{entry.CreditAmount}",
-                        PlaylistOptions.PlanetAmount => $"{planetCreditAmount}/{entry.PlanetAmount}",
-                        PlaylistOptions.DronebitAmount => $"{dronebitAmount}/{entry.DronebitAmount}",
-                        PlaylistOptions.ClassLevel => $"{level}/{entry.ClassLevel}",
-                        PlaylistOptions.ClassScore => $"{classScore}/{entry.ClassScore}",
-                        PlaylistOptions.ToolMaxExp or PlaylistOptions.GoldClassMissions => $"{achieved}",
-                        PlaylistOptions.MasteryScore => $"{masteryScore}/{entry.ClassScore}",
-                        _ => "?"
-                    };
-                    IceLogging.Info($"Priority has been found to achieve: {goal}. Going to aim to complete this goal", tag);
-                    IceLogging.Debug($"[Goal Check] {goal}: {progress} (achieved={achieved})", tag);
-                    Mission_Settings.Mode = entry.SelectedMode;
-                    Mission_Settings.SelectedJob = entry.SelectedJob;
-                    P.TaskManager.Enqueue(() => HubActivityCheck(), "Checking for reason to go to hub");
-                    return true;
-                }
-                else
-                {
-                    IceLogging.Info($"The following goal is complete, ignoring it: Goal: {goal} Job: {job}", tag);
-                }
-            }
-
-            IceLogging.Info("We've actually finished our agenda! Congrats. Stopping the process", tag);
-            P.TaskManager.Tasks.Clear();
-            SchedulerMain.State = IceState.Idle;
-            RunStatus.Stopped("Everything on your agenda is done");
-
+            Mission_Settings.Mode = ModeSelect.RelicMode;
+            Mission_Settings.SelectedJob = run.Job;
+            P.TaskManager.Enqueue(() => HubActivityCheck(), "Checking for reason to go to hub");
             return true;
         }
-        private static bool? HubActivityCheck()
+        internal static bool? HubActivityCheck()
         {
             string tag = "Task Check State: Hub Activity Check";
 
@@ -587,7 +455,8 @@ namespace ICE.Scheduler.Tasks
             {
                 BuyItems = true;
             }
-            if (C.TurninRelic || Mission_Settings.RelicRun != null)
+            var goalJob = Mission_Settings.SelectedJob;
+            if (Task_Goals.Running ? Task_Goals.ShouldTurnin(goalJob, relicProgress[goalJob].Stage_Current) : C.TurninRelic || Mission_Settings.RelicRun != null)
             {
                 var jobId = Mission_Settings.SelectedJob;
                 var relicInfo = relicProgress[jobId];
@@ -612,7 +481,7 @@ namespace ICE.Scheduler.Tasks
                         TurninRelic = isUpgradable && canTurnin;
                         IceLogging.Verbose($"Are we expecting to turnin the relic? | [{TurninRelic}]", tag);
                     }
-                    else
+                    else if (!Task_Goals.Running) // The goals already waited for it
                     {
                         if (IceThrottler.Throttle("Force update exp"))
                         {
@@ -624,7 +493,8 @@ namespace ICE.Scheduler.Tasks
             }
 
             // Only visiting this planet, so everything but the repairs can wait until we're back
-            if (Task_OtherPlanets.IsAway)
+            // (the goals don't go back, so that's only if you swapped to those in the middle of a trip)
+            if (Task_OtherPlanets.IsAway && !Task_Goals.Running)
                 BuyDrones = GambaWheel = BuyItems = TurninRelic = false;
 
             if (BuyDrones || GambaWheel || BuyItems || RepairVendor || TurninRelic)
@@ -650,7 +520,7 @@ namespace ICE.Scheduler.Tasks
 
             return true;
         }
-        private static void Notification(string chatMessage)
+        internal static void Notification(string chatMessage)
         {
             string chatTag = "[I.C.E.]";
             IceLogging.ChatInfo(chatMessage, chatTag);

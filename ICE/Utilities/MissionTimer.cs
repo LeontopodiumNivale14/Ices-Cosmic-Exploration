@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using FFXIVClientStructs.FFXIV.Client.Game.UI;
+using ICE.Utilities.Cosmic_Helper;
+using System.Collections.Generic;
 using System.Diagnostics;
 using static ICE.ConfigFiles.Config.MissionSettings;
 
@@ -7,6 +9,11 @@ public class MissionTimer
     private Stopwatch stopwatch;
     private uint currentMission;
     private bool isRunning;
+
+    // From the last turnin until the next one starts
+    private const int BetweenLimit = 20;
+    private static readonly TimeSpan LongestBetween = TimeSpan.FromMinutes(15);
+    private readonly Stopwatch sinceTurnin = new();
 
     public int TimeHistoryLimit => C.TimeHistoryLimit;
 
@@ -17,6 +24,15 @@ public class MissionTimer
 
     public void StartMission(uint missionId)
     {
+        if (sinceTurnin.IsRunning && sinceTurnin.Elapsed < LongestBetween && C.MissionConfig.TryGetValue(missionId, out var config))
+        {
+            config.TimesBetween.Add(Math.Round(sinceTurnin.Elapsed.TotalSeconds, 1));
+            if (config.TimesBetween.Count > BetweenLimit)
+                config.TimesBetween.RemoveRange(0, config.TimesBetween.Count - BetweenLimit);
+            MissionTimes.SetDirty();
+        }
+        sinceTurnin.Reset();
+
         currentMission = missionId;
         stopwatch.Restart();
         isRunning = true;
@@ -35,8 +51,24 @@ public class MissionTimer
 
         UpdateMissionStats(currentMission, duration);
         currentMission = 0;
+        sinceTurnin.Restart();
 
         return duration;
+    }
+
+    /// <summary>It got stopped, so whatever happens until the next mission isn't rerolling</summary>
+    public void Stopped() => sinceTurnin.Reset();
+
+    private static unsafe int[]? GearStats()
+    {
+        var player = PlayerState.Instance();
+        if (player == null)
+            return null;
+
+        // Same numbers as in the BaseParam sheet
+        int[] wanted = CosmicHelper.CrafterJobList.Contains((uint)Player.Job) ? [70, 71, 11]
+            : CosmicHelper.GatheringJobList.Contains((uint)Player.Job) ? [72, 73, 10] : [];
+        return wanted.Length == 0 ? null : wanted.Select(x => (int)player->Attributes[x]).ToArray();
     }
 
     private void UpdateMissionStats(uint missionId, TimeSpan duration)
@@ -53,6 +85,7 @@ public class MissionTimer
         {
             Time = duration.TotalSeconds,
             State = Mission_Settings.TurninState,
+            Stats = GearStats(),
         });
 
         if (Mission_Settings.TurninState == TurninState.Bronze)
@@ -89,6 +122,7 @@ public class MissionTimer
 
         stats.TotalAttempts += 1;
 
+        MissionTimes.SetDirty();
         C.Save();
     }
 
@@ -109,7 +143,9 @@ public class MissionTimer
         stats.GoldCompletions = 0;
         stats.CriticalCompletions = 0;
         stats.Master_Completion = 0;
+        stats.TimesBetween.Clear();
 
+        MissionTimes.SetDirty();
         C.Save();
     }
 
@@ -117,6 +153,7 @@ public class MissionTimer
     {
         stopwatch.Stop();
         stopwatch.Reset();
+        sinceTurnin.Reset();
         isRunning = false;
 
         if (!C.MissionConfig.ContainsKey(currentMission))

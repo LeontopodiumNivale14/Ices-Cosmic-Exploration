@@ -7,7 +7,7 @@ namespace ICE.Enums
     public enum WindowSelection
     {
         MissionSetup, // Not a page anymore, but the selected tab is saved as a number so this needs to stay
-        CosmicAgenda,
+        CosmicAgenda, // Same for this one, it's the Goals tab on My Missions now
         ExpeditionLogs,
 
         StopWhen,

@@ -43,7 +43,7 @@ namespace ICE.Scheduler.Tasks
         private const int MaxAwayRerolls = 50; // in a row without getting anything, some missions might not even be unlocked
 
         private static Dictionary<MissionKind, List<uint>> MissionLibrary = Enum.GetValues<MissionKind>().ToDictionary(x => x, _ => new List<uint>());
-        private static RerollHistory Rerolls = new();
+        internal static RerollHistory Rerolls { get; private set; } = new();
         private static int emptyChecks; // in a row, where there was nothing to grab or reroll
         private static int awayRerolls;
         private static int rerollsInARow; // only for showing it
@@ -57,6 +57,13 @@ namespace ICE.Scheduler.Tasks
 
         public static void Enqueue()
         {
+            // The goals have their own way of picking
+            if (Task_Goals.Running)
+            {
+                Task_Goals.EnqueueMissions();
+                return;
+            }
+
             P.TaskManager.EnqueueMulti
                 (
                     new(() => RefreshMissionLibrary(), "Refreshing the mission library"),
@@ -90,7 +97,9 @@ namespace ICE.Scheduler.Tasks
             => StandardKinds.All(x => library[x].Count == 0) && library.Any(x => x.Value.Count > 0);
 
         // Checks again in a bit
-        private static void Wait(string reason)
+        private static void Wait(string reason) => Wait(reason, ClosestWindow());
+
+        internal static void Wait(string reason, RunStatus.Upcoming? next)
         {
             if (SchedulerMain.State != IceState.Waiting)
                 IceLogging.Info($"Waiting: {reason}", "[Check Missions: Wait]");
@@ -98,14 +107,14 @@ namespace ICE.Scheduler.Tasks
             SchedulerMain.State = IceState.Waiting;
             P.TaskManager.Tasks.Clear();
             RunStatus.EndReroll();
-            RunStatus.Set("Waiting for a mission to show up", reason, next: ClosestWindow());
+            RunStatus.Set("Waiting for a mission to show up", reason, next: next);
         }
 
         /// <summary>The first weather/timed mission that's going to be up next, out of everything that it could go for</summary>
         private static RunStatus.Upcoming? ClosestWindow()
             => ClosestWindow(MissionLibrary.Where(x => SpecialKinds.Contains(x.Key)).SelectMany(x => x.Value).Concat(Task_OtherPlanets.CouldLeaveFor()));
 
-        private static RunStatus.Upcoming? ClosestWindow(IEnumerable<uint> missions)
+        internal static RunStatus.Upcoming? ClosestWindow(IEnumerable<uint> missions)
         {
             var closest = missions
                 .Select(x => (Info: CosmicInfo.Missions[x], Window: MissionData.GetWindow(CosmicInfo.Missions[x])))
@@ -129,7 +138,10 @@ namespace ICE.Scheduler.Tasks
 
             // Weather/critical only refresh while it's on the basic tab
             CosmicHandler.EnsureStandardMissionTab(Mission_Settings.SelectedJob);
-            SchedulerMain.State = IceState.GrabMission;
+            if (Task_Goals.Running)
+                Task_Goals.LookAgain();
+            else
+                SchedulerMain.State = IceState.GrabMission;
             return true;
         }
 
@@ -242,7 +254,8 @@ namespace ICE.Scheduler.Tasks
         private static string ClassText()
             => CosmicHelper.GetJobName(Mission_Settings.SelectedJob) + (MissionOrder.DoesEverything ? " (or any of your other classes)" : "");
 
-        private static bool? OpenMissionUi()
+        /// <param name="always">Even if the board can be read without it</param>
+        internal static bool? OpenMissionUi(bool always = false)
         {
             string tag = "[Task Check Mission: Open Mission UI]";
 
@@ -257,14 +270,14 @@ namespace ICE.Scheduler.Tasks
             }
 
             // The board can be read without the window, except for Tool Mastery
-            if (CosmicHandler.CanQueryMissionsWithoutUi() && OnlySpecialsLeft(MissionLibrary) && MissionLibrary[MissionKind.Master].Count == 0)
+            if (!always && CosmicHandler.CanQueryMissionsWithoutUi() && OnlySpecialsLeft(MissionLibrary) && MissionLibrary[MissionKind.Master].Count == 0)
                 return true;
 
             return MissionUiIsOpen(tag);
         }
 
         // Opens it if it isn't
-        private static bool MissionUiIsOpen(string tag)
+        internal static bool MissionUiIsOpen(string tag)
         {
             if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var missionUi) && missionUi.IsAddonReady)
                 return true;
@@ -282,7 +295,7 @@ namespace ICE.Scheduler.Tasks
         /// The basic missions only show for the class that the window is on, so this gets it onto the right one and waits until they're loaded in. <br></br>
         /// Goes on without it after a few seconds, the provisionals + red alerts don't need it
         /// </summary>
-        private static bool BoardIsReady(string tag, uint job)
+        internal static bool BoardIsReady(string tag, uint job)
         {
             if (!CosmicHandler.CanQueryMissionsWithoutUi())
             {
@@ -538,7 +551,7 @@ namespace ICE.Scheduler.Tasks
 
         #region Grabbing it
 
-        private static void EnqueueGrab(uint missionId, string reason)
+        internal static void EnqueueGrab(uint missionId, string reason)
         {
             string tag = "Grab Mission";
 
@@ -584,7 +597,7 @@ namespace ICE.Scheduler.Tasks
                 RunStatus.Set($"{doing} {RunStatus.MissionName(missionId)}", RunStatus.WhyPicked(missionId), missionId);
         }
 
-        private static bool? Mission_ChangeJob(uint missionId)
+        internal static bool? Mission_ChangeJob(uint missionId)
         {
             var jobId = CosmicInfo.Missions[missionId].Jobs.First();
             if ((uint)Player.Job == jobId)
@@ -671,7 +684,7 @@ namespace ICE.Scheduler.Tasks
                 Task_Travel.To(fishingHoles[Random.Shared.Next(fishingHoles.Count)].FishingSpot);
         }
 
-        private static bool? GrabMission(uint missionId, bool reroll = false)
+        internal static bool? GrabMission(uint missionId, bool reroll = false)
         {
             string tag = "[Check Missions: Grab Mission]";
 
@@ -681,6 +694,7 @@ namespace ICE.Scheduler.Tasks
                 if (!reroll)
                 {
                     Task_OtherPlanets.MissionDone(CosmicHelper.CurrentLunarMission, true);
+                    Task_Goals.GotMission();
                     othersChecked.Clear();
                     rerollGaveUp.Clear();
                 }
@@ -721,6 +735,8 @@ namespace ICE.Scheduler.Tasks
                 // Otherwise it'd find the same one again, and keep going back and forth
                 if (!jobs.Contains(Mission_Settings.SelectedJob))
                     othersChecked.UnionWith(jobs.Select(x => (x, missionId)));
+                if (!reroll)
+                    Task_Goals.GrabFailed(missionId);
                 P.TaskManager.Tasks.Clear();
                 return true;
             }

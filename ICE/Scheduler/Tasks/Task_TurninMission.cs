@@ -447,6 +447,8 @@ namespace ICE.Scheduler.Tasks
                 {
                     if (CosmicInfo.Missions.TryGetValue(PreviousMissionId, out var missionInfo))
                     {
+                        if (missionInfo.RewardInfo.ClassScore != (uint)scoreDifference)
+                            MissionTimes.SetDirty();
                         missionInfo.RewardInfo.ClassScore = (uint)scoreDifference;
                     }
                     C.Save();

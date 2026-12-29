@@ -271,7 +271,7 @@ namespace ICE.Scheduler.Tasks
             RunStatus.Set($"Heading back to {MoonRegistery.GetDisplayName(trip.Home)}", why);
         }
 
-        private static void GoTo(uint planet, Action after)
+        internal static void GoTo(uint planet, Action after)
         {
             // Also so it doesn't sit in Waiting and check for missions in the middle of it
             SchedulerMain.State = IceState.GrabMission;

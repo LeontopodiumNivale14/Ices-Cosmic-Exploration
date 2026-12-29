@@ -34,6 +34,8 @@ namespace ICE.Scheduler
             {
                 P.TaskManager.Enqueue(() => RunStatus.Set("Hub trip: turning in the relic", "It has the tool xp for the next stage"));
                 P.TaskManager.Enqueue(() => IceLogging.Info("Starting Relic Turnin task at the npc", "Task_HubActivities"));
+                if (Task_Goals.Running)
+                    Task_Goals.TurninStarted();
                 Task_RelicTurnin.Enqueue();
                 P.TaskManager.Enqueue(() => IceLogging.Info("Task_Relic turnin is Complete"));
             }
@@ -69,12 +71,17 @@ namespace ICE.Scheduler
         {
             if (CosmicHelper.CrafterJobList.Contains((uint)Player.Job))
                 craftingSpot = Player.Position;
+            else if (Task_Goals.Running)
+                craftingSpot = Vector3.Zero; // It can swap to a crafter during this, and then the last spot could be from anywhere
 
             return true;
         }
 
         public static bool? PathBackToCraftingSpot()
         {
+            if (Task_Goals.Running && craftingSpot == Vector3.Zero)
+                return true;
+
             if (CosmicHelper.CrafterJobList.Contains((uint)Player.Job))
             {
                 if (!Task_NavmeshMove.Task_NavTo(craftingSpot, true, 1, travel: true))

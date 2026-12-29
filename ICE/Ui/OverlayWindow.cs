@@ -209,6 +209,8 @@ namespace ICE.Ui
             if (CosmicInfo.Missions.TryGetValue(current, out var info) && SchedulerMain.State != IceState.AbandonMission)
             {
                 var picked = Mission_Settings.LastPick is { } pick && pick.MissionId == current ? $"\n{pick.Reason}" : string.Empty;
+                GoalView.Refresh();
+                DrawGoal();
                 MissionName(string.Empty, info, $"[{current}] {info.Name}\n{MissionUi.TypeName(info)}{picked}");
                 var needs = GetNeeds(current, info);
                 DrawMissionScore(current, info, needs);
@@ -440,6 +442,7 @@ namespace ICE.Ui
             MissionData.Refresh();
             MissionPlan.Refresh();
             var next = MissionPlan.Next;
+            DrawGoal();
 
             if (CosmicInfo.Missions.TryGetValue(next.MissionId, out var info))
             {
@@ -451,6 +454,15 @@ namespace ICE.Ui
             var quiet = SchedulerMain.State == IceState.Idle && !MissionData.CanSeeBoard;
             ImGui.AlignTextToFramePadding();
             TrimmedText(quiet ? "No mission" : next.Title, Width, next.Text, quiet ? ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled] : MissionUi.Orange);
+        }
+
+        private static void DrawGoal()
+        {
+            if (C.SelectedMode != ModeSelect.AgendaMode || Mission_Settings.RelicRun != null || GoalView.Working is not { } goal)
+                return;
+
+            var text = $"Goal {goal.Number}: {goal.Title} ({CosmicHelper.GetJobName(goal.Job)}), {goal.Text}";
+            TrimmedText(text, Width, text, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
         }
 
         private void MissionName(string title, CosmicInfo.MissionEntry info, string tooltip)

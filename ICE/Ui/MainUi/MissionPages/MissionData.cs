@@ -306,15 +306,8 @@ internal static class MissionData
     public static double AverageTime(uint missionId)
         => C.MissionConfig.TryGetValue(missionId, out var config) ? config.AverageTime() : 0;
 
-    /// <summary>Best score per minute that you've been getting. If it's a sequence, then it's for doing the entire chain on gold</summary>
-    public static double ScorePerMinute(CosmicInfo.MissionEntry info)
-    {
-        var rewards = CosmicInfo.TurninRewards(info);
-        if (rewards.TryGetValue(TurninState.SequenceGold, out var sequence) && sequence.Score != 0)
-            return sequence.Score;
-
-        return rewards.Count == 0 ? 0 : rewards.Values.Max(x => x.Score);
-    }
+    /// <summary>Best score per minute, from wherever there's a number for it. If it's a sequence, then it's for doing the entire chain on gold</summary>
+    public static double ScorePerMinute(CosmicInfo.MissionEntry info) => MissionTimes.Best(info.Id, RateKind.Score)?.Score ?? 0;
 
     #endregion
 }

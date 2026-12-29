@@ -241,7 +241,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     var currentCharge = GatheringUtil.CollectStandardCharges();
 
-                    if (currentCharge != 0 && (currentCharge >= Mission_Settings.Collectable_BuffCount || (config.TurninGoal == TurninState.Gold && isMaster)))
+                    if (currentCharge != 0 && (currentCharge >= Mission_Settings.Collectable_BuffCount || (Task_Goals.TurninGoal(config) == TurninState.Gold && isMaster)))
                     {
                         ActionManager.Instance()->UseAction(ActionType.GeneralAction, 27);
                     }

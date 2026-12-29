@@ -36,10 +36,9 @@ internal static class MissionPlan
 
     public static void Refresh()
     {
-        // Agenda swaps the mode + class around by itself, so while that's going it's whatever goal it's on
+        // Agenda picks the class by itself, so while that's going it's whatever goal it's on. A relic run doesn't care about the mode that you have selected
         var running = SchedulerMain.State != IceState.Idle;
-        var agenda = C.SelectedMode == ModeSelect.AgendaMode || Mission_Settings.RelicRun != null;
-        Mode = running && agenda ? Mission_Settings.Mode : C.SelectedMode;
+        Mode = running && Mission_Settings.RelicRun != null ? Mission_Settings.Mode : C.SelectedMode;
         Who = running ? MissionPlayer.Real(Mission_Settings.SelectedJob) : MissionData.Who;
         UsesList = MissionOrder.UsesAddedList(Mode);
 
@@ -51,6 +50,8 @@ internal static class MissionPlan
         NextRefresh = now + 1000;
         BuiltFrom = source;
         Dirty = false;
+        if (Mode == ModeSelect.AgendaMode)
+            GoalView.Refresh();
 
         var added = MissionData.Rows.Where(x => MissionData.IsAdded(x.Id)).ToList();
         AddedCount = added.Count;
@@ -63,6 +64,7 @@ internal static class MissionPlan
         Next = GetUpNext(library, running);
         Groups = Mode == ModeSelect.LevelMode ? GetLevelingGroups(added)
             : Mode == ModeSelect.RelicMode ? GetRelicGroups(added, library)
+            : Mode == ModeSelect.AgendaMode ? GetGoalGroups(added)
             : UsesList ? GetGroups(added, library)
             : [new(null, "Added, but this mode doesn't use them", string.Empty, added.Select(x => (x, WithGoal(x, string.Empty))).ToList())];
     }
@@ -82,9 +84,12 @@ internal static class MissionPlan
     {
         const string cantTell = "Can't tell what's next";
 
+        if (Mode == ModeSelect.AgendaMode)
+            return GoalView.Next;
+
         if (Who.Pretend)
         {
-            return library.All(x => x.Value.Count == 0) && Mode != ModeSelect.AgendaMode
+            return library.All(x => x.Value.Count == 0)
                 ? new("Nothing to run", "There's nothing that this class could run here, so it'd stop right away.")
                 : new("Can't preview what's next", "The mission board is still your real one, so there's no telling what it'd grab. The list below is what it'd go for.");
         }
@@ -101,8 +106,6 @@ internal static class MissionPlan
             return new(cantTell, "It checks the board once it gets there.");
         if (!PlayerHelper.IsInCosmicZone())
             return new(cantTell, "You're not on one of the planets right now.");
-        if (Mode == ModeSelect.AgendaMode)
-            return new(cantTell, "It goes by your agenda, so it's whatever the first goal that isn't done yet needs.");
         if (!running && !CosmicHelper.ClassInfoDict.ContainsKey((uint)Player.Job))
             return new(cantTell, "You need to be on a crafter or gatherer.");
         if (library.All(x => x.Value.Count == 0) && running && Task_OtherPlanets.IsAway)
@@ -278,6 +281,23 @@ internal static class MissionPlan
             }
             return taken;
         }
+    }
+
+    /// <summary>Your missions, split up by if any of your goals could use them right now</summary>
+    private static List<PlanGroup> GetGoalGroups(List<MissionRow> added)
+    {
+        var used = added.Where(x => GoalView.Used.ContainsKey(x.Id)).ToList();
+        var rest = added.Except(used).ToList();
+        return
+        [
+            new(null, "Your goals can use these", $"{used.Count}", used
+                .OrderBy(x => GoalView.Used[x.Id].Number)
+                .Select(x => (x, CosmicHelper.CurrentLunarMission == x.Id ? WithGoal(x, "Running now", MissionUi.Green)
+                    : Next.MissionId == x.Id ? WithGoal(x, "Up next", MissionUi.Green)
+                    : WithGoal(x, $"Goal {GoalView.Used[x.Id].Number}")))
+                .ToList()),
+            new(null, "None of your goals need these right now", $"{rest.Count}", rest.Select(x => (x, WithGoal(x, string.Empty))).ToList(), Collapsed: true),
+        ];
     }
 
     /// <summary>For the ones on another planet. The board is only for the planet you're on, so this goes by the weather/time</summary>

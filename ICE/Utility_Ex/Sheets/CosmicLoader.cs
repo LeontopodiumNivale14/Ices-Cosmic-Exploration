@@ -39,6 +39,7 @@ public static partial class CosmicInfo
 
         LinkSequenceMissions(missions);
         AddPluginData(missions);
+        LinkGroups(missions);
 
         // Only swap it in once it's fully built, so nothing can ever see a half filled dictionary
         Missions = missions;
@@ -99,6 +100,7 @@ public static partial class CosmicInfo
             mission.FishInfo = LoadFishing(toDo);
 
         ApplyGreaterReach(mission);
+        mission.GroupKey = GroupKey(mission, row, toDo);
 
         return mission;
     }

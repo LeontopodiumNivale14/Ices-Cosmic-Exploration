@@ -37,6 +37,9 @@ public static partial class CosmicInfo
         public List<uint> SequenceMissions_Next { get; set; } = new();
         public List<uint> MissionUnlock { get; set; } = new();
         public CosmicHelper.CustomNotes BestSPM { get; set; } = new();
+        /// <summary>All of the missions that are the same thing (this one too), see MissionGroups</summary>
+        public List<uint> Group { get; set; } = new();
+        public string GroupKey { get; set; } = "";
         public CosmicHelper.Status CompletionStatus { get; set; } = CosmicHelper.Status.None; // Updated while in game, not from the sheets
 
         public bool IsProvisional => Attributes.HasFlag(MissionAttributes.ProvisionalWeather)

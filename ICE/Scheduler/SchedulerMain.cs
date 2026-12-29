@@ -29,6 +29,7 @@ namespace ICE.Scheduler
             }
 
             RunStatus.Clear();
+            P.MissionTimer.Stopped();
             CraftPivotHandler.Reset();
             Task_CheckMissions.Reset();
             Task_OtherPlanets.Reset();
@@ -36,6 +37,7 @@ namespace ICE.Scheduler
             State = Start;
             IceLogging.Info($"Setting State to: {State} / Enabling Plugin");
             Mission_Settings.SelectedJob = (uint)Player.Job;
+            Task_Goals.Reset(Mission_Settings.SelectedJob);
             IceLogging.Info($"Player starting job upon pressing the start: {Mission_Settings.SelectedJob}");
             GenericManager.StorePandoraStates();
             return true;
@@ -51,6 +53,7 @@ namespace ICE.Scheduler
         {
             IceLogging.Debug("Stopping the plugin state", "[Schedular - Disable Plugin]");
             State = IceState.Idle;
+            P.MissionTimer.Stopped();
             P.TaskManager.Abort();
             GenericManager.RestorePandoraStates();
             Task_Travel.Stop();

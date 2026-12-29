@@ -56,6 +56,7 @@ namespace ICE.Scheduler
             var missionId = CosmicHelper.CurrentLunarMission;
             Set($"Ending {MissionName(missionId)} early", why, missionId);
             forNextStep = true;
+            MissionHistory.Ending(why);
         }
 
         /// <summary>A reroll goes through grabbing, abandoning, and checking everything again. So this one stays for all of that</summary>

@@ -34,6 +34,7 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
 
                 if (ImGui.BeginTabItem("Agenda Mode"))
                 {
+                    CosmicAgenda();
                     ImGui.EndTabItem();
                 }
 
@@ -110,14 +111,16 @@ namespace ICE.Ui.MainUi.HelpFolder.Tips_Folder
             ImGui.Dummy(new(0, 5));
             IceGui.Icon(FontAwesomeIcon.ClipboardList, "Cosmic Agenda | Agenda Mode");
 
-            ImGui.TextWrapped("The mode to help combine (most) of the other modes into one little playlist so you can set and forget." +
-                "The purpose of this is to allow you to organize when and what order you want to do things");
+            ImGui.TextWrapped("This is the Goals tab on My Missions. You give it a list of goals, and it picks missions for those until all of them are done. " +
+                "The goal on top is the one that decides which class + planet it's on. If a few missions are about as good for it, then it takes the one that also helps the goals below it.");
             ImGui.TextWrapped("This includes but not limited to:");
             ImGui.BulletText("Leveling selected classes to to a specific level");
             ImGui.BulletText("Farming specific classes scores to 500k");
             ImGui.BulletText("Completed relics on all classes");
-            ImGui.TextWrapped("You can specify the modes that you want to use these from, and it will run continue attempting to do that class until that objective is complete." +
-                "This will respect any setting that you currently have enabled, it's jsut a fancy way of letting you the user choose what to do");
+            ImGui.BulletText("Getting enough cosmocredits, planet credits, or dronebits");
+            ImGui.TextWrapped("Every goal is either on \"ICE picks\" or \"Only my missions\". The second one only takes missions that you've added. " +
+                "A goal can have as many classes as you want. Those get done one at a time, and once one is done none of its missions get picked for that goal anymore.");
+            ImGui.TextWrapped("If a goal can't run (no gearset, too low, nothing added, can't get to the planet...) then it gets skipped and the Goals tab says why. It tries again after the next mission.");
         }
     }
 }

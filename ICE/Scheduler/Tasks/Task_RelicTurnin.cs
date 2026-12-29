@@ -26,7 +26,8 @@ namespace ICE.Scheduler.Tasks
         public static bool? RegisterJob()
         {
             IceLogging.Verbose("Registering what job to turn in on");
-            TurninJob = (uint)Player.Job;
+            // With goals it could've just moved onto a different class, and it doesn't swap until there's a mission for it
+            TurninJob = Task_Goals.Running ? Mission_Settings.SelectedJob : (uint)Player.Job;
 
             return true;
         }

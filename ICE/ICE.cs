@@ -109,6 +109,7 @@ public sealed partial class ICE : IDalamudPlugin
         // The heavy part of startup (Lumina sheets, embedded CSV/JSON, route files on disk) runs off the game thread,
         // so loading the plugin no longer freezes a frame. Anything that reads the config is resolved here first.
         var routeBasePath = GatheringRouteLoader.GetBasePath();
+        var configFolder = Svc.PluginInterface.ConfigDirectory.FullName;
         IceLogging.Info($"Game-thread setup took {timer.ElapsedMilliseconds}ms, starting background load");
 
         _ = Task.Run(() =>
@@ -117,6 +118,7 @@ public sealed partial class ICE : IDalamudPlugin
 
             ExcelHelper.Init();
             ConsumableInfo.Init();
+            MissionHistory.Load(configFolder);
             GatheringRouteLoader.LoadAllRoutes(routeBasePath); // Before the sheets, their startup summary checks the routes
             BuildSheetData();
             UpdateMissingGathering();
@@ -184,6 +186,8 @@ public sealed partial class ICE : IDalamudPlugin
         Svc.PluginInterface.UiBuilder.OpenMainUi += OpenMainUi;
         Svc.PluginInterface.UiBuilder.OpenConfigUi += OpenConfigUi;
         Svc.ClientState.TerritoryChanged += OnTerritoryChange;
+        // You could already be on a planet by the time we're done loading, and it only tells us about the next change
+        OnTerritoryChange(Svc.ClientState.TerritoryType);
 
         IsReady = true;
         IceLogging.Info($"Game-thread finish took {timer.ElapsedMilliseconds}ms");
@@ -198,6 +202,7 @@ public sealed partial class ICE : IDalamudPlugin
         if (!IsReady)
             return;
             
+        MissionHistory.SaveIfNeeded();
         GatherChillManager.Tick();
         CraftHandler.Tick();
         IceCosmicExplorationIPC.CheckRelicRunEnded();
@@ -207,6 +212,7 @@ public sealed partial class ICE : IDalamudPlugin
             {
                 CosmicHelper.Task_UpdateRelicMissionInfo();
             }
+            MissionHistory.Watch(); // Before the scheduler, so it still knows what we were doing when it ended
             PlayerHandlers.Tick();
             if (SchedulerMain.State != IceState.Idle)
                 SchedulerMain.Tick();
@@ -268,6 +274,8 @@ public sealed partial class ICE : IDalamudPlugin
     public void Dispose()
     {
         disposed = true;
+        if (IsReady)
+            GenericHelpers.Safe(MissionHistory.SaveNow);
         IsReady = false;
         GenericHelpers.Safe(() => Svc.Framework.Update -= Tick);
         GenericHelpers.Safe(() => Svc.PluginInterface.UiBuilder.Draw -= OnDraw);

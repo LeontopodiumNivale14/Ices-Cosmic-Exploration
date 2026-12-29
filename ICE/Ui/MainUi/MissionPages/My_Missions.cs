@@ -3,6 +3,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using ICE.Scheduler;
 using ICE.Scheduler.Tasks;
+using ICE.Ui.MainUi.ModeSelect_Modes;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
@@ -10,7 +11,8 @@ using System.Collections.Generic;
 namespace ICE.Ui.MainUi.MissionPages;
 
 /// <summary>
-/// ONLY the missions that you've added (or the ones that leveling/relic goes for, if you're on those). Start/stop on top, what's going to run next + why, and then the missions in the order they get checked in
+/// ONLY the missions that you've added (or the ones that leveling/relic goes for, if you're on those). Start/stop on top, what's going to run next + why, and then the missions in the order they get checked in. <br></br>
+/// The goals for the agenda are in here too, on their own tab. Best missions + the history are on All Missions, since those are only for looking
 /// </summary>
 internal static class My_Missions
 {
@@ -21,6 +23,19 @@ internal static class My_Missions
     // Both are from the last frame, so they get taller when stuff wraps
     private static float topHeight = 80f;
     private static float nextHeight = 60f;
+
+    private enum Tab { Missions, Goals }
+    private static Tab Current;
+    private static Tab LastActive;
+    private static Tab? OpenNext;
+    private static int LastFrame = -10;
+    private static float tabNoteHeight = 40f;
+
+    /// <summary>The one that start goes for, or that's running already. A relic run from another plugin doesn't use your goals, so that's never the Goals one</summary>
+    private static Tab Active => C.SelectedMode == ModeSelect.AgendaMode && Mission_Settings.RelicRun == null ? Tab.Goals : Tab.Missions;
+
+    /// <summary>Only opens the tab, this doesn't change the mode</summary>
+    public static void ShowGoals() => OpenNext = Tab.Goals;
 
     public static void Draw()
     {
@@ -37,12 +52,89 @@ internal static class My_Missions
 #if DEBUG
         MissionPreview.DrawBanner();
 #endif
+        DrawTabs();
         AutoHeightPanel("##MyMissionsTop", ref topHeight, DrawTop);
+        if (Current != Active)
+            AutoHeightPanel("##MyMissionsTabNote", ref tabNoteHeight, DrawTabNote);
+
+        if (Current == Tab.Goals)
+        {
+            Cosmic_Agenda.Draw();
+            return;
+        }
         AutoHeightPanel("##MyMissionsNext", ref nextHeight, DrawUpNext);
         DrawBody();
     }
 
-    private static void AutoHeightPanel(string id, ref float height, Action draw)
+    // Only the tabs themselves. What's in them gets drawn after, otherwise the ids change and everyone loses their saved column widths
+    private static void DrawTabs()
+    {
+        // Goes to the tab of the mode that you're on when you open the page, or when something else changed the mode
+        var frame = ImGui.GetFrameCount();
+        if (frame - LastFrame > 1 || LastActive != Active)
+            OpenNext ??= Active;
+        LastFrame = frame;
+        LastActive = Active;
+
+        using var tabs = ImRaii.TabBar("##MyMissionsTabs");
+        if (!tabs.Success)
+            return;
+
+        Tab? shown = null;
+        DrawTab(Tab.Missions);
+        DrawTab(Tab.Goals);
+
+        if (OpenNext is { } wanted)
+        {
+            // It can take a frame to get there, and that's not you clicking on the old one
+            Current = wanted;
+            if (shown == wanted)
+                OpenNext = null;
+        }
+        else if (shown is { } clicked && clicked != Current)
+        {
+            // While it's running you're only looking at it
+            Current = clicked;
+            if (SchedulerMain.State == IceState.Idle)
+                UseTab(clicked);
+        }
+
+        void DrawTab(Tab tab)
+        {
+            var running = SchedulerMain.State != IceState.Idle && Active == tab;
+            using var item = ImRaii.TabItem($"{tab}{(running ? " (running)" : "")}###{tab}", OpenNext == tab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);
+            if (item.Success)
+                shown = tab;
+        }
+    }
+
+    private static void UseTab(Tab tab)
+    {
+        C.SelectedMode = tab == Tab.Goals ? ModeSelect.AgendaMode : C.LastMissionMode;
+        C.SaveDebounced();
+        LastActive = Active;
+        GoalView.SetDirty(); // My Missions goes by the mode too, and this does both
+    }
+
+    /// <summary>You're looking at the one that start doesn't go for</summary>
+    private static void DrawTabNote()
+    {
+        ImGui.AlignTextToFramePadding();
+        var other = Active == Tab.Goals ? "your goals" : Mission_Settings.RelicRun != null ? "a relic run from another plugin" : ModeInfo(C.SelectedMode).Name;
+        if (SchedulerMain.State != IceState.Idle)
+        {
+            ImGui.TextColored(MissionUi.Orange, $"It's running {other} right now, so you're only looking at this one.");
+            return;
+        }
+
+        ImGui.TextColored(MissionUi.Orange, $"Start runs {other} right now, not this one.");
+        var label = Current == Tab.Goals ? "Use my goals instead" : $"Use {ModeInfo(C.LastMissionMode).Name} instead";
+        MissionUi.NextItem(MissionUi.ButtonWidth(label));
+        if (ImGui.Button(label))
+            UseTab(Current);
+    }
+
+    internal static void AutoHeightPanel(string id, ref float height, Action draw)
     {
         using var panel = ImRaii.Child(id, new Vector2(0, height), true, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
         if (!panel.Success)
@@ -66,6 +158,10 @@ internal static class My_Missions
     /// <summary>Why you can't start right now, null if you can. The overlay uses this too</summary>
     public static string? StartProblem()
     {
+        // The goals swap to the class that they need by themselves
+        if (C.SelectedMode == ModeSelect.AgendaMode)
+            return C.Agenda_Goals.Count > 0 ? null : "You don't have any goals yet, add one on the Goals tab of My Missions first.";
+
         if (!PlayerHelper.UsingSupportedJob())
             return "You need to be on a crafter or gatherer to start.";
 
@@ -89,7 +185,7 @@ internal static class My_Missions
         MissionUi.PaintIconCentered(ImGui.GetWindowDrawList(), icon, ImGui.GetItemRectMin(), new Vector2(ImGui.GetItemRectSize().Y + ImGui.GetStyle().FramePadding.X), ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Click to change the mode");
-        DrawPopup("##ModePopup", MainWindow.ModeSelection);
+        DrawPopup("##ModePopup", () => MainWindow.ModeSelection(false)); // The agenda is the other tab
 
         // Only one of these ever works at a time, so it's the same button
         var buttonWidth = 110f * scale;
@@ -195,6 +291,12 @@ internal static class My_Missions
     {
         var stops = new List<string>();
         if (Mission_Settings.StopAfterCurrent) stops.Add("after the current mission");
+        if (C.SelectedMode == ModeSelect.AgendaMode)
+        {
+            // It goes by the goals, the rest of these don't do anything there
+            stops.Add("once all of your goals are done (or can't be done)");
+            return stops;
+        }
         if (C.StopWhenLevel) stops.Add($"at Lv {C.TargetLevel}");
         if (C.StopOnceHitCosmicScore) stops.Add($"at {C.CosmicScoreCap:N0} cosmic score");
         if (C.StopOnceHitCosmoCredits) stops.Add($"at {C.CosmoCreditsCap:N0} cosmocredits");
@@ -347,7 +449,10 @@ internal static class My_Missions
         {
             ImGui.TextWrapped("You haven't added any missions yet.");
             if (ImGui.Button("Browse all missions"))
+            {
+                All_Missions.ShowList();
                 P.mainWindow.OpenTab(WindowSelection.AllMissions);
+            }
             return;
         }
 
@@ -376,12 +481,6 @@ internal static class My_Missions
         ImGui.Separator();
     }
 
-    private static void AllClassToggles()
-    {
-        Toggle("Provisionals for all classes", C.GrindAllProvisionals, x => C.GrindAllProvisionals = x, "Does weather/timed/sequence missions for your other classes too");
-        Toggle("Red alerts for all classes", C.GrindOffClassRedAlert, x => C.GrindOffClassRedAlert = x, "Swaps over to a different class if one of its red alerts is up", true);
-    }
-
     private static void RelicToggles()
     {
         Toggle("Only use my missions", C.XPRelicOnlyEnabled, x => C.XPRelicOnlyEnabled = x, "Same setting as \"Relic Mode: Only Enabled\"");
@@ -394,7 +493,7 @@ internal static class My_Missions
         var note = MissionPlan.Mode switch
         {
             ModeSelect.LevelMode => "Leveling picks one of these based on your level, and turns it in as soon as it has bronze. It doesn't use your added missions.",
-            ModeSelect.AgendaMode => "Agenda goes by the class + mode of each goal. This list only gets used for goals that are on Standard, or on Relic Grind with \"Only use my missions\" on.",
+            ModeSelect.AgendaMode => "Agenda goes by your goals. This list only gets used for the ones that are on \"Only my missions\", the other goals can take anything.",
             ModeSelect.RelicMode when MissionPlan.UsesList => "Out of your missions, these are the ones that Relic Grind can use. It goes through the groups in order, and takes the available one that's highest up.",
             ModeSelect.RelicMode => "Everything on this planet that Relic Grind can use for your class, best tool xp first. It goes through the groups in order, and takes the available one that's highest up.",
             _ => null,
@@ -414,11 +513,8 @@ internal static class My_Missions
 
         if (MissionPlan.Mode == ModeSelect.AgendaMode)
         {
-            AllClassToggles(); // No sections to put these in here, but they still count
-
-            using var id = ImRaii.PushId("Relic");
-            ImGui.TextDisabled("For the goals that are on Relic Grind:");
-            RelicToggles();
+            if (ImGui.Button("Open your goals"))
+                ShowGoals();
         }
         ImGui.Separator();
     }

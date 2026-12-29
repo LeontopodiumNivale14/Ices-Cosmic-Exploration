@@ -12,7 +12,8 @@ namespace ICE.Ui.MainUi.MissionPages;
 /// <summary>
 /// Every mission there is. Filters on top, list on the left, everything about the selected mission on the right. <br></br>
 /// (Details go below the list when the window is narrow.) The filters here only last until the plugin reloads,
-/// except for planet + class since those are shared with the overlay
+/// except for planet + class since those are shared with the overlay. <br></br>
+/// Best missions + the history have their own tabs in here
 /// </summary>
 internal static class All_Missions
 {
@@ -55,6 +56,13 @@ internal static class All_Missions
     private static bool ScrollToSelected;
     private static bool ScrollDetailsToTop;
 
+    private enum Tab { All, Best, History }
+    private static Tab Current;
+    private static bool OpenList;
+
+    /// <summary>Goes back to the list, in case you were on one of the other tabs</summary>
+    public static void ShowList() => OpenList = true;
+
     public static void Draw()
     {
         using var colors = Theme_Colors.PushChildBg();
@@ -69,9 +77,41 @@ internal static class All_Missions
 #if DEBUG
         MissionPreview.DrawBar();
 #endif
-        DrawFilterPanel();
-        RefreshFiltered();
-        DrawBody();
+        DrawTabs();
+        switch (Current)
+        {
+            case Tab.Best:
+                Best_Missions.Draw();
+                break;
+            case Tab.History:
+                Mission_History.Draw();
+                break;
+            default:
+                DrawFilterPanel();
+                RefreshFiltered();
+                DrawBody();
+                break;
+        }
+    }
+
+    // Only the tabs themselves. What's in them gets drawn after, otherwise the ids change and everyone loses their saved column widths
+    private static void DrawTabs()
+    {
+        using var tabs = ImRaii.TabBar("##AllMissionsTabs");
+        if (!tabs.Success)
+            return;
+
+        DrawTab(Tab.All, "All", OpenList);
+        DrawTab(Tab.Best, "Best missions");
+        DrawTab(Tab.History, "History");
+        OpenList = false;
+
+        static void DrawTab(Tab tab, string name, bool open = false)
+        {
+            using var item = ImRaii.TabItem($"{name}###{tab}", open ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);
+            if (item.Success)
+                Current = tab;
+        }
     }
 
     #region Filtering + sorting
@@ -118,7 +158,7 @@ internal static class All_Missions
                 .ThenBy(x => x.Row.Info.Name)
                 .Select(x => x.Row),
         };
-        Filtered = sorted.Select(x => (x, GetValue(x))).ToList();
+        Filtered = sorted.Select(x => (x, GetValue(x) with { Tags = BestMissions.Tags(x.Id) })).ToList();
         CanAddCount = Filtered.Count(x => MissionData.CanAdd(x.Row.Id));
         UndoCount = MissionData.UndoCount;
 
@@ -140,7 +180,7 @@ internal static class All_Missions
             && (!OnlyTokens || info.RewardInfo.TokenItemAmount > 0)
             && (!OnlyUnlocks || MissionData.UnlocksSomething(row.Id))
             && (!OnlyLocked || info.MissionUnlock.Count > 0)
-            && (!OnlyGoodScore || info.BestSPM.SPM > 0)
+            && (!OnlyGoodScore || BestMissions.IsGood(row.Id))
             && (!HideAdded || !MissionData.IsAdded(row.Id))
             && (!OnlyNeededXp || MissionData.NeededXpScore(info) > 0)
             && (!OnlyUpNow || IsUpNow(row));
@@ -307,7 +347,7 @@ internal static class All_Missions
         OnlyChip("Gives tokens", ref OnlyTokens, "Gives tokens for the mount");
         OnlyChip("Unlocks something", ref OnlyUnlocks, "Getting gold on it is needed for a different mission");
         OnlyChip("Needs unlocked", ref OnlyLocked, "Needs gold on a different mission before you can do it");
-        OnlyChip("Good for score", ref OnlyGoodScore, "The ones that I have score per minute notes on");
+        OnlyChip("Good for farming", ref OnlyGoodScore, "The ones that give a lot of score per minute, or that are the best at something.\nThere's more about these on the Best missions tab");
         OnlyChip("Not added", ref HideAdded, "Hides the ones that are already in your missions");
 
         if (AnyFilterOn())

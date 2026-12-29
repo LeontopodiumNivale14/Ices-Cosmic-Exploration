@@ -11,6 +11,7 @@ public static partial class CosmicInfo
         public double Score { get; set; } = 0;
         public double Cosmocredit { get; set; } = 0;
         public double PlanetCredits { get; set; } = 0;
+        public double Dronebits { get; set; } = 0;
         public double Tokens { get; set; } = 0;
     }
 
@@ -52,6 +53,7 @@ public static partial class CosmicInfo
                 Score = PerMinute(averageTime, info.ClassScore * multiplier),
                 Cosmocredit = PerMinute(averageTime, info.CosmoCredit * multiplier),
                 PlanetCredits = PerMinute(averageTime, info.LunarCredit * multiplier),
+                Dronebits = PerMinute(averageTime, info.DronebitReward * multiplier),
                 Tokens = PerMinute(averageTime, info.TokenItemAmount * multiplier),
             };
         }
@@ -60,7 +62,7 @@ public static partial class CosmicInfo
     // Average of doing the full chain on gold: all the previous missions + this one
     private static TurninReward SequenceGoldReward(MissionEntry mission)
     {
-        double time = 0, score = 0, cosmo = 0, planet = 0, tokens = 0;
+        double time = 0, score = 0, cosmo = 0, planet = 0, dronebits = 0, tokens = 0;
 
         foreach (var id in mission.SequenceMissions_Previous.Append(mission.Id))
         {
@@ -74,6 +76,7 @@ public static partial class CosmicInfo
             score += step.RewardInfo.ClassScore * 5;
             cosmo += step.RewardInfo.CosmoCredit * 5;
             planet += step.RewardInfo.LunarCredit * 5;
+            dronebits += step.RewardInfo.DronebitReward * 5;
             tokens += step.RewardInfo.TokenItemAmount * 5;
         }
 
@@ -83,6 +86,7 @@ public static partial class CosmicInfo
             Score = PerMinute(time, score),
             Cosmocredit = PerMinute(time, cosmo),
             PlanetCredits = PerMinute(time, planet),
+            Dronebits = PerMinute(time, dronebits),
             Tokens = PerMinute(time, tokens),
         };
     }

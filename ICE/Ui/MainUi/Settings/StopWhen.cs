@@ -21,6 +21,7 @@ namespace ICE.Ui.MainUi.Settings
         public static void Draw()
         {
             ImGui.Checkbox("Stop after current mission", ref Mission_Settings.StopAfterCurrent);
+            ImGui.TextDisabled("Cosmic Agenda stops by itself once your goals are done, so nothing below this counts for that mode.");
 
             #region CosmoCredits
 

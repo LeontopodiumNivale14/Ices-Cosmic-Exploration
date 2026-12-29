@@ -14,13 +14,14 @@ namespace ICE.Ui.MainUi.MissionPages;
 /// <summary>Everything about one mission + the settings for it. Same panel no matter which page you're on</summary>
 internal static class MissionDetails
 {
-    private static readonly Vector4 BronzeColor = new(0.804f, 0.498f, 0.196f, 1f);
-    private static readonly Vector4 SilverColor = new(0.753f, 0.753f, 0.753f, 1f);
-    private static readonly Vector4 GoldColor = new(1f, 0.843f, 0f, 1f);
+    internal static readonly Vector4 BronzeColor = new(0.804f, 0.498f, 0.196f, 1f);
+    internal static readonly Vector4 SilverColor = new(0.753f, 0.753f, 0.753f, 1f);
+    internal static readonly Vector4 GoldColor = new(1f, 0.843f, 0f, 1f);
 
     /// <param name="missionId">The mission to show</param>
     /// <param name="select">Gets called when you click on a different mission in here (sequence, unlocks)</param>
-    public static void Draw(uint missionId, Action<uint> select)
+    /// <param name="shared">Shows the number for all of the classes together, instead of this one</param>
+    public static void Draw(uint missionId, Action<uint> select, bool shared = false)
     {
         if (!CosmicInfo.Missions.TryGetValue(missionId, out var info))
         {
@@ -31,14 +32,15 @@ internal static class MissionDetails
         using var id = ImRaii.PushId((int)missionId);
 
         DrawHeader(missionId, info);
+        DrawFarming(info, shared);
         DrawWarnings(missionId, info);
         DrawWindow(info);
         DrawRewards(info);
-        DrawScoreNote(info);
         DrawSettings(missionId, info);
         DrawNeeds(info);
         DrawLinked(missionId, info, select);
         DrawStats(missionId, info);
+        Mission_History.DrawRecent(missionId);
     }
 
     private static void DrawHeader(uint missionId, CosmicInfo.MissionEntry info)
@@ -206,16 +208,70 @@ internal static class MissionDetails
         }
     }
 
-    // The hand written notes, for the ones that are good for score
-    private static void DrawScoreNote(CosmicInfo.MissionEntry info)
+    /// <summary>How much score it gives + where that number is from, and then the hand written notes if it has any</summary>
+    private static void DrawFarming(CosmicInfo.MissionEntry info, bool shared)
     {
-        if (info.BestSPM.SPM <= 0)
+        var rate = MissionTimes.Best(info.Id, RateKind.Score, shared: shared);
+        var note = info.BestSPM;
+        if (rate == null && note.SPM <= 0)
             return;
 
-        MissionUi.Section("Good for score");
-        ImGui.TextUnformatted($"Averages {info.BestSPM.SPM:N2} score per minute");
+        MissionUi.Section("Farming");
+        if (BestMissions.Tags(info.Id, shared) is { Count: > 0 } tags)
+            ImGui.TextColored(MissionUi.Orange, string.Join("  ·  ", tags));
+
         using var wrap = ImRaii.TextWrapPos(0f);
-        ImGui.TextUnformatted($"{info.BestSPM.NoteInfo}");
+        if (rate != null)
+        {
+            ImGui.TextColored(rate.Solid ? MissionUi.Green : MissionUi.Orange, $"{rate.Score:N0} score per minute");
+            var from = rate.Source switch
+            {
+                TimeSource.Own => "Your own times",
+                TimeSource.SameType when rate.Estimate => "Your times on the MIN/BTN one that wants the same things. The nodes are different, so it's a guess",
+                TimeSource.SameType => $"Your times on the same mission, from {MissionUi.ClassNames(rate)}",
+                TimeSource.Shared => "Imported times",
+                TimeSource.BuiltIn => "Times that come with the plugin",
+                _ => "From the notes",
+            };
+            var turnin = !rate.KnownTier ? "" : rate.Tier switch
+            {
+                TurninState.SequenceGold => ", doing the entire sequence on gold",
+                TurninState.Bronze or TurninState.Silver or TurninState.Gold => $", turning in at {rate.Tier.ToString().ToLower()}",
+                _ => "",
+            };
+            var runs = rate.Runs == 0 ? "" : $", {rate.Runs:N0} {(rate.Runs == 1 ? "run" : "runs")} at around {TimeSpan.FromSeconds(rate.Seconds):mm\\:ss}";
+            ImGui.TextDisabled($"{from}{turnin}{runs}");
+
+            // Doing a sequence has more than one of these in it, so that wouldn't be right
+            if (rate.Seconds > 0 && rate.Tier != TurninState.SequenceGold && MissionTimes.TimeBetween(info) is { } between)
+                ImGui.TextDisabled($"Around {rate.Score * rate.Seconds / (rate.Seconds + between):N0} with the rerolls + traveling before it ({TimeSpan.FromSeconds(between):mm\\:ss})");
+        }
+
+        if (note.SPM > 0)
+            DrawNote(note);
+    }
+
+    private static void DrawNote(CosmicHelper.CustomNotes note)
+    {
+        using (ImRaii.Group())
+        {
+            Line("Turn in at", note.TurninText.Length > 0 ? note.TurninText : note.Turnin == TurninState.None ? "" : note.Turnin.ToString());
+            Line("Solver", note.Solver);
+            Line("Food", note.Food);
+            Line("Pots", note.Pots);
+            Line("Stellar Hand", note.StellarHand);
+            Line("Mastery", note.Mastery);
+            if (note.Short.Length > 0)
+                ImGui.TextWrapped(note.Short);
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"{note.SPM:N2} score per minute\n{note.NoteInfo}");
+
+        static void Line(string label, string text)
+        {
+            if (text.Length > 0)
+                ImGui.TextWrapped($"{label}: {text}");
+        }
     }
 
     private static void ItemRow(uint itemId, uint amount)

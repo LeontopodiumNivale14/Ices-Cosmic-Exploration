@@ -16,11 +16,16 @@ namespace ICE.Ui
     // The sidebar, theme, and animations all come from ChillCore. This is just the tabs + the icon on top of the sidebar
     internal class MainWindow : IceTabWindow<WindowSelection>
     {
-        // Mission Setup doesn't exist anymore, so if that's what you had open last then you get My Missions
+        // Mission Setup doesn't exist anymore and the agenda is a part of My Missions now, so if you had one of those open last then you get My Missions
         protected override WindowSelection SelectedTab
         {
-            get => C.SelectedTab == WindowSelection.MissionSetup ? WindowSelection.MyMissions : C.SelectedTab;
-            set => C.SelectedTab = value;
+            get => C.SelectedTab is WindowSelection.MissionSetup or WindowSelection.CosmicAgenda ? WindowSelection.MyMissions : C.SelectedTab;
+            set
+            {
+                if (value == WindowSelection.CosmicAgenda)
+                    My_Missions.ShowGoals();
+                C.SelectedTab = value == WindowSelection.CosmicAgenda ? WindowSelection.MyMissions : value;
+            }
         }
 
         public MainWindow() :
@@ -43,10 +48,13 @@ namespace ICE.Ui
             AllowPinning = true;
             AllowClickthrough = true;
 
+            // The agenda was still its own page the last time
+            if (C.SelectedTab == WindowSelection.CosmicAgenda)
+                SelectedTab = WindowSelection.CosmicAgenda;
+
             // Missions
             AddTab(WindowSelection.MyMissions, FontAwesomeIcon.Tasks, "My Missions", Page(My_Missions.Draw, false));
             AddTab(WindowSelection.AllMissions, FontAwesomeIcon.Search, "All Missions", Page(All_Missions.Draw, false));
-            AddTab(WindowSelection.CosmicAgenda, FontAwesomeIcon.ClipboardList, "Cosmic Agenda", Page(Cosmic_Agenda.Draw));
             AddTab(WindowSelection.ExpeditionLogs, FontAwesomeIcon.Trophy, "Expedition Log", Page(Expedition_Log.Draw, false));
 
             // Hub Activities
@@ -204,7 +212,8 @@ namespace ICE.Ui
             SidebarSeparator();
         }
 
-        public static void ModeSelection()
+        /// <param name="withAgenda">False on My Missions, since the Goals tab is what does that there</param>
+        public static void ModeSelection(bool withAgenda = true)
         {
             bool standard = C.SelectedMode == ModeSelect.Standard;
             bool relicMode = C.SelectedMode == ModeSelect.RelicMode;
@@ -233,6 +242,9 @@ namespace ICE.Ui
                 C.Save();
             }
             IceGui.HelpMarker(HelpInfoText(ModeSelect.LevelMode));
+            if (!withAgenda)
+                return;
+
             if (ImGui.RadioButton("Agenda Mode", agendaMode))
             {
                 C.SelectedMode = ModeSelect.AgendaMode;
@@ -248,7 +260,7 @@ namespace ICE.Ui
                     "Standard Mode \n" +
                     "-> Used to select which missions you want to grind. It'll priortize in the following order by default:\n" +
                     "-> Critical -> Provisional [Sequence/Timed/Weather] -> Standard [A->D] -> Mastery (if applicable)\n" +
-                    "-> Select which missions you want to do, and go at it. That's for all of your classes, and on the other planets too if you have MappingTheRealm (agenda goals stick to their own class + planet)\n" +
+                    "-> Select which missions you want to do, and go at it. That's for all of your classes, and on the other planets too if you have MappingTheRealm\n" +
                     "-> If you would like to change the priority, set it in Settings -> Mission Priority",
                 ModeSelect.LevelMode =>
                     "Leveling Grind\n" +
@@ -263,9 +275,12 @@ namespace ICE.Ui
                     "-> These are weighed based on what is needed to complete the tool to the next step\n" +
                     "-> If you want to only do certain missions, enable the option and select which ones you want to do",
                 ModeSelect.AgendaMode =>
-                    "This mode is if you want to do a series of things in a particular order. So for example, if you wanted to grind out all the relics on all the classes back to back\n" +
-                    "Or if you wanted to do the relic on WVR -> Then farm score on BTN -> Farm credits on BSM\n" +
-                    "Really is the \"I want to do this order of things\" kind of thing.\n" +
+                    "Agenda Mode (the Goals tab on My Missions)\n" +
+                    "-> Give it a list of goals (tool levels, class levels, score, credits...), and it goes for the highest one that isn't done yet\n" +
+                    "-> If a few missions are about as good for that one, it takes the one that also helps the goals below it\n" +
+                    "-> Every goal can either let ICE pick the missions, or only use the ones that you've added\n" +
+                    "-> Once a class is done with its goal, it doesn't get picked for that one anymore\n" +
+                    "-> It stops once every goal is done (or can't be done), so the Stop When settings don't count for this\n" +
                     "Note. I'm not responsible if you leave this on and get banned for it. I'm not one for leaving things at their pc, but people are watching always. Keep this in mind",
                 _ => "???? For some reason we're missing this. Please Report this to I"
             };

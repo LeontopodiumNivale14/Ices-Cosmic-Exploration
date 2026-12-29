@@ -198,15 +198,7 @@ namespace ICE.Ui.MainUi.Settings
         {
             ImGui.Text("Provisional Job Priority");
             IceGui.IconWithTooltip(FontAwesomeIcon.InfoCircle,
-                "Order you would like to do the provisional mission in, if there's multiple classes that have one up");
-
-            bool provisionalAllJobs = C.GrindAllProvisionals;
-            if (ImGui_Ice.SliderButton("##Provisional_AllJobsToggle", "Allow for all Provisional Jobs", ref provisionalAllJobs))
-            {
-                C.GrindAllProvisionals = provisionalAllJobs;
-                C.Save();
-            }
-            IceGui.IconWithTooltip(FontAwesomeIcon.InfoCircle, "Only for the agenda goals that are on Standard. Standard mode always does all of them, and Relic Grind + Leveling never do");
+                "Order you would like to do the provisional mission in, if there's multiple classes that have one up.\nThe classes of an agenda goal get done in this order too");
 
             _dragDrop_JobPrio ??= new IceGui.RealtimeDragDrop<uint>(
                 "JobPrioDragDrop",

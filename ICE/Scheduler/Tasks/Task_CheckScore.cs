@@ -130,15 +130,15 @@ namespace ICE.Scheduler.Tasks
 
                                 if (sheetInfo.IsMaster)
                                 {
-                                    shouldTurnin = (config.TurninGoal is TurninState.Gold && rank >= MissionRank.Gold)
-                                        || (config.TurninGoal is TurninState.Master_Score && rank >= MissionRank.Gold && currentScore >= config.Master_Score)
-                                        || (config.TurninGoal is TurninState.TimeExpired && rank >= MissionRank.Gold && CosmicHandler.IsMissionTimedOut());
+                                    shouldTurnin = (Task_Goals.TurninGoal(config) is TurninState.Gold && rank >= MissionRank.Gold)
+                                        || (Task_Goals.TurninGoal(config) is TurninState.Master_Score && rank >= MissionRank.Gold && currentScore >= config.Master_Score)
+                                        || (Task_Goals.TurninGoal(config) is TurninState.TimeExpired && rank >= MissionRank.Gold && CosmicHandler.IsMissionTimedOut());
                                 }
                                 else
                                 {
-                                    shouldTurnin = (config.TurninGoal is TurninState.Gold && rank >= MissionRank.Gold) 
-                                        || (config.TurninGoal is TurninState.Silver && rank >= MissionRank.Silver) 
-                                        || (config.TurninGoal is TurninState.Bronze && rank >= MissionRank.Bronze);
+                                    shouldTurnin = (Task_Goals.TurninGoal(config) is TurninState.Gold && rank >= MissionRank.Gold) 
+                                        || (Task_Goals.TurninGoal(config) is TurninState.Silver && rank >= MissionRank.Silver) 
+                                        || (Task_Goals.TurninGoal(config) is TurninState.Bronze && rank >= MissionRank.Bronze);
                                 }
                             }
 
@@ -159,9 +159,9 @@ namespace ICE.Scheduler.Tasks
 
                                     IceLogging.Debug("We're still going for a score/not met threshold.\n" +
                                         $"Rank: {rank.ToString()}\n" +
-                                        $"Turnin Rank: {config.TurninGoal.ToString()}", tag);
+                                        $"Turnin Rank: {Task_Goals.TurninGoal(config).ToString()}", tag);
 
-                                    if (sheetInfo.IsMaster && config.TurninGoal == TurninState.Master_Score)
+                                    if (sheetInfo.IsMaster && Task_Goals.TurninGoal(config) == TurninState.Master_Score)
                                     {
                                         IceLogging.Verbose($"Current Score: {currentScore} | Turnin Goal: {config.Master_Score}", tag);
                                     }
@@ -268,11 +268,11 @@ namespace ICE.Scheduler.Tasks
                             {
 
 
-                                shouldTurnin = (config.TurninGoal is TurninState.Gold && rank >= MissionRank.Gold)
-                                    || (config.TurninGoal is TurninState.Master_Score && rank >= MissionRank.Gold && currentScore >= config.Master_Score)
-                                    || (config.TurninGoal is TurninState.TimeExpired && rank >= MissionRank.Gold && CosmicHandler.IsMissionTimedOut());
+                                shouldTurnin = (Task_Goals.TurninGoal(config) is TurninState.Gold && rank >= MissionRank.Gold)
+                                    || (Task_Goals.TurninGoal(config) is TurninState.Master_Score && rank >= MissionRank.Gold && currentScore >= config.Master_Score)
+                                    || (Task_Goals.TurninGoal(config) is TurninState.TimeExpired && rank >= MissionRank.Gold && CosmicHandler.IsMissionTimedOut());
 
-                                if (sheetInfo.Jobs.ContainsAny(CosmicHelper.CrafterJobList) && config.TurninGoal is TurninState.Master_Items)
+                                if (sheetInfo.Jobs.ContainsAny(CosmicHelper.CrafterJobList) && Task_Goals.TurninGoal(config) is TurninState.Master_Items)
                                 {
                                     var craftItem = sheetInfo.MainCrafts.FirstOrDefault();
                                     var itemId = craftItem.Value.ItemId;
@@ -285,9 +285,9 @@ namespace ICE.Scheduler.Tasks
                             }
                             else
                             {
-                                shouldTurnin = (config.TurninGoal is TurninState.Gold && rank >= MissionRank.Gold)
-                                    || (config.TurninGoal is TurninState.Silver && rank >= MissionRank.Silver)
-                                    || (config.TurninGoal is TurninState.Bronze && rank >= MissionRank.Bronze);
+                                shouldTurnin = (Task_Goals.TurninGoal(config) is TurninState.Gold && rank >= MissionRank.Gold)
+                                    || (Task_Goals.TurninGoal(config) is TurninState.Silver && rank >= MissionRank.Silver)
+                                    || (Task_Goals.TurninGoal(config) is TurninState.Bronze && rank >= MissionRank.Bronze);
                             }
                         }
 
@@ -305,7 +305,7 @@ namespace ICE.Scheduler.Tasks
 
                             IceLogging.Debug("We're still going for a score/not met threshold.\n" +
                                 $"Rank: {rank.ToString()}\n" +
-                                $"Highest Goal: {config.TurninGoal.ToString()}");
+                                $"Highest Goal: {Task_Goals.TurninGoal(config).ToString()}");
                             return true;
                         }
                     }
@@ -408,15 +408,15 @@ namespace ICE.Scheduler.Tasks
 
                             if (sheetInfo.IsMaster)
                             {
-                                shouldTurnin = (config.TurninGoal is TurninState.Gold && rank >= MissionRank.Gold)
-                                    || (config.TurninGoal is TurninState.Master_Score && rank >= MissionRank.Gold && currentScore >= config.Master_Score)
-                                    || (config.TurninGoal is TurninState.TimeExpired && rank >= MissionRank.Gold && CosmicHandler.IsMissionTimedOut());
+                                shouldTurnin = (Task_Goals.TurninGoal(config) is TurninState.Gold && rank >= MissionRank.Gold)
+                                    || (Task_Goals.TurninGoal(config) is TurninState.Master_Score && rank >= MissionRank.Gold && currentScore >= config.Master_Score)
+                                    || (Task_Goals.TurninGoal(config) is TurninState.TimeExpired && rank >= MissionRank.Gold && CosmicHandler.IsMissionTimedOut());
                             }
                             else
                             {
-                                shouldTurnin = (config.TurninGoal is TurninState.Gold && rank >= MissionRank.Gold)
-                                    || (config.TurninGoal is TurninState.Silver && rank >= MissionRank.Silver)
-                                    || (config.TurninGoal is TurninState.Bronze && rank >= MissionRank.Bronze);
+                                shouldTurnin = (Task_Goals.TurninGoal(config) is TurninState.Gold && rank >= MissionRank.Gold)
+                                    || (Task_Goals.TurninGoal(config) is TurninState.Silver && rank >= MissionRank.Silver)
+                                    || (Task_Goals.TurninGoal(config) is TurninState.Bronze && rank >= MissionRank.Bronze);
                             }
                         }
 
@@ -434,7 +434,7 @@ namespace ICE.Scheduler.Tasks
 
                             IceLogging.Debug("We're still going for a score/not met threshold.\n" +
                                 $"Rank: {rank.ToString()}\n" +
-                                $"Turnin Goal: {config.TurninGoal.ToString()}");
+                                $"Turnin Goal: {Task_Goals.TurninGoal(config).ToString()}");
                             return true;
                         }
                     }
@@ -487,9 +487,9 @@ namespace ICE.Scheduler.Tasks
                 }
 
                 var config = C.MissionConfig[Id];
-                bool shouldTurnin = (config.TurninGoal is TurninState.Gold && rank >= MissionRank.Gold) ||
-                               (config.TurninGoal is TurninState.Silver && rank >= MissionRank.Silver) ||
-                               (config.TurninGoal is TurninState.Bronze && rank >= MissionRank.Bronze);
+                bool shouldTurnin = (Task_Goals.TurninGoal(config) is TurninState.Gold && rank >= MissionRank.Gold) ||
+                               (Task_Goals.TurninGoal(config) is TurninState.Silver && rank >= MissionRank.Silver) ||
+                               (Task_Goals.TurninGoal(config) is TurninState.Bronze && rank >= MissionRank.Bronze);
 
                 if (shouldTurnin)
                 {
@@ -503,7 +503,7 @@ namespace ICE.Scheduler.Tasks
                 {
                     IceLogging.Debug("We're still going for a score/not met threshold.\n" +
                         $"Rank: {rank.ToString()}\n" +
-                        $"Turnin Goal: {config.TurninGoal.ToString()}", tag);
+                        $"Turnin Goal: {Task_Goals.TurninGoal(config).ToString()}", tag);
                     return true;
                 }
             }

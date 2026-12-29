@@ -21,11 +21,6 @@ namespace ICE.Utilities
 
         internal sealed record RelicRunInfo(uint Job, int TargetStage, uint BattleJob);
 
-        // The agenda ICE works through: the relic run's single goal while one is active, else the user's own.
-        internal static List<ConfigFiles.Config.AgendaInfo> Agenda => RelicRun is { } run
-            ? [new() { SelectedJob = run.Job, SelectedMode = ModeSelect.RelicMode, SelectedOption = PlaylistOptions.SelectedRelicLv, SelectedRelicLevel = run.TargetStage }]
-            : C.Cosmic_Agenda;
-
         // Gather Specifics
         internal static Vector2 previousMap = Vector2.Zero;
         internal static uint previousRouteId = 0;
