@@ -19,6 +19,7 @@ public static partial class SettingsUi
         Overlay_AutoResize,
         Overlay_HighlightWeather,
         Overlay_WeatherSelected,
+        Overlay_Planets,
         Overlay_JobFilter,
         Overlay_HudClipping,
 

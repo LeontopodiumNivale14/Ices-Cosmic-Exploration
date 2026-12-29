@@ -74,22 +74,16 @@ namespace ICE.Scheduler.Tasks
         private static readonly MissionKind[] StandardMissionKinds =
             [MissionKind.Ex, MissionKind.A, MissionKind.B, MissionKind.C, MissionKind.D];
 
-        private static int EnabledStandardMissionCount()
-        {
-            var count = 0;
-            foreach (var rank in StandardMissionKinds)
-                count += MissionLibrary[rank].Count;
-            return count;
-        }
-
         /// <summary>
         /// Gold completion grind only: idle-wait when special missions remain ungolded,
         /// none are on the board, and there are no standard missions left to reroll for.
         /// </summary>
-        private static bool WaitingForSpecialMissions() =>
-            Mission_Settings.Mode == ModeSelect.MissionGoldMode
-            && HuntSpecialMissionKinds.Any(kind => MissionLibrary[kind].Count > 0)
-            && EnabledStandardMissionCount() == 0;
+        private static bool WaitingForSpecialMissions() => OnlySpecialsLeft(Mission_Settings.Mode, MissionLibrary);
+
+        public static bool OnlySpecialsLeft(ModeSelect mode, Dictionary<MissionKind, List<uint>> library) =>
+            mode == ModeSelect.MissionGoldMode
+            && HuntSpecialMissionKinds.Any(kind => library[kind].Count > 0)
+            && StandardMissionKinds.All(kind => library[kind].Count == 0);
 
         private static void EnterWaitForSpecialMissions(string tag)
         {
@@ -120,45 +114,9 @@ namespace ICE.Scheduler.Tasks
             SchedulerMain.State = IceState.GrabMission;
             return true;
         }
-        private static MissionKind LibraryInfo(KeyValuePair<uint, CosmicInfo.MissionEntry> mission)
-        {
-            MissionKind entry = MissionKind.Unknown;
-            var attribute = mission.Value.Attributes;
-            var rank = mission.Value.Rank;
-
-            if (attribute.HasFlag(MissionAttributes.ProvisionalWeather))
-                entry = MissionKind.Weather;
-            else if (attribute.HasFlag(MissionAttributes.ProvisionalTimed))
-                entry = MissionKind.Timed;
-            else if (attribute.HasFlag(MissionAttributes.ProvisionalSequential))
-                entry = MissionKind.Sequence;
-            else if (attribute.HasFlag(MissionAttributes.Critical))
-                entry = MissionKind.Critical;
-            else if (mission.Value.IsMaster)
-                entry = MissionKind.Master;
-            else if (rank != 0)
-            {
-                entry = rank switch
-                {
-                    5 => MissionKind.Ex,
-                    4 => MissionKind.A,
-                    3 => MissionKind.B,
-                    2 => MissionKind.C,
-                    1 => MissionKind.D,
-                    _ => MissionKind.Unknown,
-                };
-            }
-
-            return entry;
-        }
         public static bool? RefreshMissionLibrary()
         {
             string tag = "Task Check Mission: Refresh Mission Library";
-
-            foreach (var entry in MissionLibrary)
-            {
-                entry.Value.Clear();
-            }
 
             var playerTerritory = Player.Territory.RowId;
 
@@ -172,140 +130,17 @@ namespace ICE.Scheduler.Tasks
                 $"Current TerritoryID: {playerTerritory}");
 
             var modeSelected = Mission_Settings.Mode;
-            foreach (var mission in CosmicInfo.Missions)
+            foreach (var (missionId, mission) in CosmicInfo.Missions)
             {
-                if (mission.Value.MapInfo.TerritoryId != Player.Territory.RowId)
-                    continue;
-
-                bool provisional = mission.Value.IsProvisional;
-
-                var missionId = mission.Key;
-
-                if (C.MissionConfig.TryGetValue(missionId, out var config))
-                {
-                    if (modeSelected == ModeSelect.LevelMode && CosmicHelper.QuickLevelList.Contains(mission.Key))
-                    {
-                        var job = Mission_Settings.SelectedJob;
-                        var jobLevel = Player.GetLevel((Job)job);
-                        var missionLevel = mission.Value.Level;
-
-                        if (!mission.Value.Jobs.Contains(job))
-                            continue;
-
-                        // Short end of it all, making sure to see what tier the player should be doing
-                        // Taking the players level and making sure it matches to the tier
-                        // 90+ = 90
-                        // 50-89 = 50
-                        // 10-49 = 10
-                        int playerTier = jobLevel >= 90 ? 90 : jobLevel >= 50 ? 50 : 10;
-
-                        if (missionLevel != playerTier)
-                            continue;
-                        else
-                        {
-                            MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                        }
-                    }
-                    else if (modeSelected == ModeSelect.RelicMode)
-                    {
-                        if (provisional)
-                            continue;
-
-                        if (mission.Value.IsCritical && !C.Relic_IncludeCriticals)
-                            continue;
-
-                        var jobLevel = Math.Min(Player.GetLevel((Job)mission.Value.Jobs.First()), Player.GetLevel((Job)mission.Value.Jobs.Last()));
-                        if (jobLevel < mission.Value.Level)
-                            continue;
-
-                        if (C.XPRelicOnlyEnabled)
-                        {
-                            if (config.Enabled && mission.Value.Jobs.Contains(Mission_Settings.SelectedJob))
-                                MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                        }
-                        else
-                        {
-                            if (mission.Value.Jobs.Contains(Mission_Settings.SelectedJob))
-                                MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                        }
-                    }
-                    else if (modeSelected == ModeSelect.Standard)
-                    {
-                        if (!config.Enabled)
-                            continue;
-
-                        var jobLevel = Math.Min(Player.GetLevel((Job)mission.Value.Jobs.First()), Player.GetLevel((Job)mission.Value.Jobs.Last()));
-                        if (jobLevel < mission.Value.Level)
-                            continue;
-
-                        if (provisional)
-                        {
-                            if (C.GrindAllProvisionals)
-                            {
-                                MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                            }
-                            else if (mission.Value.Jobs.Contains(Mission_Settings.SelectedJob))
-                            {
-                                MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                            }
-                        }
-                        else if (mission.Value.Attributes.HasFlag(MissionAttributes.Critical))
-                        {
-                            if (C.GrindOffClassRedAlert)
-                                MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                            else if (mission.Value.Jobs.Contains(Mission_Settings.SelectedJob))
-                                MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                        }
-                        else
-                        {
-                            if (mission.Value.Jobs.Contains(Mission_Settings.SelectedJob))
-                                MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                        }
-                    }
-                    else if (modeSelected == ModeSelect.MissionGoldMode)
-                    {
-                        if (MissionGolded(missionId))
-                            continue;
-
-                        if (mission.Value.Attributes.HasFlag(MissionAttributes.Critical))
-                        {
-                            if (C.GrindOffClassRedAlert)
-                                MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                            else if (mission.Value.Jobs.Contains(Mission_Settings.SelectedJob))
-                                MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                        }
-                        else if (provisional)
-                        {
-                            if (C.GrindAllProvisionals || mission.Value.Jobs.Contains(Mission_Settings.SelectedJob))
-                            {
-                                if (mission.Value.SequenceMissions_Previous.Count() != 0 || mission.Value.SequenceMissions_Next.Count() != 0)
-                                {
-                                    foreach (var prevSeqMission in mission.Value.SequenceMissions_Previous)
-                                    {
-                                        var seqMission = CosmicInfo.Missions.Where(x => x.Key == prevSeqMission).FirstOrDefault();
-                                        if (!MissionLibrary[LibraryInfo(seqMission)].Contains(prevSeqMission))
-                                            MissionLibrary[LibraryInfo(seqMission)].Add(prevSeqMission);
-                                    }
-                                    foreach (var nextSeqMission in mission.Value.SequenceMissions_Next)
-                                    {
-                                        var seqMission = CosmicInfo.Missions.Where(x => x.Key == nextSeqMission).FirstOrDefault();
-                                        if (!MissionLibrary[LibraryInfo(seqMission)].Contains(nextSeqMission))
-                                            MissionLibrary[LibraryInfo(seqMission)].Add(nextSeqMission);
-                                    }
-                                }
-                                MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                            }
-                        }
-                        else if (mission.Value.Jobs.Contains(Mission_Settings.SelectedJob))
-                            MissionLibrary[LibraryInfo(mission)].Add(missionId);
-                    }
-                }
-                else
+                if (mission.MapInfo.TerritoryId == playerTerritory && !C.MissionConfig.ContainsKey(missionId))
                 {
                     IceLogging.Error("We're missing a mission from the config, please report back so I can fix this.\n" +
-                        $"MissionID: {mission.Key} | Job (First) {mission.Value.Jobs.First()} | Rank: {mission.Value.Rank}");
+                        $"MissionID: {missionId} | Job (First) {mission.Jobs.First()} | Rank: {mission.Rank}");
                 }
             }
+
+            // Already sorted by the job priority
+            MissionLibrary = MissionOrder.BuildLibrary(modeSelected, MissionPlayer.Real(Mission_Settings.SelectedJob));
 
             if (MissionLibrary.All(x => x.Value.Count == 0))
             {
@@ -334,23 +169,6 @@ namespace ICE.Scheduler.Tasks
                 {
                     IceLogging.Verbose($"[{key.Key}] = {key.Value.Count()}", tag);
                 }
-                IceLogging.Verbose("Going to run the sorter one more time to make sure that the priority is set for all of these (it should but ya never know)", tag);
-                foreach (var key in MissionLibrary.Keys.ToList())
-                {
-                    MissionLibrary[key] = MissionLibrary[key]
-                        .OrderBy(x =>
-                        {
-                            var jobs = CosmicInfo.Missions[x].Jobs;
-                            var bestIndex = jobs
-                                .Select(job => C.JobPrio.IndexOf(job))
-                                .Where(i => i >= 0)
-                                .DefaultIfEmpty(int.MaxValue)
-                                .Min();
-                            return bestIndex;
-                        })
-                        .ToList();
-                }
-
                 IceLogging.Verbose($"Mission finder says we have a valid mission list. So we gonna go find one", tag);
                 IceLogging.Verbose($"Stardard tab missions job: {Mission_Settings.SelectedJob}");
                 return true;
@@ -395,130 +213,24 @@ namespace ICE.Scheduler.Tasks
         public static bool? CheckTabs()
         {
             string tag = "Check Missions: Check Tabs";
-            var priority = C.MissionTypePrio;
 
             if (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var x) && x.IsAddonReady
                 || CosmicHandler.CanQueryMissionsWithoutUi())
             {
-                foreach (var type in C.MissionTypePrio)
-                {
-                    switch (type)
-                    {
-                        case MissionTypes.Critical:
-                        {
-                            if (MissionLibrary[MissionKind.Critical].Count > 0)
-                            {
-                                P.TaskManager.Enqueue(() => CheckMissions(MissionLibrary[MissionKind.Critical], type), "Checking Critical tab for missions");
-                            }
-                            break;
-                        }
-                        case MissionTypes.Provisional:
-                        {
-                            List<uint> provisionals = new();
-                            foreach (var ProvisionalPrio in C.MissionPrio)
-                            {
-                                MissionKind key = ProvisionalPrio switch
-                                {
-                                    ProvisionalTypes.ProvisionalWeather => MissionKind.Weather,
-                                    ProvisionalTypes.ProvisionalSequential => MissionKind.Sequence,
-                                    ProvisionalTypes.ProvisionalTimed => MissionKind.Timed,
-                                    _ => MissionKind.Unknown
-                                };
-
-                                if (MissionLibrary.TryGetValue(key, out var missionList))
-                                {
-                                    foreach (var jobId in C.JobPrio)
-                                    {
-                                        // Add missions that match this provisional type AND this job
-                                        foreach (var missionId in missionList)
-                                        {
-                                            if (CosmicInfo.Missions.TryGetValue(missionId, out var missionInfo) && missionInfo.Jobs.Contains(jobId) && !provisionals.Contains(missionId))
-                                            {
-                                                provisionals.Add(missionId);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (provisionals.Count > 0)
-                            {
-                                P.TaskManager.Enqueue(() => CheckMissions(provisionals, type), "Checking Provisional tab for missions");
-                            }
-                            break;
-                        }
-                        case MissionTypes.Standard:
-                        {
-                            var mode = Mission_Settings.Mode;
-                            if (mode is ModeSelect.MissionGoldMode)
-                            {
-                                List<uint> basicMissions = new();
-                                List<MissionKind> MissionRanks = new() { MissionKind.D, MissionKind.C, MissionKind.B, MissionKind.A, MissionKind.Ex };
-                                foreach (var rank in MissionRanks)
-                                {
-                                    if (MissionLibrary.TryGetValue(rank, out var missionList))
-                                    {
-                                        foreach (var mission in missionList)
-                                        {
-                                            if (!basicMissions.Contains(mission))
-                                                basicMissions.Add(mission);
-                                        }
-                                    }
-                                }
-                                P.TaskManager.Enqueue(() => CheckMissions(basicMissions, type, Mission_Settings.SelectedJob));
-                                /*
-                                foreach (var job in C.JobPrio)
-                                {
-                                    if (job == Mission_Settings.SelectedJob)
-                                        continue;
-                                    else
-                                        P.TaskManager.Enqueue(() => CheckMissions(basicMissions, type, job));
-                                }
-                                */
-                                break;
-                            }
-                            else
-                            {
-                                List<uint> basicMissions = new();
-                                List<MissionKind> MissionRanks = new() { MissionKind.Ex, MissionKind.A, MissionKind.B, MissionKind.C, MissionKind.D };
-                                foreach (var rank in MissionRanks)
-                                {
-                                    if (MissionLibrary.TryGetValue(rank, out var missionList))
-                                    {
-                                        foreach (var mission in missionList)
-                                        {
-                                            if (!basicMissions.Contains(mission))
-                                                basicMissions.Add(mission);
-                                        }
-                                    }
-                                }
-                                P.TaskManager.Enqueue(() => CheckMissions(basicMissions, type), "Checking Basic Mission tab for missions");
-                                break;
-                            }
-                        }
-                        case MissionTypes.DroneSearch:
-                        {
-                            if (C.Cosmodrone_Run && MoonRegistery.TryGetMoon(Player.Territory.RowId, out var hub) && hub.HasCosmodrome)
-                            {
-                                P.TaskManager.Enqueue(() => Task_ArtifactSearch.RefreshMapInfo(), "Inserting Drone Task");
-                            }
-                            break;
-                        }
-                        case MissionTypes.ToolMastery:
-                        {
-                            if (MissionLibrary[MissionKind.Master].Count > 0)
-                            {
-                                P.TaskManager.Enqueue(() => CheckMissions(MissionLibrary[MissionKind.Master], type), "Checking for master missions");
-                            }
-                            break;
-                        }
-                    }
-                }
-
                 // Tool Mastery missions live in their own in-game tab (no dedicated getter),
-                // so handle them explicitly regardless of MissionTypePrio ordering.
-                if (MissionLibrary[MissionKind.Master].Count > 0)
+                // so CheckOrder makes sure those get checked at the end too, regardless of MissionTypePrio ordering.
+                foreach (var type in MissionOrder.CheckOrder())
                 {
-                    P.TaskManager.Enqueue(() => CheckMissions(MissionLibrary[MissionKind.Master], MissionTypes.ToolMastery), "Checking Tool Mastery tab for missions");
+                    if (type == MissionTypes.DroneSearch)
+                    {
+                        if (MissionOrder.DroneSearchRuns(Player.Territory.RowId))
+                            P.TaskManager.Enqueue(() => Task_ArtifactSearch.RefreshMapInfo(), "Inserting Drone Task");
+                        continue;
+                    }
+
+                    var missions = MissionOrder.InOrder(MissionLibrary, type, Mission_Settings.Mode);
+                    if (MissionOrder.GetsChecked(type, missions))
+                        P.TaskManager.Enqueue(() => CheckMissions(missions, type), $"Checking for missions: {type}");
                 }
 
                 P.TaskManager.Enqueue(() => FindReroll(), "Find mission to reroll for");
@@ -529,7 +241,7 @@ namespace ICE.Scheduler.Tasks
             }
             return true;
         }
-        private static bool? CheckMissions(List<uint> missionList, MissionTypes type, uint Goldjob = 0)
+        private static bool? CheckMissions(List<uint> missionList, MissionTypes type)
         {
             string tag = "[Check Missions: Queue]";
             void LogInfo(uint missionId)
@@ -549,370 +261,46 @@ namespace ICE.Scheduler.Tasks
 
             if (CosmicHandler.CanQueryMissionsWithoutUi() || (GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var missionInfo) && missionInfo.IsAddonReady))
             {
-                var basicMissionList = CosmicHandler.Basic_AvailableMissions();
-                var specialMissionList = CosmicHandler.Provisional_AvailableMissions();
-                var criticalMissions = CosmicHandler.Critical_AvailableMissions();
-                var masteryMissions = CosmicHandler.Mastery_AvailableMissions();
+                var board = MissionBoard.Read();
                 var mode = Mission_Settings.Mode;
-
-                var job = Goldjob != 0 ? Goldjob : Mission_Settings.SelectedJob;
+                var job = Mission_Settings.SelectedJob;
 
                 if (CorrectJobTab(job))
                 {
-                    if (mode == ModeSelect.LevelMode)
-                    {
-                        var levelingMission = missionList.FirstOrDefault();
-                        var levelingInfo = CosmicInfo.Missions[levelingMission];
-
-                        IceLogging.Verbose($"Leveling Mission: Job: {Mission_Settings.SelectedJob} | Mission: {levelingMission} | Level: {levelingInfo.Level}");
-
-                        if (levelingInfo.Attributes.HasFlag(MissionAttributes.Collectables) && !QuestCheck.CollectablesUnlocked())
-                        {
-                            string warningText = "We are missing the ability to do collectables... and we can't continue on without them. \n" +
-                                "Please go to Foundation and complete: Inscrutable Tastes";
-
-                            IceLogging.Info(warningText, tag);
-                            Svc.Chat.Print(new()
-                            {
-                                Message = warningText,
-                                Name = "I.C.E.",
-                                Type = Dalamud.Game.Text.XivChatType.Notice
-                            });
-                            SchedulerMain.DisablePlugin();
-                        }
-
-                        if (basicMissionList.Contains(levelingMission))
-                        {
-                            LogInfo(levelingMission);
-                            Insert_GrabMissionTask(levelingMission, $"Leveling: this is the Lv. {levelingInfo.Level} leveling mission for your class");
-                            return true;
-                        }
-
-                        IceLogging.Verbose($"We seem to have not found the mission. Going to double check to make sure we have the tab unlocked", tag);
-
-                        var highestRank = basicMissionList.Max(x => CosmicInfo.Missions[x].Rank);
-                        var level = Player.GetLevel((Job)Mission_Settings.SelectedJob);
-                        uint missionId = 0;
-
-                        if (level >= 50 && highestRank < 2)
-                        {
-                            IceLogging.Verbose("We need to unlock the Lv. 50 Missions [C Rank] so we get better exp gains", tag);
-                            missionId = basicMissionList
-                                .Where(x => CosmicHelper.Unlock_MissionList.Contains(x))
-                                .Where(x => CosmicInfo.Missions[x].Drank)
-                                .Where(x => CosmicInfo.Missions[x].CompletionStatus is CosmicHelper.Status.None)
-                                .FirstOrDefault();
-                            IceLogging.Verbose($"Lv. 50 Mission: {missionId}", tag);
-                        }
-                        else if (level >= 90 && highestRank < 3)
-                        {
-                            IceLogging.Verbose("We need to unlock the Lv. 90 Missions [B Rank] so we get better exp gains", tag);
-                            missionId = basicMissionList
-                                .Where(x => CosmicHelper.Unlock_MissionList.Contains(x))
-                                .Where(x => CosmicInfo.Missions[x].CRank)
-                                .Where(x => CosmicInfo.Missions[x].CompletionStatus is CosmicHelper.Status.None)
-                                .FirstOrDefault();
-                            IceLogging.Verbose($"Lv. 90 Mission: {missionId}", tag);
-                        }
-
-                        if (missionId != 0)
-                        {
-                            IceLogging.Verbose("We found a mission that we need to complete for one reason or another, going to queue it up for leveling!", tag);
-                            LogInfo(missionId);
-                            Insert_GrabMissionTask(missionId, "Leveling: needs to be completed to unlock the next rank of missions");
-                            return true;
-                        }
-                        else
-                        {
-                            IceLogging.Verbose("For one reason or another, we seem to have reached the bottom. Which either means rerolling for specific mission or just rerolling for unlocking purposes", tag);
-                            return true;
-                        }
-                    }
-                    else if (mode == ModeSelect.RelicMode)
-                    {
-                        var relicInfo = CosmicHelper.Cosmic_ClassInfo();
-                        var classInfo = relicInfo[job];
-
-                        var jobLv = Player.GetLevel((Job)job);
-
-                        // Same numbers that the "XP I need" sort uses on the All Missions page
-                        var urgency = CosmicHelper.RelicUrgency(classInfo);
-                        IceLogging.Verbose("Relic mode was enabled. So going to do checks to see what exp we need", tag);
-                        IceLogging.Verbose($"Current Stage is the max stage? {classInfo.Stage_Current == classInfo.Stage_Next}", tag);
-                        IceLogging.Verbose($"Exp Current Tallies: [Check before finding missions]", tag);
-                        foreach (var exp in classInfo.CurrentExp)
-                        {
-                            IceLogging.Verbose($"Kind: [{exp.Key}] | Current: {exp.Value.Current} / Needed: {exp.Value.Needed} | Max: {exp.Value.Max}", tag);
-                        }
-
-                        if (urgency.All(x => x.Value <= 0))
-                        {
-                            IceLogging.Verbose("We seem to be completed with the exp, but also, I don't have a mode setup for score farming yet. So setting the last exp value to be 1 so it just grabs a mission", tag);
-                            var lastEntry = urgency.LastOrDefault();
-                            urgency[lastEntry.Key] = 1;
-                        }
-
-                        IceLogging.Verbose("Going to check to see if we need to complete a specific mission...", tag);
-
-                        var highestRank = basicMissionList.Max(x => CosmicInfo.Missions[x].Rank);
-
-                        bool TryQueueFirstIncomplete(Func<uint, bool> rankFilter, string rankLabel)
-                        {
-                            var mission = basicMissionList
-                                .Where(x => CosmicInfo.Missions[x].CompletionStatus < CosmicHelper.Status.Completed)
-                                .Where(x => rankFilter(x))
-                                .FirstOrDefault();
-
-                            if (mission != 0)
-                            {
-                                IceLogging.Verbose($"Found an incomplete mission, queuing it now [{rankLabel}]", tag);
-                                Insert_GrabMissionTask(mission, $"Relic Grind: not completed yet, and you need more {rankLabel} completions to unlock the next rank");
-                                return true;
-                            }
-                            return false;
-                        }
-
-                        bool TryQueueFirstNonGold(Func<uint, bool> rankFilter, string rankLabel)
-                        {
-                            var mission = basicMissionList
-                                .Where(x => CosmicInfo.Missions[x].CompletionStatus < CosmicHelper.Status.Gold)
-                                .Where(x => rankFilter(x))
-                                .FirstOrDefault();
-
-                            if (mission != 0)
-                            {
-                                IceLogging.Verbose($"Found a mission that can be golded, queuing it [{rankLabel}]", tag);
-                                Insert_GrabMissionTask(mission, $"Relic Grind: not gold yet, and you need more {rankLabel} golds to unlock the next rank");
-                                return true;
-                            }
-                            return false;
-                        }
-
-                        bool isDRank(uint x) => CosmicInfo.Missions[x].Drank;
-                        bool isCRank(uint x) => CosmicInfo.Missions[x].CRank;
-                        bool isBRank(uint x) => CosmicInfo.Missions[x].BRank;
-
-                        if (jobLv >= 100 && highestRank < 4)
-                        {
-                            IceLogging.Verbose("Hey! Lv 100 Missions still need to be unlocked, so going to check to see what need to do unlock those..", tag);
-                            if (highestRank < 2)
-                            {
-                                IceLogging.Verbose("ABSOLUTELY no ranks are unlocked yet (We're at D Rank Currently) Going to start with that and work our way up.", tag);
-                                if (TryQueueFirstIncomplete(isDRank, "D Rank")) return true;
-                            }
-                            else if (highestRank < 3)
-                            {
-                                IceLogging.Verbose("Status Report. C Ranks are unlocked, but missing B Ranks, so we're going to aim to complete a C Rank.", tag);
-                                if (TryQueueFirstIncomplete(isCRank, "C Rank")) return true;
-                            }
-                            else
-                            {
-                                IceLogging.Verbose("Woooooo B Ranks unlocked! Checking to see if there's a gold need to be completed, or just general completions.", tag);
-
-                                var goldCount = CosmicInfo.Missions
-                                    .Where(x => x.Value.MapInfo.TerritoryId == Player.Territory.RowId)
-                                    .Where(x => x.Value.BRank)
-                                    .Where(x => x.Value.CompletionStatus == CosmicHelper.Status.Gold)
-                                    .Where(x => x.Value.Jobs.Contains(job))
-                                    .Count();
-
-                                var completedStatus = CosmicInfo.Missions
-                                    .Where(x => x.Value.MapInfo.TerritoryId == Player.Territory.RowId)
-                                    .Where(x => x.Value.BRank)
-                                    .Where(x => x.Value.CompletionStatus > CosmicHelper.Status.None)
-                                    .Where(x => x.Value.Jobs.Contains(job))
-                                    .Count();
-                                IceLogging.Verbose($"Status | Gold [{goldCount} / 3] | Completed: [{completedStatus} / 5]", tag);
-
-                                if (goldCount < 3)
-                                {
-                                    IceLogging.Verbose($"Missing Gold to help unlock B Ranks... so going to find one with that ideally", tag);
-                                    if (TryQueueFirstNonGold(isBRank, "B Rank")) return true;
-                                }
-
-                                if (completedStatus < 5)
-                                {
-                                    IceLogging.Verbose($"We just need to complete more B Rank Missions (So close...).", tag);
-                                    if (TryQueueFirstIncomplete(isBRank, "B Rank")) return true;
-                                }
-                            }
-                        }
-                        else if (jobLv >= 90 && highestRank < 3)
-                        {
-                            IceLogging.Verbose("We've hit Lv 90, and we STILL don't have B ranks unlocked, so going to focus that down.", tag);
-                            if (TryQueueFirstIncomplete(isCRank, "C Rank")) return true;
-                        }
-                        else if (jobLv >= 50 && highestRank < 2)
-                        {
-                            IceLogging.Verbose("We've atleast hit Lv. 50, and Absolutely no ranks unlocked right now besides D Ranks, going to focus on getting that done.", tag);
-                            if (TryQueueFirstIncomplete(isDRank, "D Rank")) return true;
-                        }
-
-
-                        IceLogging.Verbose($"Relic Mode, Exp Requirements/Results", tag);
-                        foreach (var exp in urgency)
-                        {
-                            IceLogging.Verbose($"{exp.Key} : Value: {exp.Value:N2}", tag);
-                        }
-
-                        var filteredList = missionList.Where(x => CosmicInfo.Missions[x].RewardInfo.RelicXpInfo.Any(kvp => urgency.ContainsKey(kvp.Key) && urgency[kvp.Key] > 0));
-                        if (filteredList.Count() == 0)
-                        {
-                            if (IceThrottler.Throttle("No viable missions throttle"))
-                                IceLogging.Info("We've hit a point where somehow, there's no possible missions that could be grabbed to help you increase your exp to the point it's needed\n" +
-                                                "So... this is an interesting spot... check to make sure that you're on the right planet to ", tag);
-
-                            return true;
-                        }
-                        else
-                        {
-                            uint bestMissionId = 0;
-                            float bestScore = float.NegativeInfinity;
-
-                            foreach (var missionId in filteredList)
-                            {
-                                if (CosmicInfo.Missions.TryGetValue(missionId, out var sheetInfo) && (basicMissionList.Contains(missionId) || specialMissionList.Contains(missionId) || criticalMissions.Contains(missionId)))
-                                {
-                                    bool allLeveled = true;
-                                    foreach (var classes in sheetInfo.Jobs)
-                                    {
-                                        var classLv = Player.GetLevel((Job)classes);
-                                        IceLogging.Verbose($"{classes}: Lv: {classLv}");
-                                        allLeveled &= classLv >= sheetInfo.Level;
-                                    }
-
-                                    if (!allLeveled)
-                                    {
-                                        IceLogging.Verbose($"Skipping Mission: {missionId} due to not high enough lv [Player: {jobLv} | Mission: {sheetInfo.Level}].\n");
-                                        continue;
-                                    }
-
-
-                                    float score = 0;
-                                    foreach (var reward in sheetInfo.RewardInfo.RelicXpInfo)
-                                    {
-                                        if (urgency.TryGetValue(reward.Key, out var info))
-                                        {
-                                            float contribution = info * reward.Value;
-                                            if (contribution > 0)
-                                            {
-                                                score += contribution;
-                                            }
-                                        }
-                                    }
-                                    if (score > bestScore)
-                                    {
-                                        bestScore = score;
-                                        bestMissionId = missionId;
-                                    }
-                                }
-                            }
-
-                            if (bestMissionId != 0)
-                            {
-                                LogInfo(bestMissionId);
-                                var neededXp = CosmicInfo.Missions[bestMissionId].RewardInfo.RelicXpInfo
-                                    .Where(x => x.Value > 0 && urgency.GetValueOrDefault(x.Key) > 0)
-                                    .OrderByDescending(x => urgency[x.Key] * x.Value)
-                                    .Select(x => $"{CosmicHelper.ExpDictionary.GetValueOrDefault(x.Key, "?")}:{x.Value}");
-                                Insert_GrabMissionTask(bestMissionId, $"Relic Grind: best tool xp you still need out of what was available ({string.Join(", ", neededXp)})");
-                                return true;
-                            }
-                            else
-                            {
-                                IceLogging.Info("We've searched through all the missions and none had the exp we needed, which means time to reoll WOOOO!\n" +
-                                    $"Best Score: {bestScore}\n" +
-                                    $"Best Mission (not): {bestMissionId}", tag);
-
-                                return true;
-                            }
-                        }
-                    }
-                    else if (mode is ModeSelect.Standard or ModeSelect.MissionGoldMode)
-                    {
-                        if (type is MissionTypes.Standard)
-                        {
-                            IceLogging.Verbose($"Checking Standard missions.\n" +
-                                $"Loaded mission Count: {missionList.Count()}\n" +
-                                $"Amount of viable missions: {basicMissionList.Count()}", tag);
-
-                            foreach (var missionId in missionList)
-                            {
-                                if (basicMissionList.Contains(missionId))
-                                {
-                                    LogInfo(missionId);
-                                    Insert_GrabMissionTask(missionId, PickReason(missionId, type));
-                                    return true;
-                                }
-                            }
-
-                            IceLogging.Info("No missions were found for basic missions tab. Continuing on", tag);
-                            return true;
-                        }
-                        else if (type is MissionTypes.Provisional)
-                        {
-                            IceLogging.Verbose($"Checking missions for the following mode:\n" +
-                                $"Mode: {type}\n" +
-                                $"Loaded mission count: {missionList.Count()}\n" +
-                                $"Amount of viable missions: {specialMissionList.Count()}", tag);
-
-                            foreach (var missionId in missionList)
-                            {
-                                if (specialMissionList.Contains(missionId))
-                                {
-                                    LogInfo(missionId);
-                                    Insert_GrabMissionTask(missionId, PickReason(missionId, type));
-                                    return true;
-                                }
-                            }
-
-                            IceLogging.Verbose($"No missions were found for: {type}. Continuing on", tag);
-                            return true;
-                        }
-                        else if (type is MissionTypes.Critical)
-                        {
-                            IceLogging.Verbose($"Checking missions for the following mode:\n" +
-                                $"Mode: {type}\n" +
-                                $"Loaded mission count: {missionList.Count()}\n" +
-                                $"Amount of available missions: {criticalMissions.Count()}", tag);
-
-                            foreach (var missionId in missionList)
-                            {
-                                if (criticalMissions.Contains(missionId))
-                                {
-                                    LogInfo(missionId);
-                                    Insert_GrabMissionTask(missionId, PickReason(missionId, type));
-                                    return true;
-                                }
-                            }
-
-                            IceLogging.Info("No missions were found for the critical missions, so continuing on", tag);
-                            return true;
-                        }
-                        else if (type is MissionTypes.ToolMastery)
-                        {
-                            IceLogging.Verbose($"Checking missions for the following mode:\n" +
-                                $"Mode: {type}\n" +
-                                $"Loaded mission count: {missionList.Count()}\n" +
-                                $"Amount of available missions: {masteryMissions.Count()}", tag);
-
-                            foreach (var missionId in missionList)
-                            {
-                                if (masteryMissions.Contains(missionId))
-                                {
-                                    LogInfo(missionId);
-                                    Insert_GrabMissionTask(missionId, PickReason(missionId, type));
-                                    return true;
-                                }
-                            }
-                            return true;
-                        }
-                    }
-                    else
+                    if (mode is not (ModeSelect.LevelMode or ModeSelect.RelicMode or ModeSelect.Standard or ModeSelect.MissionGoldMode))
                     {
                         if (IceThrottler.Throttle("Dumb dumb message"))
                             IceLogging.Verbose("Not a valid mode was found. ICE. FIX THIS", tag);
+                        return false;
                     }
+
+                    if (mode == ModeSelect.LevelMode && MissionOrder.MissingCollectablesQuest(missionList))
+                    {
+                        string warningText = "We are missing the ability to do collectables... and we can't continue on without them. \n" +
+                            "Please go to Foundation and complete: Inscrutable Tastes";
+
+                        IceLogging.Info(warningText, tag);
+                        Svc.Chat.Print(new()
+                        {
+                            Message = warningText,
+                            Name = "I.C.E.",
+                            Type = Dalamud.Game.Text.XivChatType.Notice
+                        });
+                        SchedulerMain.DisablePlugin();
+                    }
+
+                    // These two need the standard missions to know what's unlocked. If there's none then the list hasn't loaded in yet, so start over
+                    // (null = abort, and since the state doesn't change it goes right back into checking)
+                    if (mode is ModeSelect.LevelMode or ModeSelect.RelicMode && board.Basic.Count == 0)
+                        return null;
+
+                    // Nothing for this type = it just continues onto the next one
+                    if (MissionOrder.Pick(type, missionList, board, mode, MissionPlayer.Real(job), x => IceLogging.Verbose(x, tag)) is { } pick)
+                    {
+                        LogInfo(pick.MissionId);
+                        Insert_GrabMissionTask(pick.MissionId, pick.Reason);
+                    }
+                    return true;
                 }
             }
             else
@@ -921,23 +309,6 @@ namespace ICE.Scheduler.Tasks
             }
 
             return false;
-        }
-        // Standard + Gold both just take the first one that's available, so the reason is where it was in the priority
-        private static string PickReason(uint missionId, MissionTypes type)
-        {
-            var info = CosmicInfo.Missions[missionId];
-            var kind = type switch
-            {
-                MissionTypes.Critical => "Red Alert",
-                MissionTypes.Provisional => info.IsWeather ? "Weather" : info.IsTimed ? "Timed" : "Sequence",
-                MissionTypes.ToolMastery => "Tool Mastery",
-                _ => info.Rank switch { 5 or 4 => "A Rank", 3 => "B Rank", 2 => "C Rank", _ => "D Rank" },
-            };
-            var source = Mission_Settings.Mode != ModeSelect.MissionGoldMode ? "Standard: it's in your missions"
-                : MissionGolded(missionId) ? "Gold Completion: part of a sequence that isn't all gold yet"
-                : "Gold Completion: not gold yet";
-
-            return $"{source}, and {kind} was the highest thing in your priority order that was available";
         }
         private static void Insert_GrabMissionTask(uint missionId, string reason)
         {
@@ -1557,16 +928,6 @@ namespace ICE.Scheduler.Tasks
 
             return false;
         }
-        private static unsafe bool MissionGolded(uint id)
-        {
-            var managerPtr = WKSManager.Instance();
-            if (managerPtr == null) return false;
-
-            var isGolded = managerPtr->IsMissionGolded(id);
-
-            return isGolded;
-        }
-
         // functions that are used across things
         private static unsafe bool CorrectJobTab(uint job, byte categoryTab = 0)
         {

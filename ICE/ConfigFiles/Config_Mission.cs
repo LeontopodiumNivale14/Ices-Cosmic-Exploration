@@ -47,6 +47,7 @@ public partial class Config
     public Dictionary<uint, uint> ScoreKeeper { get; set; } = new();
     public Dictionary<uint, MissionSettings> MissionConfig { get; set; } = new();
     public Dictionary<string, List<uint>> Mission_Playlist { get; set; } = new();
+    public List<string> MissionGroups_Toggled { get; set; } = new(); // Sections on My Missions that aren't how they start out (open/folded)
 
     public bool GrindAllProvisionals { get; set; } = true;
     public bool GrindOffClassRedAlert { get; set; } = false;

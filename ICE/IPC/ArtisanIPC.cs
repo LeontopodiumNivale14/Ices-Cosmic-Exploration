@@ -109,34 +109,8 @@ namespace ICE.IPC
 
         public void CheckArtisanSettings(ushort recipeId, uint missionId, bool isExpert, bool isLeveling = false)
         {
-            if (!C.MissionConfig.TryGetValue(missionId, out var configInfo))
-                return;
-            if (!configInfo.CraftSettings.TryGetValue(recipeId, out var recipeSettings))
-                return;
-
-            // Resolve the effective settings — global profile or per-recipe config
-            ArtisanSettings effectiveSettings;
-            if (recipeSettings.UseGlobal)
-            {
-                var global = isExpert ? C.Artisan_GlobalExpert : C.Artisan_GlobalStandard;
-                effectiveSettings = new ArtisanSettings
-                {
-                    UseGlobal = true,
-                    FoodId = global.FoodId,
-                    FoodHQ = global.FoodHQ,
-                    PotionId = global.PotionId,
-                    PotionHQ = global.PotionHQ,
-                    ManualId = global.ManualId,
-                    SquadronManualId = global.SquadronManual,
-                    ArtisanSolverType = global.SolverType,
-                    // MacroName, SkillUsageAmount, MinStepsForMiracle, ExpertProfileId
-                    // I'm not using these in the global, so they're just getting defaulted
-                };
-            }
-            else
-            {
-                effectiveSettings = recipeSettings;
-            }
+            // This is a copy, so changing it for leveling doesn't mess with what they have saved
+            var effectiveSettings = CraftHandler.GetSettings(missionId, recipeId, isExpert);
 
             if (isLeveling)
                 effectiveSettings.ArtisanSolverType = ArtisanCraftType.ProgressOnly;
@@ -147,21 +121,7 @@ namespace ICE.IPC
             LogArtisanSettingsChange(recipeId, missionId, isExpert, isLeveling, cached, effectiveSettings);
 
             AssignArtisanRecipe(recipeId, effectiveSettings, isExpert);
-            CraftSettings[recipeId] = new ArtisanSettings
-            {
-                UseGlobal = effectiveSettings.UseGlobal,
-                FoodId = effectiveSettings.FoodId,
-                FoodHQ = effectiveSettings.FoodHQ,
-                PotionId = effectiveSettings.PotionId,
-                PotionHQ = effectiveSettings.PotionHQ,
-                ManualId = effectiveSettings.ManualId,
-                SquadronManualId = effectiveSettings.SquadronManualId,
-                ArtisanSolverType = effectiveSettings.ArtisanSolverType,
-                MacroName = effectiveSettings.MacroName,
-                SkillUsageAmount = effectiveSettings.SkillUsageAmount,
-                MinStepsForMiracle = effectiveSettings.MinStepsForMiracle,
-                ExpertProfileId = effectiveSettings.ExpertProfileId,
-            };
+            CraftSettings[recipeId] = effectiveSettings;
         }
 
         private static void LogArtisanSettingsChange(ushort recipeId, uint missionId, bool isExpert, bool isLeveling, ArtisanSettings? previous, ArtisanSettings updated)

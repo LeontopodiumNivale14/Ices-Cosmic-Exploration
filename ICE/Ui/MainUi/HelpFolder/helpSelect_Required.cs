@@ -10,7 +10,8 @@ namespace ICE.Ui.MainUi.HelpFolder
 
         private static readonly PluginDependency[] Dependencies =
         [
-            new("Artisan", "Artisan", PunishRepo, "Crafting. Needed for any of the crafter missions"),
+            new("Artisan", "Artisan", PunishRepo, "Crafting. Needed for any of the crafter missions",
+                Setup: "If you'd rather use Craft Pivot then that works as well, just pick it as your crafting plugin in Character Settings"),
             new("MappingTheRealm", MappingTheRealmIPC.Name, MappingTheRealmIPC.Repo,
                 "Moving around. Needed for botanist/miner/fisher, and for automating the hub activities",
                 Setup: "If you'd rather use vnavmesh then that works as well, you just need at least one of them"),

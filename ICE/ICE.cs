@@ -46,6 +46,7 @@ public sealed partial class ICE : IDalamudPlugin
     internal MappingTheRealmIPC MappingTheRealm;
     internal PandoraIPC Pandora;
     internal ArtisanIPC Artisan;
+    internal CraftPivotIPC CraftPivot;
     internal VislandIPC Visland;
     internal AutoHookIPC AutoHook;
     internal GatherChillIPC GatherChill;
@@ -81,6 +82,7 @@ public sealed partial class ICE : IDalamudPlugin
         MappingTheRealm = new();
         Pandora = new();
         Artisan = new();
+        CraftPivot = new();
         Visland = new();
         AutoHook = new();
         GatherChill = new();
@@ -195,6 +197,7 @@ public sealed partial class ICE : IDalamudPlugin
             return;
             
         GatherChillManager.Tick();
+        CraftHandler.Tick();
         IceCosmicExplorationIPC.CheckRelicRunEnded();
         if (Player.Available && PlayerHelper.IsInCosmicZone())
         {

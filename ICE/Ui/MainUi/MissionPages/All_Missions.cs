@@ -2,7 +2,6 @@
 using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using ICE.Ui.MainUi.ModeSelect_Modes;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
@@ -23,6 +22,7 @@ internal static class All_Missions
         NeededXp, Xp1, Xp2, Xp3, Xp4, Xp5, Xp6, Xp7,
         ClassScore, Cosmocredits, PlanetaryCredits, Dronebits, Tokens,
         ScorePerMinute, AverageTime,
+        Goal, Completion,
     }
 
     private enum MissionType { RedAlert, Weather, Sequence, Timed, Master, A, B, C, D }
@@ -38,6 +38,8 @@ internal static class All_Missions
     private static bool OnlyNotCompleted;
     private static bool OnlyTokens;
     private static bool OnlyUnlocks;
+    private static bool OnlyLocked;
+    private static bool OnlyGoodScore;
     private static bool HideAdded;
     private static SortMode Sort = SortMode.UpSoonest;
 
@@ -62,6 +64,9 @@ internal static class All_Missions
             return;
         }
 
+#if DEBUG
+        MissionPreview.DrawBar();
+#endif
         DrawFilterPanel();
         RefreshFiltered();
         DrawBody();
@@ -71,7 +76,7 @@ internal static class All_Missions
 
     private static void RefreshFiltered()
     {
-        var source = (C.ItemFilter, C.JobFilter, C.SelectedJob, MissionData.AddedVersion);
+        var source = (C.ItemFilter, C.JobFilter, MissionData.Who.Job, MissionData.AddedVersion);
         var now = Environment.TickCount64;
         if (!Dirty && source == BuiltFrom && now < NextRefresh)
             return;
@@ -95,6 +100,11 @@ internal static class All_Missions
             SortMode.Rank => rows.OrderByDescending(x => TypeOrder(x.Info)).ThenBy(x => x.Info.Name),
             SortMode.Name => rows.OrderBy(x => x.Info.Name),
             SortMode.Id => rows.OrderBy(x => x.Id),
+            SortMode.Goal => rows
+                .OrderByDescending(x => MissionUi.HasGoal(x.Info)) // The ones on auto don't have one
+                .ThenByDescending(x => C.MissionConfig.TryGetValue(x.Id, out var config) ? config.TurninGoal : default)
+                .ThenBy(x => x.Info.Name),
+            SortMode.Completion => rows.OrderBy(x => x.Info.CompletionStatus).ThenBy(x => x.Info.Name),
             SortMode.AverageTime => rows
                 .Select(x => (Row: x, Time: MissionData.AverageTime(x.Id)))
                 .OrderBy(x => x.Time <= 0) // Never done it = at the bottom
@@ -125,6 +135,8 @@ internal static class All_Missions
             && (!OnlyNotCompleted || info.CompletionStatus == CosmicHelper.Status.None)
             && (!OnlyTokens || info.RewardInfo.TokenItemAmount > 0)
             && (!OnlyUnlocks || MissionData.UnlocksSomething(row.Id))
+            && (!OnlyLocked || info.MissionUnlock.Count > 0)
+            && (!OnlyGoodScore || info.BestSPM.SPM > 0)
             && (!HideAdded || !MissionData.IsAdded(row.Id))
             && (!OnlyNeededXp || MissionData.NeededXpScore(info) > 0)
             && (!OnlyUpNow || IsUpNow(row));
@@ -202,6 +214,15 @@ internal static class All_Missions
                 return new(MissionUi.TypeName(info));
             case SortMode.Id:
                 return new($"{row.Id}");
+            case SortMode.Goal:
+                return new(C.MissionConfig.TryGetValue(row.Id, out var config) ? MissionUi.GoalName(info, config) : "-");
+            case SortMode.Completion:
+                return info.CompletionStatus switch
+                {
+                    CosmicHelper.Status.Gold => new("Gold", MissionUi.Orange),
+                    CosmicHelper.Status.Completed => new("Completed", MissionUi.Green),
+                    _ => new("Not completed"),
+                };
             case SortMode.NeededXp:
                 return new(string.Empty, Pills: MissionUi.GetXp(info));
             case SortMode.AverageTime:
@@ -281,6 +302,8 @@ internal static class All_Missions
         OnlyChip("Not completed", ref OnlyNotCompleted);
         OnlyChip("Gives tokens", ref OnlyTokens, "Gives tokens for the mount");
         OnlyChip("Unlocks something", ref OnlyUnlocks, "Getting gold on it is needed for a different mission");
+        OnlyChip("Needs unlocked", ref OnlyLocked, "Needs gold on a different mission before you can do it");
+        OnlyChip("Good for score", ref OnlyGoodScore, "The ones that I have score per minute notes on");
         OnlyChip("Not added", ref HideAdded, "Hides the ones that are already in your missions");
 
         if (AnyFilterOn())
@@ -298,7 +321,7 @@ internal static class All_Missions
         var previewIcon = picked.Count == 1 ? PlanetIcon(picked[0]) : null;
 
         var frame = NextPicker(150f);
-        using var combo = ImRaii.Combo("##PlanetPicker", previewIcon == null ? preview : IconSpace() + preview, ImGuiComboFlags.HeightLargest);
+        using var combo = ImRaii.Combo("##PlanetPicker", previewIcon == null ? preview : MissionUi.IconSpace() + preview, ImGuiComboFlags.HeightLargest);
         frame.PaintIcon(previewIcon);
         if (!combo.Success)
             return;
@@ -334,7 +357,7 @@ internal static class All_Missions
         var previewIcon = picked.Count == 1 ? CosmicHelper.ClassInfoDict[picked[0]].JobIcon.GetWrapOrEmpty() : null;
 
         var frame = NextPicker(150f);
-        using var combo = ImRaii.Combo("##ClassPicker", previewIcon == null ? preview : IconSpace() + preview, ImGuiComboFlags.HeightLargest);
+        using var combo = ImRaii.Combo("##ClassPicker", previewIcon == null ? preview : MissionUi.IconSpace() + preview, ImGuiComboFlags.HeightLargest);
         frame.PaintIcon(previewIcon);
         if (!combo.Success)
             return;
@@ -390,10 +413,6 @@ internal static class All_Missions
         return new(ImGui.GetWindowDrawList(), ImGui.GetCursorScreenPos());
     }
 
-    // Enough spaces in front of the name to leave room for the icon
-    private static string IconSpace()
-        => new(' ', (int)MathF.Ceiling(ImGui.GetFrameHeight() / MathF.Max(1f, ImGui.CalcTextSize(" ").X)));
-
     private static string PickerPreview(List<string> picked, int total, string plural)
         => picked.Count == total ? $"All {plural}"
          : picked.Count == 1 ? picked[0]
@@ -420,7 +439,6 @@ internal static class All_Missions
         C.ItemFilter = filter;
         C.AutoSelectMoon = false;
         C.SaveDebounced();
-        Mission_Setup.MissionTable?.SetFilterDirty();
     }
 
     private static void SetClasses(JobFilter filter)
@@ -428,7 +446,6 @@ internal static class All_Missions
         C.JobFilter = filter;
         C.AutoPickCurrentJob = false;
         C.SaveDebounced();
-        Mission_Setup.MissionTable?.SetFilterDirty();
     }
 
     private static void TypeChip(string label, MissionType type)
@@ -447,13 +464,13 @@ internal static class All_Missions
 
     private static bool AnyFilterOn()
         => Search.Length > 0 || Types.Count > 0 || OnlyUpNow || OnlyMyLevel || OnlyNeededXp || OnlySequence
-        || OnlyNotGolded || OnlyNotCompleted || OnlyTokens || OnlyUnlocks || HideAdded;
+        || OnlyNotGolded || OnlyNotCompleted || OnlyTokens || OnlyUnlocks || OnlyLocked || OnlyGoodScore || HideAdded;
 
     private static void ClearFilters()
     {
         Search = string.Empty;
         Types.Clear();
-        OnlyUpNow = OnlyMyLevel = OnlyNeededXp = OnlySequence = OnlyNotGolded = OnlyNotCompleted = OnlyTokens = OnlyUnlocks = HideAdded = false;
+        OnlyUpNow = OnlyMyLevel = OnlyNeededXp = OnlySequence = OnlyNotGolded = OnlyNotCompleted = OnlyTokens = OnlyUnlocks = OnlyLocked = OnlyGoodScore = HideAdded = false;
         Dirty = true;
     }
 
@@ -461,23 +478,7 @@ internal static class All_Missions
 
     #region List + details
 
-    private static void DrawBody()
-    {
-        var scale = ImGuiHelpers.GlobalScale;
-        var avail = ImGui.GetContentRegionAvail();
-
-        if (avail.X < 620f * scale)
-        {
-            // Not enough room for both, so the list goes on top
-            DrawList(new Vector2(0, MathF.Max(160f * scale, avail.Y * 0.42f)));
-            DrawDetails();
-            return;
-        }
-
-        DrawList(new Vector2(Math.Clamp(avail.X * 0.48f, 300f * scale, 560f * scale), 0));
-        ImGui.SameLine();
-        DrawDetails();
-    }
+    private static void DrawBody() => MissionUi.DrawSplit(DrawList, DrawDetails, 0.42f);
 
     private static void DrawDetails()
     {
@@ -499,8 +500,9 @@ internal static class All_Missions
         if (!panel.Success)
             return;
 
+        // Only there when you're sorting by tool xp, so you know what you're even looking for
         if (Sort == SortMode.NeededXp || XpTier(Sort) != null)
-            DrawStillNeeded();
+            MissionUi.DrawStillNeeded();
 
         var spacing = ImGui.GetStyle().ItemSpacing.Y;
         var footer = ImGui.GetFrameHeightWithSpacing() + ImGui.GetTextLineHeightWithSpacing() + spacing;
@@ -517,33 +519,19 @@ internal static class All_Missions
 
         IceGui.Icon(FontAwesomeIcon.Eye, MissionUi.BoardColor);
         ImGui.SameLine();
-        ImGui.TextDisabled(MissionData.CanSeeBoard ? "= on your mission board right now" : "= on your mission board (can't see the board right now)");
-    }
-
-    // Only there when you're sorting by tool xp, so you know what you're even looking for
-    private static void DrawStillNeeded()
-    {
-        var className = CosmicHelper.GetJobName(C.SelectedJob);
-        if (MissionData.StillNeeded is not { } needed)
-        {
-            ImGui.TextDisabled("Can't see your tool xp right now");
-        }
-        else if (needed.Count == 0)
-        {
-            ImGui.TextColored(MissionUi.Green, $"{className}: all maxed");
-        }
-        else
-        {
-            ImGui.TextDisabled($"{className} still needs");
-            MissionUi.DrawPills(needed, true);
-        }
-        ImGui.Separator();
+        var legend = MissionData.CanSeeBoard ? "= on your mission board right now" : "= on your mission board (can't see the board right now)";
+        var fits = ImGui.CalcTextSize(legend).X <= ImGui.GetContentRegionAvail().X;
+        ImGui.TextDisabled(fits ? legend : MissionData.CanSeeBoard ? "= on your board" : "= on your board (can't see it)");
+        if (!fits && ImGui.IsItemHovered())
+            ImGui.SetTooltip(legend);
     }
 
     private static void DrawSort()
     {
-        var width = 170f * ImGuiHelpers.GlobalScale;
-        ImGui.SameLine(MathF.Max(ImGui.GetItemRectSize().X + 10f, ImGui.GetContentRegionMax().X - width));
+        var right = ImGui.GetContentRegionMax().X;
+        var left = ImGui.GetItemRectSize().X + 10f;
+        var width = MathF.Max(80f * ImGuiHelpers.GlobalScale, MathF.Min(170f * ImGuiHelpers.GlobalScale, right - left));
+        ImGui.SameLine(MathF.Max(left, right - width));
         ImGui.SetNextItemWidth(width);
         using var combo = ImRaii.Combo("##MissionSort", SortName(Sort), ImGuiComboFlags.HeightLargest);
         if (!combo.Success)
@@ -569,6 +557,7 @@ internal static class All_Missions
         SortMode.Tokens => "Mount tokens",
         SortMode.ScorePerMinute => "Score per minute",
         SortMode.AverageTime => "Average time",
+        SortMode.Goal => "Turn in goal",
         _ => XpTier(mode) is { } tier ? $"Tool XP: {CosmicHelper.ExpDictionary[tier]}" : mode.ToString(),
     };
 

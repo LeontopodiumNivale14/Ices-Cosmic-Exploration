@@ -15,7 +15,12 @@ namespace ICE.Ui
     // The sidebar, theme, and animations all come from ChillCore. This is just the tabs + the icon on top of the sidebar
     internal class MainWindow : IceTabWindow<WindowSelection>
     {
-        protected override WindowSelection SelectedTab { get => C.SelectedTab; set => C.SelectedTab = value; }
+        // Mission Setup doesn't exist anymore, so if that's what you had open last then you get My Missions
+        protected override WindowSelection SelectedTab
+        {
+            get => C.SelectedTab == WindowSelection.MissionSetup ? WindowSelection.MyMissions : C.SelectedTab;
+            set => C.SelectedTab = value;
+        }
 
         public MainWindow() :
 #if DEBUG
@@ -38,7 +43,7 @@ namespace ICE.Ui
             AllowClickthrough = true;
 
             // Missions
-            AddTab(WindowSelection.MissionSetup, FontAwesomeIcon.List, "Mission Setup", Page(Mission_Setup.Draw, false));
+            AddTab(WindowSelection.MyMissions, FontAwesomeIcon.Tasks, "My Missions", Page(My_Missions.Draw, false));
             AddTab(WindowSelection.AllMissions, FontAwesomeIcon.Search, "All Missions", Page(All_Missions.Draw, false));
             AddTab(WindowSelection.CosmicAgenda, FontAwesomeIcon.ClipboardList, "Cosmic Agenda", Page(Cosmic_Agenda.Draw));
             AddTab(WindowSelection.ExpeditionLogs, FontAwesomeIcon.Trophy, "Expedition Log", Page(Expedition_Log.Draw, false));
@@ -88,8 +93,8 @@ namespace ICE.Ui
         public override void Draw()
         {
             // These need to keep up while the window is open, no matter which tab you're on
-            MissionFilterBar.AutoSelectMoon(C.AutoSelectMoon);
-            MissionFilterBar.AutoSelectClass(C.AutoPickCurrentJob);
+            MissionAutoSelect.AutoSelectMoon(C.AutoSelectMoon);
+            MissionAutoSelect.AutoSelectClass(C.AutoPickCurrentJob);
             UpdateSelectedJob();
 
             base.Draw();

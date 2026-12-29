@@ -12,9 +12,12 @@ namespace ICE.Scheduler.Tasks
     {
         public static void Enqueue()
         {
-            if (P.Artisan.IsBusy())
+            if (CraftHandler.IsBusy())
             {
-                P.TaskManager.Enqueue(() => WaitingForArtisan(), "Waiting for artisan to finish crafting");
+                if (CraftHandler.UsingCraftPivot)
+                    P.TaskManager.Enqueue(() => CraftPivotHandler.WaitForCurrent(), "Waiting for Craft Pivot to finish crafting");
+                else
+                    P.TaskManager.Enqueue(() => WaitingForArtisan(), "Waiting for artisan to finish crafting");
                 P.TaskManager.Enqueue(() => Task_CheckScore.Enqueue(), "Checking score");
             }
             else
@@ -52,6 +55,12 @@ namespace ICE.Scheduler.Tasks
         private static uint throttleCounter = 0;
         private static void InsertArtisanWait(KeyValuePair<ushort, CosmicInfo.CraftItem> item, int amount)
         {
+            if (CraftHandler.UsingCraftPivot)
+            {
+                CraftPivotHandler.Insert(CosmicHelper.CurrentLunarMission, item.Key, amount, item.Value.ExpertCraft);
+                return;
+            }
+
             P.TaskManager.InsertMulti(
                 new(() => ThrottleArtisanTaskV2(item, amount), "Telling artisan to craft"),
                 new(() => WaitingForArtisan(), "Waiting for artisan")
@@ -114,7 +123,7 @@ namespace ICE.Scheduler.Tasks
 
             bool provisional = mission.IsProvisional;
 
-            if (!P.Artisan.IsBusy())
+            if (!CraftHandler.IsBusy())
             {
                 if (mission.PreCrafts.Count > 0)
                 {
@@ -238,7 +247,7 @@ namespace ICE.Scheduler.Tasks
             {
                 if (IceThrottler.Throttle("Artisan Busy Log", 3000))
                 {
-                    IceLogging.Debug("Artisan is currently busy... so we're properly waiting for it to finish");
+                    IceLogging.Debug($"{CraftHandler.InUse} is currently busy... so we're properly waiting for it to finish");
                 }
             }
 

@@ -2,7 +2,9 @@
 using Dalamud.Interface.Utility;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.ImGuiTools;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
+using System.Reflection;
 
 namespace ICE.Ui.MainUi.Settings.Settings_Misc;
 
@@ -42,6 +44,43 @@ public static partial class SettingsUi
             ImGui.SameLine();
             if (ImGui.Button("Open Overlay") && !P.overlayWindow.IsOpen)
                 P.overlayWindow.IsOpen = true;
+        }
+    };
+
+    // Same planets that All Missions filters by
+    private static readonly SettingEntry Overlay_Planets = new()
+    {
+        Label = "Planets to show",
+        Category = OverlayCategory,
+        Keywords = new[] { "Overlay", "Planet", "Moon", "Weather", "Timed", "Filter" },
+        Draw = () =>
+        {
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("Planets to show");
+
+            foreach (var moon in MoonRegistery.All)
+            {
+                ImGui.SameLine();
+                var isOn = C.ItemFilter.HasFlag(moon.PlanetFilter);
+                var texture = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), moon.IconResource).GetWrapOrEmpty();
+                if (IceGui.ImageButton(texture, $"OverlayPlanet_{moon.TerritoryId}", Vector2.One, isOn))
+                {
+                    C.ItemFilter ^= moon.PlanetFilter;
+                    C.AutoSelectMoon = false; // Otherwise it'd just get switched right back
+                    C.Save();
+                }
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip($"{moon.DisplayName}\nThis is the same planet filter that All Missions uses");
+            }
+
+            var follow = C.AutoSelectMoon;
+            if (ImGui.Checkbox("Only the planet that you're on", ref follow))
+            {
+                C.AutoSelectMoon = follow;
+                C.Save();
+            }
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Always switches to the planet that you're on.\nPicking one yourself turns this off");
         }
     };
 

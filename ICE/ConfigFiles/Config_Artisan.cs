@@ -7,6 +7,8 @@ namespace ICE.ConfigFiles;
 
 public partial class Config
 {
+    public CraftingPlugin CraftingPlugin { get; set; } = CraftingPlugin.Artisan;
+
     public bool Artisan_RaphaelForce { get; set; } = true;
     public bool Artisan_RaphaelMaster { get; set; } = false;
     public bool MigratedOldArtisan { get; set; } = false;

@@ -88,7 +88,7 @@ namespace ICE.Scheduler.Tasks
                             Mission_Settings.ResetNodeCounter();
                             SchedulerMain.State = IceState.DualClass;
                         }
-                        else if (Svc.Condition[ConditionFlag.Crafting] || P.Artisan.IsBusy())
+                        else if (Svc.Condition[ConditionFlag.Crafting] || CraftHandler.IsBusy())
                         {
                             IceLogging.Info("We are on a crafter, and either in the middle of crafting or need to start.", "[Task: Check State]");
                             SchedulerMain.State = IceState.Craft;

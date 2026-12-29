@@ -19,8 +19,11 @@ namespace ICE.Scheduler.Tasks
 
         private static unsafe bool? CheckMaterials()
         {
-            if (P.Artisan.IsBusy())
+            if (CraftHandler.IsBusy())
             {
+                if (CraftHandler.UsingCraftPivot)
+                    CraftPivotHandler.WaitForCurrent();
+
                 if (IceThrottler.Throttle("Waiting for artisan to finish making macro's...", 3000))
                     IceLogging.Debug("Waiting for artisan to finish making macros");
 
@@ -121,19 +124,15 @@ namespace ICE.Scheduler.Tasks
             if (PlayerHelper.GetItemCount(itemId, out var count) && count < dualCraftAmount)
             {
                 // We have enough to craft. Telling it to craft the item... x amount of times
-                P.Artisan.CraftItem(recipeId, dualCraftAmount);
-                P.TaskManager.Tasks.Clear();
-                InsertArtisanWait();
-                IceLogging.Info($"Told artisan to craft {dualCraftAmount} of the following recipe: {recipeId}");
+                StartCraft(id, recipeId, mainCraft, dualCraftAmount);
+                IceLogging.Info($"Told {CraftHandler.InUse} to craft {dualCraftAmount} of the following recipe: {recipeId}");
                 return true;
             }
             else
             {
                 // We have enough for atleast 1 more craft, telling artisan to craft. Uno mas.
-                P.Artisan.CraftItem(recipeId, 1);
-                P.TaskManager.Tasks.Clear();
-                InsertArtisanWait();
-                IceLogging.Info($"Told Artisan to craft 1 item of the following recipe: {recipeId}");
+                StartCraft(id, recipeId, mainCraft, 1);
+                IceLogging.Info($"Told {CraftHandler.InUse} to craft 1 item of the following recipe: {recipeId}");
                 return true;
             }
         }
@@ -242,6 +241,20 @@ namespace ICE.Scheduler.Tasks
                 }
             }
             return false;
+        }
+        private static void StartCraft(uint missionId, ushort recipeId, CosmicInfo.CraftItem craft, int amount)
+        {
+            if (CraftHandler.UsingCraftPivot)
+            {
+                P.TaskManager.Tasks.Clear();
+                CraftPivotHandler.Insert(missionId, recipeId, amount, craft.ExpertCraft, () => P.TaskManager.Tasks.Clear());
+                return;
+            }
+
+            P.Artisan.CheckArtisanSettings(recipeId, missionId, craft.ExpertCraft, Mission_Settings.Mode == ModeSelect.LevelMode);
+            P.Artisan.CraftItem(recipeId, amount);
+            P.TaskManager.Tasks.Clear();
+            InsertArtisanWait();
         }
         private static void InsertArtisanWait()
         {

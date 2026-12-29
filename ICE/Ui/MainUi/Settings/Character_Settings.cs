@@ -1,6 +1,8 @@
 ﻿using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
+using ICE.IPC;
+using ICE.Utilities.Cosmic_Helper;
 using Lumina.Excel.Sheets;
 using Pictomancy;
 using System.Collections.Generic;
@@ -264,10 +266,61 @@ namespace ICE.Ui.MainUi.Settings
         // -------------------------------------------------------------------------
         // Artisan Settings
         // -------------------------------------------------------------------------
+        private static void CraftingPluginPicker()
+        {
+            // Nothing to pick from without it
+            if (!P.CraftPivot.Installed)
+                return;
+
+            ImGui.AlignTextToFramePadding();
+            ImGui.Text("Craft with");
+
+            // Swapping in the middle of a craft would have one starting while the other is still going
+            using (ImRaii.Disabled(SchedulerMain.State != IceState.Idle))
+            {
+                Option("Artisan", CraftingPlugin.Artisan);
+                Option(CraftPivotIPC.Name, CraftingPlugin.CraftPivot, "If you set food or potions here, then clear them in Craft Pivot. Otherwise it'll use its own on top of these");
+            }
+
+            void Option(string label, CraftingPlugin plugin, string? tooltip = null)
+            {
+                ImGui.SameLine();
+                if (ImGui.RadioButton(label, C.CraftingPlugin == plugin))
+                {
+                    C.CraftingPlugin = plugin;
+                    C.Save();
+                }
+                if (!ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                    return;
+                if (SchedulerMain.State != IceState.Idle)
+                    ImGui.SetTooltip("Stop ICE first to swap this");
+                else if (tooltip != null)
+                    ImGui.SetTooltip(tooltip);
+            }
+
+            if (CraftHandler.UsingCraftPivot && !P.CraftPivot.Available)
+            {
+                using var wrap = ImRaii.TextWrapPos(0f);
+                ImGui.TextColored(new Vector4(1f, 0.6f, 0.2f, 1f), P.CraftPivot.Enabled
+                    ? "This is a version of Craft Pivot that ICE doesn't know. You need at least 0.17.0"
+                    : "Craft Pivot is installed, but it's not enabled");
+            }
+            ImGui.Dummy(new Vector2(0, 3));
+        }
+
+        private static void DefaultHint(uint itemId)
+        {
+            if (itemId == 0 && CraftHandler.UsingCraftPivot && ImGui.IsItemHovered())
+                ImGui.SetTooltip("Goes by what you have set in Craft Pivot");
+        }
+
         private static void ArtisanSettingsV2(CharacterOverride? ov)
         {
-            IceGui.Icon(FontAwesomeIcon.Wrench, "Global Artisan Settings");
+            IceGui.Icon(FontAwesomeIcon.Wrench, "Global Craft Settings");
             ImGui.Dummy(new Vector2(0, 5));
+
+            if (ov == null)
+                CraftingPluginPicker();
 
             // Resolve which artisan objects we're actually editing
             var craft_Standard = ov?.Artisan_GlobalStandard ?? C.Artisan_GlobalStandard;
@@ -294,13 +347,13 @@ namespace ICE.Ui.MainUi.Settings
                 bool hasStandardOverride = ov.Artisan_GlobalStandard != null;
                 bool hasExpertOverride = ov.Artisan_GlobalExpert != null;
 
-                if (ImGui.Checkbox("Override Standard Artisan settings##ovStd", ref hasStandardOverride))
+                if (ImGui.Checkbox("Override Standard craft settings##ovStd", ref hasStandardOverride))
                 {
                     ov.Artisan_GlobalStandard = hasStandardOverride ? CloneRef(C.Artisan_GlobalStandard) : null;
                     C.Save();
                 }
                 ImGui.SameLine();
-                if (ImGui.Checkbox("Override Expert Artisan settings##ovExp", ref hasExpertOverride))
+                if (ImGui.Checkbox("Override Expert craft settings##ovExp", ref hasExpertOverride))
                 {
                     ov.Artisan_GlobalExpert = hasExpertOverride ? CloneRef(C.Artisan_GlobalExpert) : null;
                     C.Save();
@@ -406,54 +459,58 @@ namespace ICE.Ui.MainUi.Settings
                     }
 
                     #region Solver Row
-                    ImGui.TableNextRow();
-                    ImGui.TableSetColumnIndex(0);
-                    ImGui.AlignTextToFramePadding();
-                    ImGui.Text("Solver Type");
-
-                    ImGui.TableNextColumn();
-                    using (ImRaii.Disabled(stdDisabled))
+                    // Craft pivot does its own thing for this one
+                    if (!CraftHandler.UsingCraftPivot)
                     {
-                        ImGui.SetNextItemWidth(std_ComboWidth);
-                        if (ImGui.BeginCombo("##StandardSolverType", GetSolverLabel(craft_Standard.SolverType)))
+                        ImGui.TableNextRow();
+                        ImGui.TableSetColumnIndex(0);
+                        ImGui.AlignTextToFramePadding();
+                        ImGui.Text("Solver Type");
+
+                        ImGui.TableNextColumn();
+                        using (ImRaii.Disabled(stdDisabled))
                         {
-                            foreach (var type in global_StandardModes)
+                            ImGui.SetNextItemWidth(std_ComboWidth);
+                            if (ImGui.BeginCombo("##StandardSolverType", GetSolverLabel(craft_Standard.SolverType)))
                             {
-                                bool sel = craft_Standard.SolverType == type;
-                                if (ImGui.Selectable(GetSolverLabel(type), sel))
-                                { 
-                                    craft_Standard.SolverType = type; 
-                                    SaveArtisan(); 
+                                foreach (var type in global_StandardModes)
+                                {
+                                    bool sel = craft_Standard.SolverType == type;
+                                    if (ImGui.Selectable(GetSolverLabel(type), sel))
+                                    {
+                                        craft_Standard.SolverType = type;
+                                        SaveArtisan();
+                                    }
+                                    if (sel) ImGui.SetItemDefaultFocus();
                                 }
-                                if (sel) ImGui.SetItemDefaultFocus();
+                                ImGui.EndCombo();
                             }
-                            ImGui.EndCombo();
                         }
-                    }
 
-                    ImGui.TableNextColumn();
-                    using (ImRaii.Disabled(expDisabled))
-                    {
-                        ImGui.SetNextItemWidth(exp_ComboWidth);
-                        if (ImGui.BeginCombo("##ExpertSolverType", GetSolverLabel(craft_Expert.SolverType)))
+                        ImGui.TableNextColumn();
+                        using (ImRaii.Disabled(expDisabled))
                         {
-                            foreach (var type in global_ExpertModes)
+                            ImGui.SetNextItemWidth(exp_ComboWidth);
+                            if (ImGui.BeginCombo("##ExpertSolverType", GetSolverLabel(craft_Expert.SolverType)))
                             {
-                                bool sel = craft_Expert.SolverType == type;
-                                if (ImGui.Selectable(GetSolverLabel(type), sel))
-                                { 
-                                    craft_Expert.SolverType = type; 
-                                    SaveArtisan(); 
+                                foreach (var type in global_ExpertModes)
+                                {
+                                    bool sel = craft_Expert.SolverType == type;
+                                    if (ImGui.Selectable(GetSolverLabel(type), sel))
+                                    {
+                                        craft_Expert.SolverType = type;
+                                        SaveArtisan();
+                                    }
+                                    if (sel)
+                                        ImGui.SetItemDefaultFocus();
                                 }
-                                if (sel) 
-                                    ImGui.SetItemDefaultFocus();
+                                ImGui.EndCombo();
                             }
-                            ImGui.EndCombo();
                         }
                     }
                     #endregion
 
-                    bool supportedArtisan = P.Artisan.UpdatedArtisan();
+                    bool supportedArtisan = CraftHandler.UsingCraftPivot || P.Artisan.UpdatedArtisan();
                     if (supportedArtisan)
                     {
                         #region Food Row
@@ -495,6 +552,7 @@ namespace ICE.Ui.MainUi.Settings
                                 }
                                 ImGui.EndCombo();
                             }
+                            DefaultHint(craft_Standard.FoodId);
                         }
 
                         ImGui.TableNextColumn();
@@ -530,6 +588,7 @@ namespace ICE.Ui.MainUi.Settings
                                 }
                                 ImGui.EndCombo();
                             }
+                            DefaultHint(craft_Expert.FoodId);
                         }
                         #endregion
 
@@ -572,6 +631,7 @@ namespace ICE.Ui.MainUi.Settings
                                 }
                                 ImGui.EndCombo();
                             }
+                            DefaultHint(craft_Standard.PotionId);
                         }
 
                         ImGui.TableNextColumn();
@@ -607,6 +667,7 @@ namespace ICE.Ui.MainUi.Settings
                                 }
                                 ImGui.EndCombo();
                             }
+                            DefaultHint(craft_Expert.PotionId);
                         }
                         #endregion
 
@@ -645,6 +706,7 @@ namespace ICE.Ui.MainUi.Settings
                                 }
                                 ImGui.EndCombo();
                             }
+                            DefaultHint(craft_Standard.ManualId);
                         }
 
                         ImGui.TableNextColumn();
@@ -676,6 +738,7 @@ namespace ICE.Ui.MainUi.Settings
                                 }
                                 ImGui.EndCombo();
                             }
+                            DefaultHint(craft_Expert.ManualId);
                         }
                         #endregion
 
@@ -714,6 +777,7 @@ namespace ICE.Ui.MainUi.Settings
                                 }
                                 ImGui.EndCombo();
                             }
+                            DefaultHint(craft_Standard.SquadronManual);
                         }
 
                         ImGui.TableNextColumn();
@@ -746,6 +810,7 @@ namespace ICE.Ui.MainUi.Settings
                                 }
                                 ImGui.EndCombo();
                             }
+                            DefaultHint(craft_Expert.SquadronManual);
                         }
                         #endregion
                     }

@@ -513,7 +513,7 @@ namespace ICE.Ui
         {
             if (mission.MainCrafts.Count > 0)
             {
-                CosmicHelper.CrafterManagement(mission, SelectedMission);
+                MainUi.MissionPages.CraftSettings.Draw(mission, SelectedMission, showLabel: false);
             }
         }
         private static void StatInfo(CosmicInfo.MissionEntry missionInfo)

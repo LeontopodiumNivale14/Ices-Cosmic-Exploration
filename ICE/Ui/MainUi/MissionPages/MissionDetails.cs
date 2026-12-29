@@ -34,6 +34,7 @@ internal static class MissionDetails
         DrawWarnings(missionId, info);
         DrawWindow(info);
         DrawRewards(info);
+        DrawScoreNote(info);
         DrawSettings(missionId, info);
         DrawNeeds(info);
         DrawLinked(missionId, info, select);
@@ -49,6 +50,7 @@ internal static class MissionDetails
 
         using (ImRaii.Group())
         {
+            using var wrap = ImRaii.TextWrapPos(0f);
             Theme_Colors.HeaderText(info.Name);
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip($"Mission ID: {missionId}\nClick to copy the name");
@@ -83,6 +85,15 @@ internal static class MissionDetails
             if (ImGui.Button("Red alert area"))
                 MissionUi.ShowRedAlertOnMap(info);
         }
+
+        MissionUi.NextItem(MissionUi.ButtonWidth("Pop out"));
+        if (ImGui.Button("Pop out"))
+        {
+            Window_ExternalDetails.SelectedMission = missionId;
+            P.externalDetails.IsOpen = true;
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Opens the details in their own window");
 
         var (status, color) = info.CompletionStatus switch
         {
@@ -140,7 +151,10 @@ internal static class MissionDetails
         else if (window.Remaining is { } wait)
             ImGui.TextUnformatted($"Opens in {MissionUi.FormatTime(wait)}");
         else
+        {
+            using var wrap = ImRaii.TextWrapPos(0f);
             ImGui.TextDisabled("That weather isn't anywhere in the next 9 hours.");
+        }
     }
 
     private static string WeatherName(CosmicWeather weather) => weather switch
@@ -188,6 +202,18 @@ internal static class MissionDetails
             ImGui.TextDisabled("Tool XP");
             MissionUi.DrawPills(xp);
         }
+    }
+
+    // The hand written notes, for the ones that are good for score
+    private static void DrawScoreNote(CosmicInfo.MissionEntry info)
+    {
+        if (info.BestSPM.SPM <= 0)
+            return;
+
+        MissionUi.Section("Good for score");
+        ImGui.TextUnformatted($"Averages {info.BestSPM.SPM:N2} score per minute");
+        using var wrap = ImRaii.TextWrapPos(0f);
+        ImGui.TextUnformatted($"{info.BestSPM.NoteInfo}");
     }
 
     private static void ItemRow(uint itemId, uint amount)
@@ -296,7 +322,7 @@ internal static class MissionDetails
             if (ImGui.Button($"{info.Name}##{missionId}"))
                 select(missionId);
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("Click to open this mission");
+                ImGui.SetTooltip($"{info.Name}\nClick to open this mission");
 
             if (info.CompletionStatus == CosmicHelper.Status.None)
                 continue;
@@ -325,7 +351,7 @@ internal static class MissionDetails
             DrawFishing(config);
 
         if (info.Attributes.HasFlag(MissionAttributes.Craft) && info.MainCrafts.Count > 0)
-            CosmicHelper.CrafterManagement(info, missionId, ImGuiTreeNodeFlags.None);
+            CraftSettings.Draw(info, missionId);
     }
 
     private static void DrawGoal(CosmicInfo.MissionEntry info, MissionSettings config)
@@ -333,9 +359,10 @@ internal static class MissionDetails
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("Turn in at");
 
-        if (info.IsCritical || info.Attributes.HasFlag(MissionAttributes.Score_TimeRemaining))
+        if (!MissionUi.HasGoal(info))
         {
             ImGui.SameLine();
+            using var wrap = ImRaii.TextWrapPos(0f);
             ImGui.TextDisabled("Auto, there's nothing to pick for this kind of mission");
             return;
         }
@@ -407,7 +434,7 @@ internal static class MissionDetails
         }
 
         var current = C.GatherProfiles.TryGetValue(config.GProfileId, out var selected) ? selected.Name : "???";
-        ImGui.SetNextItemWidth(200f * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(MathF.Min(200f * ImGuiHelpers.GlobalScale, ImGui.GetContentRegionAvail().X));
         using var combo = ImRaii.Combo("##GatherProfile", current);
         if (!combo.Success)
             return;

@@ -1,4 +1,4 @@
-﻿using ICE.Ui.MainUi.ModeSelect_Modes;
+﻿using ICE.Scheduler.Tasks;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using ICE.Utility_Ex.Sheets;
@@ -38,7 +38,19 @@ internal static class MissionData
     /// <summary>Tool xp that the class you're on still needs. Empty = all done, null = the game isn't telling us (not on a planet)</summary>
     public static List<KeyValuePair<int, int>>? StillNeeded { get; private set; }
 
-    private static HashSet<uint> Board = new();
+    /// <summary>The tool itself (stage + all of the xp) for the class you're on. Null = the game isn't telling us</summary>
+    public static CosmicHelper.ClassInfo? Tool { get; private set; }
+
+    /// <summary>Tool Mastery only shows up while the mission window itself is open</summary>
+    public static bool CanSeeMastery { get; private set; }
+
+    /// <summary>What's on the board, split up by tab</summary>
+    public static MissionBoard Board { get; private set; } = new([], [], [], []);
+
+    /// <summary>Your real character, unless the debug preview is on</summary>
+    public static MissionPlayer Who { get; private set; } = MissionPlayer.Real(8);
+
+    private static HashSet<uint> OnBoard = new();
     private static readonly Dictionary<uint, int> Levels = new();
     private static readonly Dictionary<uint, Dictionary<int, float>> Urgency = new();
     private static readonly Dictionary<uint, (DateTime Checked, List<WeatherForecast> Weathers)> Forecasts = new();
@@ -51,22 +63,30 @@ internal static class MissionData
         if (Rows.Count != CosmicInfo.Missions.Count)
             BuildRows();
 
+        Who = MissionPlayer.Real(C.SelectedJob);
+#if DEBUG
+        Who = MissionPreview.Active ?? Who;
+#endif
+
         var now = Environment.TickCount64;
         if (now < NextRefresh)
             return;
         NextRefresh = now + 1000;
 
         CanSeeBoard = CosmicHandler.CanQueryMissionsWithoutUi();
-        Board = CosmicHandler.All_AvailableMissions().ToHashSet();
+        CanSeeMastery = CanSeeBoard && GenericHelpers.TryGetAddonMaster<AddonMaster.WKSMission>("WKSMission", out var window) && window.IsAddonReady;
+        Board = MissionBoard.Read();
+        OnBoard = [.. Board.Basic, .. Board.Provisional, .. Board.Critical, .. Board.Mastery];
         EorzeaHour = GetEorzeaHour();
 
-        var toolInfo = CosmicHelper.Cosmic_ClassInfo();
         foreach (var job in CosmicHelper.SupportedJobs)
         {
-            Levels[job] = Player.GetLevel((Job)job);
-            Urgency[job] = CosmicHelper.RelicUrgency(toolInfo[job]);
+            Levels[job] = Who.Level(job);
+            Urgency[job] = CosmicHelper.RelicUrgency(Who.Tool(job));
         }
-        StillNeeded = toolInfo.TryGetValue(C.SelectedJob, out var tool) && tool.CurrentExp.Count > 0 ? GetStillNeeded(tool) : null;
+        var tool = CosmicHelper.SupportedJobs.Contains(Who.Job) ? Who.Tool(Who.Job) : null;
+        Tool = tool is { CurrentExp.Count: > 0 } ? tool : null;
+        StillNeeded = Tool != null ? GetStillNeeded(Tool) : null;
     }
 
     private static void BuildRows()
@@ -92,7 +112,7 @@ internal static class MissionData
     public static string ItemName(uint itemId)
         => ExcelHelper.ItemSheet.TryGetRow(itemId, out var item) ? item.Name.ToString() : $"Item {itemId}";
 
-    public static bool IsOnBoard(uint missionId) => Board.Contains(missionId);
+    public static bool IsOnBoard(uint missionId) => OnBoard.Contains(missionId);
 
     /// <summary>If getting gold on this one is needed for a different mission</summary>
     public static bool UnlocksSomething(uint missionId) => UnlockerIds.Contains(missionId);
@@ -122,9 +142,21 @@ internal static class MissionData
             }
         }
 
+        AddedChanged();
+    }
+
+    /// <summary>Swaps what you have added for exactly these</summary>
+    public static void SetOnlyAdded(List<uint> missions)
+    {
+        foreach (var (missionId, config) in C.MissionConfig)
+            config.Enabled = missions.Contains(missionId);
+        AddedChanged();
+    }
+
+    private static void AddedChanged()
+    {
         C.SaveDebounced();
         AddedVersion++;
-        Mission_Setup.MissionTable?.SetFilterDirty();
     }
 
     #endregion
@@ -146,7 +178,7 @@ internal static class MissionData
 
     /// <summary>Which tool the xp would be for. The class you're on if the mission has it, otherwise the first class on the mission</summary>
     private static uint ToolJob(CosmicInfo.MissionEntry info)
-        => info.Jobs.Contains(C.SelectedJob) ? C.SelectedJob : info.Jobs.FirstOrDefault();
+        => info.Jobs.Contains(Who.Job) ? Who.Job : info.Jobs.FirstOrDefault();
 
     /// <summary>Same score that Relic Grind picks missions with. 0 = doesn't give anything you need (or you're not on a planet, so there's no way to know)</summary>
     public static float NeededXpScore(CosmicInfo.MissionEntry info)
@@ -176,7 +208,7 @@ internal static class MissionData
             return new(true, false, null);
 
         var now = DateTime.UtcNow;
-        var forecast = GetForecast(info.MapInfo.TerritoryId, now);
+        var forecast = GetForecast(info.MapInfo.TerritoryId);
 
         for (var i = 0; i < forecast.Count; i++)
         {
@@ -193,8 +225,10 @@ internal static class MissionData
         return new(true, false, null);
     }
 
-    private static List<WeatherForecast> GetForecast(uint territoryId, DateTime now)
+    /// <summary>First one is what's going on right now</summary>
+    public static List<WeatherForecast> GetForecast(uint territoryId)
     {
+        var now = DateTime.UtcNow;
         if (Forecasts.TryGetValue(territoryId, out var cached)
             && now - cached.Checked < TimeSpan.FromMinutes(1)
             && (cached.Weathers.Count < 2 || cached.Weathers[1].Time > now))

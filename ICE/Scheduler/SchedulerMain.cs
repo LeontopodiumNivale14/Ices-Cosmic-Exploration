@@ -7,12 +7,28 @@ namespace ICE.Scheduler
     {
         internal static bool EnablePlugin(bool relicRun = false)
         {
+            if (!relicRun && !CanStartOnClass())
+            {
+                IceLogging.Info("Not starting, we're not on a crafter or gatherer");
+                if (IceThrottler.Throttle("Wrong class message", 5000))
+                {
+                    Svc.Chat.Print(new()
+                    {
+                        Message = "You're not on a crafter or gatherer, so I didn't start. Swap to one and try again.",
+                        Name = "I.C.E.",
+                        Type = Dalamud.Game.Text.XivChatType.Notice
+                    });
+                }
+                return false;
+            }
+
             // Any other start (UI, command, StartUponEnterMoon, other IPC) is the user's own run.
             if (!relicRun)
             {
                 Mission_Settings.RelicRun = null;
             }
 
+            CraftPivotHandler.Reset();
             State = Start;
             IceLogging.Info($"Setting State to: {State} / Enabling Plugin");
             Mission_Settings.SelectedJob = (uint)Player.Job;
@@ -20,6 +36,13 @@ namespace ICE.Scheduler
             GenericManager.StorePandoraStates();
             return true;
         }
+
+        // Agenda swaps to the class that it needs by itself, and the lottery doesn't care what class you're on
+        private static bool CanStartOnClass()
+            => PlayerHelper.UsingSupportedJob()
+            || C.SelectedMode == ModeSelect.AgendaMode
+            || AddonHelper.IsAddonActive("WKSLottery");
+
         internal static bool DisablePlugin()
         {
             IceLogging.Debug("Stopping the plugin state", "[Schedular - Disable Plugin]");

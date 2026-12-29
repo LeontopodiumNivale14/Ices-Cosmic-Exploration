@@ -7,14 +7,19 @@ using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using System.Collections.Generic;
 using System.Reflection;
+using static ICE.ConfigFiles.Config;
 
 namespace ICE.Ui.MainUi.MissionPages;
 
-/// <summary>What the right side of a row shows. Pills = the tool xp ones, otherwise it's just text</summary>
-internal sealed record RowValue(string Text, Vector4? Color = null, List<KeyValuePair<int, int>>? Pills = null)
+/// <summary>What the right side of a row shows. Pills = the tool xp ones, those go in front of the text. The goal goes in front of the text if there is one</summary>
+/// <param name="XpNeeds">If this is set, the kinds of tool xp that aren't needed get faded out</param>
+internal sealed record RowValue(string Text, Vector4? Color = null, List<KeyValuePair<int, int>>? Pills = null, string Goal = "", Dictionary<int, float>? XpNeeds = null)
 {
     public static readonly RowValue Empty = new(string.Empty);
 }
+
+/// <summary>The button in front of a row. Remove is for lists that only have added missions in them</summary>
+internal enum RowButton { Add, Remove, None }
 
 /// <summary>The pieces that the mission pages share: the rows, the xp pills, and the small layout helpers</summary>
 internal static class MissionUi
@@ -34,15 +39,18 @@ internal static class MissionUi
     /// Only the add button and the row itself are real items. The rest is painted on top so the entire row stays clickable
     /// </summary>
     /// <returns>True if the row got clicked on (not the add button)</returns>
-    public static bool DrawRow(MissionRow row, RowValue value, bool selected, float height)
+    public static bool DrawRow(MissionRow row, RowValue value, bool selected, float height, RowButton button = RowButton.Add)
     {
         using var id = ImRaii.PushId((int)row.Id);
 
         var scale = ImGuiHelpers.GlobalScale;
         var info = row.Info;
 
-        AddButton(row.Id, height);
-        ImGui.SameLine(0, 4f * scale);
+        if (button != RowButton.None)
+        {
+            AddButton(row.Id, height, button == RowButton.Remove);
+            ImGui.SameLine(0, 4f * scale);
+        }
 
         var min = ImGui.GetCursorScreenPos();
         var width = ImGui.GetContentRegionAvail().X;
@@ -76,20 +84,27 @@ internal static class MissionUi
 
         // Right side, whatever you're sorting by
         var right = max.X - 4f * scale;
+        if (value.Text.Length > 0)
+        {
+            right -= ImGui.CalcTextSize(value.Text).X;
+            draw.AddText(new Vector2(right, textY), ImGui.GetColorU32(value.Color ?? ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]), value.Text);
+        }
         if (value.Pills is { } pills)
         {
+            if (value.Text.Length > 0)
+                right -= 8f * scale;
             for (var i = pills.Count - 1; i >= 0; i--)
             {
                 var size = PillSize(pills[i].Key, pills[i].Value);
                 right -= size.X;
-                PaintPill(draw, new Vector2(right, min.Y + (height - size.Y) * 0.5f), pills[i].Key, pills[i].Value);
+                PaintPill(draw, new Vector2(right, min.Y + (height - size.Y) * 0.5f), pills[i].Key, pills[i].Value, value.XpNeeds is { } needs && needs.GetValueOrDefault(pills[i].Key) <= 0);
                 right -= 3f * scale;
             }
         }
-        else if (value.Text.Length > 0)
+        if (value.Goal.Length > 0)
         {
-            right -= ImGui.CalcTextSize(value.Text).X;
-            draw.AddText(new Vector2(right, textY), ImGui.GetColorU32(value.Color ?? ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]), value.Text);
+            right -= ImGui.CalcTextSize(value.Goal).X + (value.Text.Length > 0 ? 10f * scale : 0f);
+            draw.AddText(new Vector2(right, textY), ImGui.GetColorU32(ImGuiCol.TextDisabled), value.Goal);
         }
         right -= 8f * scale;
 
@@ -122,7 +137,7 @@ internal static class MissionUi
         return clicked;
     }
 
-    private static void AddButton(uint missionId, float height)
+    private static void AddButton(uint missionId, float height, bool removeButton)
     {
         var added = MissionData.IsAdded(missionId);
         var pos = ImGui.GetCursorScreenPos();
@@ -133,19 +148,19 @@ internal static class MissionUi
 
         var hovered = ImGui.IsItemHovered();
         if (hovered)
-            ImGui.SetTooltip(added ? "Added, click to remove it" : "Add to your missions");
+            ImGui.SetTooltip(removeButton ? "Remove from your missions" : added ? "Added, click to remove it" : "Add to your missions");
 
         var draw = ImGui.GetWindowDrawList();
         var rounding = ImGui.GetStyle().FrameRounding;
-        var color = added ? Green : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+        var color = removeButton && hovered ? Red : added && !removeButton ? Green : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
         var inset = new Vector2(2f * ImGuiHelpers.GlobalScale);
 
-        if (added || hovered)
+        if ((added && !removeButton) || hovered)
             draw.AddRectFilled(pos + inset, pos + size - inset, ImGui.GetColorU32(color with { W = hovered ? 0.35f : 0.20f }), rounding);
         draw.AddRect(pos + inset, pos + size - inset, ImGui.GetColorU32(color with { W = 0.6f }), rounding);
 
-        var icon = added ? FontAwesomeIcon.Check : FontAwesomeIcon.Plus;
-        PaintIconCentered(draw, icon, pos, size, added ? Green : ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
+        var icon = removeButton ? FontAwesomeIcon.Times : added ? FontAwesomeIcon.Check : FontAwesomeIcon.Plus;
+        PaintIconCentered(draw, icon, pos, size, added || hovered ? color : ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
     }
 
     private static void DrawRowMenu(MissionRow row)
@@ -228,6 +243,26 @@ internal static class MissionUi
         return $"{RankLetter(info)} Rank";
     }
 
+    /// <summary>If there's a goal to pick at all, some of them just turn in by themselves</summary>
+    public static bool HasGoal(CosmicInfo.MissionEntry info)
+        => !info.IsCritical && !info.Attributes.HasFlag(MissionAttributes.Score_TimeRemaining);
+
+    public static string GoalName(CosmicInfo.MissionEntry info, MissionSettings config)
+    {
+        if (!HasGoal(info))
+            return "Auto";
+        if (!info.IsMaster)
+            return config.TurninGoal.ToString();
+
+        return config.TurninGoal switch
+        {
+            TurninState.TimeExpired => "Full timer",
+            TurninState.Master_Score => $"{config.Master_Score:N0} score",
+            TurninState.Master_Items => $"{config.Master_Items} crafts",
+            _ => "ASAP",
+        };
+    }
+
     public static float IconWidth(FontAwesomeIcon icon)
     {
         using var font = ImRaii.PushFont(UiBuilder.IconFont);
@@ -240,7 +275,7 @@ internal static class MissionUi
         draw.AddText(pos, ImGui.GetColorU32(color), icon.ToIconString());
     }
 
-    private static void PaintIconCentered(ImDrawListPtr draw, FontAwesomeIcon icon, Vector2 pos, Vector2 size, Vector4 color)
+    public static void PaintIconCentered(ImDrawListPtr draw, FontAwesomeIcon icon, Vector2 pos, Vector2 size, Vector4 color)
     {
         using var font = ImRaii.PushFont(UiBuilder.IconFont);
         var text = icon.ToIconString();
@@ -251,8 +286,7 @@ internal static class MissionUi
 
     #region Tool xp pills
 
-    // Same colors as the tool xp column in the mission table
-    private static Vector4 PillColor(int tier) => tier switch
+    public static Vector4 PillColor(int tier) => tier switch
     {
         1 => new Vector4(0.9f, 0.8f, 0.1f, 0.8f), // I   - Yellow
         2 => new Vector4(0.9f, 0.5f, 0.1f, 0.8f), // II  - Orange
@@ -269,14 +303,16 @@ internal static class MissionUi
     private static Vector2 PillSize(int tier, int amount)
         => ImGui.CalcTextSize(PillText(tier, amount)) + new Vector2(10, 2) * ImGuiHelpers.GlobalScale;
 
-    private static void PaintPill(ImDrawListPtr draw, Vector2 pos, int tier, int amount)
+    private static void PaintPill(ImDrawListPtr draw, Vector2 pos, int tier, int amount, bool faded = false)
     {
+        var alpha = faded ? 0.3f : 1f;
+        var color = PillColor(tier);
         var size = PillSize(tier, amount);
         // White text on the bright ones (yellow, light blue, green) isn't readable
         var textColor = tier is 1 or 6 or 7 ? new Vector4(0.08f, 0.08f, 0.08f, 1f) : Vector4.One;
 
-        draw.AddRectFilled(pos, pos + size, ImGui.GetColorU32(PillColor(tier)), 4f * ImGuiHelpers.GlobalScale);
-        draw.AddText(pos + new Vector2(5, 1) * ImGuiHelpers.GlobalScale, ImGui.GetColorU32(textColor), PillText(tier, amount));
+        draw.AddRectFilled(pos, pos + size, ImGui.GetColorU32(color with { W = color.W * alpha }), 4f * ImGuiHelpers.GlobalScale);
+        draw.AddText(pos + new Vector2(5, 1) * ImGuiHelpers.GlobalScale, ImGui.GetColorU32(faded ? new Vector4(1f, 1f, 1f, 0.45f) : textColor), PillText(tier, amount));
     }
 
     /// <summary>Row of pills, wraps if there's no room</summary>
@@ -294,6 +330,39 @@ internal static class MissionUi
             PaintPill(ImGui.GetWindowDrawList(), ImGui.GetCursorScreenPos(), tier, amount);
             ImGui.Dummy(size);
         }
+    }
+
+    /// <summary>One line with the tool xp that the class you're on still needs</summary>
+    public static void DrawStillNeeded()
+    {
+        var className = CosmicHelper.GetJobName(MissionData.Who.Job);
+        if (MissionData.StillNeeded is not { } needed)
+        {
+            ImGui.TextDisabled("Can't see your tool xp right now");
+        }
+        else if (needed.Count == 0)
+        {
+            ImGui.TextColored(Green, $"{className}: all maxed");
+            ToolTooltip();
+        }
+        else
+        {
+            ImGui.TextDisabled(MissionData.Tool is { } tool ? $"{className} (stage {tool.Stage_Current} / 20) still needs" : $"{className} still needs");
+            ToolTooltip();
+            DrawPills(needed, true);
+        }
+        ImGui.Separator();
+    }
+
+    private static void ToolTooltip()
+    {
+        if (MissionData.Tool is not { } tool || !ImGui.IsItemHovered())
+            return;
+
+        using var tooltip = ImRaii.Tooltip();
+        ImGui.TextUnformatted($"Tool stage {tool.Stage_Current} / 20");
+        foreach (var exp in tool.CurrentExp.Values)
+            ImGui.TextUnformatted($"{exp.Name}: {exp.Current:N0} / {exp.Needed:N0} (max {exp.Max:N0})");
     }
 
     public static List<KeyValuePair<int, int>> GetXp(CosmicInfo.MissionEntry info)
@@ -347,12 +416,167 @@ internal static class MissionUi
 
     #region Layout
 
+    // Only set while you're dragging it, the config gets it once you let go
+    private static float? DragWidth;
+    private static float DragOffset;
+    private static bool JustReset;
+
+    /// <summary>
+    /// List on the left, details on the right, and you can drag the line between them. Both of the mission pages share the same width <br></br>
+    /// If there's not enough room for both then the list goes on top
+    /// </summary>
+    /// <param name="listHeight">How much of the height the list gets when it's on top</param>
+    public static void DrawSplit(Action<Vector2> list, Action details, float listHeight)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var avail = ImGui.GetContentRegionAvail();
+
+        if (avail.X < 620f * scale)
+        {
+            DragWidth = null;
+            list(new Vector2(0, MathF.Max(160f * scale, avail.Y * listHeight)));
+            details();
+            return;
+        }
+
+        var gap = 8f * scale;
+        var minWidth = 300f * scale;
+        var maxWidth = avail.X - gap - minWidth;
+        var wanted = DragWidth ?? (C.MissionList_Width > 0 ? C.MissionList_Width * scale : Math.Clamp(avail.X * 0.5f, minWidth, 600f * scale));
+
+        // This doesn't touch what's saved, so making the window smaller and then bigger again gives you your width back
+        var width = Math.Clamp(wanted, minWidth, maxWidth);
+
+        list(new Vector2(width, 0));
+        ImGui.SameLine(0, 0);
+        DrawSplitter(new Vector2(gap, avail.Y), width, minWidth, maxWidth);
+        ImGui.SameLine(0, 0);
+        details();
+    }
+
+    private static void DrawSplitter(Vector2 size, float width, float minWidth, float maxWidth)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var mouse = ImGui.GetMousePos().X;
+
+        ImGui.InvisibleButton("##ListWidth", size);
+        var hovered = ImGui.IsItemHovered();
+        var active = ImGui.IsItemActive();
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+
+        if (ImGui.IsItemActivated())
+        {
+            DragOffset = mouse - width;
+            DragWidth = null;
+            JustReset = false;
+        }
+
+        if (hovered && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
+        {
+            C.MissionList_Width = 0;
+            C.SaveDebounced();
+            DragWidth = null;
+            JustReset = true; // You're still holding the button down here, so don't let that count as dragging it
+        }
+        else if (active && !JustReset && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
+        {
+            DragWidth = Math.Clamp(mouse - DragOffset, minWidth, maxWidth);
+        }
+        else if (!active && DragWidth is { } dragged)
+        {
+            C.MissionList_Width = dragged / scale;
+            C.SaveDebounced();
+            DragWidth = null;
+        }
+
+        if (!hovered && !active)
+            return;
+
+        ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeEw);
+        var x = (min.X + max.X) * 0.5f;
+        var color = active ? Theme_Colors.Accent : Theme_Colors.Accent with { W = 0.6f };
+        ImGui.GetWindowDrawList().AddRectFilled(new Vector2(x - scale, min.Y), new Vector2(x + scale, max.Y), ImGui.GetColorU32(color), scale);
+        if (!active)
+            ImGui.SetTooltip("Drag to resize, double click to reset it");
+    }
+
     /// <summary>Same line if the next item fits, otherwise it goes down to a new one</summary>
     public static void NextItem(float width)
     {
         var right = ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X;
         if (ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X + width <= right)
             ImGui.SameLine();
+    }
+
+    // Same size as ChillCore's IconToggle, so they all line up
+    public static Vector2 IconSize => new(ImGui.GetFrameHeight() + 4f, ImGui.GetFrameHeight());
+
+    public static bool IconToggle(FontAwesomeIcon icon, string name, string tooltip, bool on)
+    {
+        NextItem(IconSize.X);
+        return IceGui.IconToggle(icon, name, on, $"{name}: {(on ? "ON" : "OFF")}\n{tooltip}");
+    }
+
+    public static bool IconButton(FontAwesomeIcon icon, string name, string tooltip = "")
+    {
+        var clicked = IceGui.IconButton(icon, name, IconSize);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(tooltip.Length > 0 ? $"{name}\n{tooltip}" : name);
+        return clicked;
+    }
+
+    /// <summary>Enough spaces in front of some text to leave room for painting an icon there</summary>
+    public static string IconSpace()
+        => new(' ', (int)MathF.Ceiling(ImGui.GetFrameHeight() / MathF.Max(1f, ImGui.CalcTextSize(" ").X)));
+
+    /// <summary>A row of things that you can drag around to change the order. Drop one onto another and it takes that spot</summary>
+    /// <param name="paint">Draws the item at (position, size), the background is there already</param>
+    /// <returns>True if the order changed</returns>
+    public static bool OrderStrip<T>(string id, List<T> list, Func<T, string> name, Func<T, float> width, Action<ImDrawListPtr, T, Vector2, Vector2> paint)
+    {
+        using var stripId = ImRaii.PushId(id);
+        (int From, int To)? move = null;
+
+        for (var i = 0; i < list.Count; i++)
+        {
+            using var itemId = ImRaii.PushId(i);
+            var item = list[i];
+            var size = new Vector2(width(item), ImGui.GetFrameHeight());
+
+            NextItem(size.X);
+            var pos = ImGui.GetCursorScreenPos();
+            ImGui.InvisibleButton("##item", size);
+            var hovered = ImGui.IsItemHovered();
+
+            var draw = ImGui.GetWindowDrawList();
+            draw.AddRectFilled(pos, pos + size, ImGui.GetColorU32(hovered ? ImGuiCol.ButtonHovered : ImGuiCol.Button), ImGui.GetStyle().FrameRounding);
+            paint(draw, item, pos, size);
+
+            if (hovered)
+                ImGui.SetTooltip($"{i + 1}. {name(item)}\nDrag it onto another one to move it there");
+
+            if (ImGui.BeginDragDropSource())
+            {
+                ImGuiDragDrop.SetDragDropPayload(id, $"{i}");
+                ImGui.TextUnformatted(name(item));
+                ImGui.EndDragDropSource();
+            }
+            if (ImGui.BeginDragDropTarget())
+            {
+                if (ImGuiDragDrop.AcceptDragDropPayload(id, out var payload) && int.TryParse(payload, out var from))
+                    move = (from, i);
+                ImGui.EndDragDropTarget();
+            }
+        }
+
+        if (move is not { } change || change.From == change.To || change.From < 0 || change.From >= list.Count)
+            return false;
+
+        var moved = list[change.From];
+        list.RemoveAt(change.From);
+        list.Insert(change.To, moved);
+        return true;
     }
 
     public static float ButtonWidth(string label) => ImGui.CalcTextSize(label).X + ImGui.GetStyle().FramePadding.X * 2;

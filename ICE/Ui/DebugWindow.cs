@@ -67,7 +67,6 @@ internal class DebugWindow : Window
             ["Fish Info"] = () => Table_FishInfo.Draw(),
             ["Leveling Missions"] = () => Table_LevelingMissions.Draw(),
             ["Mission Select"] = () => Table_MissionSelect.Draw(),
-            ["Mission V3"] = () => Table_MissionsV3.Draw(),
         },
         ["Ui"] = new()
         {
@@ -91,6 +90,7 @@ internal class DebugWindow : Window
             ["Test Buttons"] = () => Ui_TestButtons.Draw(),
             ["IPC Testing"] = () => Ui_IPCTesting.Draw(),
             ["IPC: Artisan"] = () => Ipc_Artisan.Draw(),
+            ["IPC: Craft Pivot"] = () => Ipc_CraftPivot.Draw(),
             ["Map Test"] = () => Ui_MapTesting.Draw(),
             ["Navmesh Testing"] = () => Ui_NavmeshTesting.Draw(),
             ["TaskManager Testing"] = () => Ui_TaskManagerInfo.Draw(),

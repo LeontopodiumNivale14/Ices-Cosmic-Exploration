@@ -1,26 +1,32 @@
-using Dalamud.Game.Text;
-using Dalamud.Interface;
-using FFXIVClientStructs.FFXIV.Client.System.Framework;
+﻿using Dalamud.Interface;
+using Dalamud.Interface.Textures.TextureWraps;
+using Dalamud.Interface.Utility;
+using Dalamud.Interface.Utility.Raii;
 using ICE.Ui.MainUi;
-using ICE.Ui.MainUi.Settings;
+using ICE.Ui.MainUi.MissionPages;
 using ICE.Ui.MainUi.Settings.Settings_Misc;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.ImGuiTools;
 using ICE.Utility_Ex;
+using ICE.Utility_Ex.Sheets;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using static ICE.Utilities.Cosmic_Helper.CosmicHelper;
+using MissionRank = FFXIVClientStructs.FFXIV.Client.Game.WKS.WKSMissionModule.MissionRank;
 
 namespace ICE.Ui
 {
+    /// <summary>Buttons + what it's doing on top, then the mission, the weather/timed timeline (Overlay_Planets), scores, and the relic xp</summary>
     internal class OverlayWindow : ThemedWindow
     {
+        private const int MaxScore = 500_000;
+
+        private Dictionary<uint, CosmicHelper.ClassInfo> classInfo = new();
+        private long nextClassRefresh;
+
         public OverlayWindow() : base("ICE Overlay")
         {
             Flags = ImGuiWindowFlags.None;
             RespectCloseHotkey = false;
-     
+
             P.windowSystem.AddWindow(this);
             TitleBarButtons.Add(
                 new()
@@ -32,6 +38,9 @@ namespace ICE.Ui
                 });
         }
 
+        // Can't use the space that's left with auto resize on. The bars would keep the window open that wide, so it'd never shrink again
+        private static float Width => C.Overlay_AutoResize ? Overlay_Planets.MinWidth : MathF.Max(1f, ImGui.GetContentRegionAvail().X);
+
         public override void PreDraw()
         {
             base.PreDraw();
@@ -41,10 +50,7 @@ namespace ICE.Ui
                 : ImGuiWindowFlags.None;
 
             if (C.Overlay_AutoResize)
-            {
-                var minWidth = ImGui.CalcTextSize(new string('A', 30)).X + ImGui.GetStyle().WindowPadding.X * 2;
-                ImGui.SetNextWindowSizeConstraints(new Vector2(minWidth, 0), new Vector2(float.MaxValue, float.MaxValue));
-            }
+                ImGui.SetNextWindowSizeConstraints(new Vector2(Overlay_Planets.MinWidth + ImGui.GetStyle().WindowPadding.X * 2, 0), new Vector2(float.MaxValue, float.MaxValue));
         }
 
         public void Dispose()
@@ -60,171 +66,169 @@ namespace ICE.Ui
                 ImGui.EndPopup();
             }
 
-            MissionFilterBar.AutoSelectClass(C.AutoPickCurrentJob);
-            MissionFilterBar.AutoSelectMoon(C.AutoSelectMoon);
+            MissionAutoSelect.AutoSelectClass(C.AutoPickCurrentJob);
+            MissionAutoSelect.AutoSelectMoon(C.AutoSelectMoon);
 
-            MissionDetails();
-
-            if (ImGui.BeginTable("Weather/Time Info", 4, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
+            if (Environment.TickCount64 >= nextClassRefresh)
             {
-                ImGui.TableSetupColumn("##Planets");
-                ImGui.TableSetupColumn("##Icons");
-                ImGui.TableSetupColumn("Current");
-                ImGui.TableSetupColumn("Next");
+                nextClassRefresh = Environment.TickCount64 + 1000;
+                classInfo = CosmicHelper.Cosmic_ClassInfo();
+            }
 
-                ImGui.TableHeadersRow();
+            DrawButtons();
+            DrawMission();
 
-                foreach (var planet in Planets)
+            ImGui.Separator();
+            if (Overlay_Planets.Draw(Width))
+                ImGui.Separator();
+
+            DrawScores();
+            DrawRelic();
+        }
+
+        #region Top
+
+        private static void DrawButtons()
+        {
+            var left = ImGui.GetCursorScreenPos().X;
+            var width = Width;
+            using var spacing = ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, new Vector2(4f * ImGuiHelpers.GlobalScale, ImGui.GetStyle().ItemSpacing.Y));
+
+            if (SchedulerMain.State == IceState.Idle)
+            {
+                // Same check as the main window
+                var problem = My_Missions.StartProblem();
+                using (ImRaii.Disabled(problem != null))
                 {
-                    if (planet.IsEnabled())
-                    {
-                        WeatherForcastForTerritory((ushort)planet.TerritoryId, planet.Asset);
-                        TimedMissionDetailsForTerritory(planet.TerritoryId, planet.Asset);
-                    }
+                    if (MissionUi.IconButton(FontAwesomeIcon.Play, "Start"))
+                        SchedulerMain.EnablePlugin();
                 }
-
-                ImGui.EndTable();
+                if (problem != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                    ImGui.SetTooltip(problem);
+            }
+            else
+            {
+                using (ImRaii.PushColor(ImGuiCol.Button, new Vector4(0.16f, 0.45f, 0.30f, 1.0f)))
+                using (ImRaii.PushColor(ImGuiCol.ButtonHovered, new Vector4(0.20f, 0.55f, 0.37f, 1.0f)))
+                using (ImRaii.PushColor(ImGuiCol.ButtonActive, new Vector4(0.12f, 0.36f, 0.24f, 1.0f)))
+                {
+                    if (MissionUi.IconButton(FontAwesomeIcon.Stop, "Stop", "It's running right now"))
+                        SchedulerMain.DisablePlugin();
+                }
             }
 
-            ClassExpDetails();
+            if (MissionUi.IconToggle(FontAwesomeIcon.StepForward, "Stop after this mission", "Finishes the mission that it's on, and then stops", Mission_Settings.StopAfterCurrent))
+                Mission_Settings.StopAfterCurrent = !Mission_Settings.StopAfterCurrent;
 
-            ClassRelicDetails();
-        }
-
-        internal static void DrawModeSelectPopup(string popupId)
-        {
-            if (ImGui.BeginPopup(popupId))
-            {
-                MainWindow.ModeSelection();
-
-                ImGui.EndPopup();
-            }
-        }
-        private void MissionDetails()
-        {
-            var settingsIcon = C.Overlay_UseCogsIcon ? FontAwesomeIcon.Cogs : FontAwesomeIcon.Home;
-            ImGui.PushFont(UiBuilder.IconFont);
-            var iconWidth = ImGui.CalcTextSize(FontAwesomeIcon.Cogs.ToIconString()).X;
-            ImGui.PopFont();
-            var buttonSize = new Vector2(iconWidth + ImGui.GetStyle().FramePadding.X * 2, 0);
-            if (IceGui.IconButton(settingsIcon, "##OpenICE", buttonSize))
-            {
-                P.mainWindow.IsOpen = true;
-            }
-            if (ImGui.IsItemHovered())
-            {
-                ImGui.BeginTooltip();
-                ImGui.Text("Open ICE");
-                ImGui.EndTooltip();
-            }
-            ImGui.SameLine();
-            if (IceGui.IconButton(FontAwesomeIcon.ListUl, "##OverlayModeSelect", buttonSize))
-            {
+            var (modeIcon, modeName) = My_Missions.ModeInfo(C.SelectedMode);
+            MissionUi.NextItem(MissionUi.IconSize.X);
+            if (MissionUi.IconButton(modeIcon, $"Mode: {modeName}", "Click to change the mode"))
                 ImGui.OpenPopup("Overlay Mode Select");
-            }
-            if (ImGui.IsItemHovered())
+            using (var popup = ImRaii.Popup("Overlay Mode Select"))
             {
-                ImGui.BeginTooltip();
-                ImGui.Text("Change mode");
-                ImGui.EndTooltip();
+                if (popup.Success)
+                    MainWindow.ModeSelection();
             }
-            DrawModeSelectPopup("Overlay Mode Select");
-            // Cosmodrome drone search — any hub with HasCosmodrome (Oizys, Auxesia); same button logic for all
+
+            // Any hub that has a cosmodrome (Oizys, Auxesia)
             if (MoonRegistery.TryGetMoon(Player.Territory.RowId, out var hubMoon) && hubMoon.HasCosmodrome)
             {
-                ImGui.SameLine();
-                bool droneActive = SchedulerMain.State == IceState.ArtifactSearch;
-                if (droneActive)
-                    ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.2f, 0.6f, 0.2f, 1.0f));
-                if (IceGui.IconButton(FontAwesomeIcon.SearchLocation, "##DroneFinder", buttonSize))
+                var searching = SchedulerMain.State == IceState.ArtifactSearch;
+                if (MissionUi.IconToggle(FontAwesomeIcon.SearchLocation, "Drone finder", searching ? "Click to stop it" : "Click to run it", searching))
                 {
-                    if (droneActive)
+                    if (searching)
                         SchedulerMain.DisablePlugin();
                     else
                         SchedulerMain.State = IceState.ArtifactSearch;
                 }
-                if (droneActive)
-                    ImGui.PopStyleColor();
-                if (ImGui.IsItemHovered())
-                {
-                    ImGui.BeginTooltip();
-                    ImGui.Text(droneActive ? "Stop Drone Finder" : "Run Drone Finder");
-                    ImGui.EndTooltip();
-                }
-            }
-            ImGui.SameLine();
-
-            var modeName = C.SelectedMode switch
-            {
-                ModeSelect.Standard => "Standard",
-                ModeSelect.RelicMode => "Relic Grind",
-                ModeSelect.LevelMode => "Leveling Grind",
-                ModeSelect.AgendaMode => "Cosmic Agenda",
-                ModeSelect.MissionGoldMode => "Gold Completion Grind",
-                _ => C.SelectedMode.ToString(),
-            };
-            ImGui.Text($"{modeName} - {SchedulerMain.State}");
-
-            // Start/Stop toggle
-            bool running = SchedulerMain.State != IceState.Idle;
-            if (running)
-                ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.2f, 0.6f, 0.2f, 1.0f));
-            if (IceGui.IconButton(running ? FontAwesomeIcon.Stop : FontAwesomeIcon.Play, "##StartStop", buttonSize))
-            {
-                if (running)
-                    SchedulerMain.DisablePlugin();
-                else
-                    SchedulerMain.EnablePlugin();
-            }
-            if (running)
-                ImGui.PopStyleColor();
-            if (ImGui.IsItemHovered())
-            {
-                ImGui.BeginTooltip();
-                ImGui.Text(running ? "Stop" : "Start");
-                ImGui.EndTooltip();
             }
 
-            // Stop after current mission toggle
-            ImGui.SameLine();
-            bool stopAfter = Mission_Settings.StopAfterCurrent;
-            if (stopAfter)
-                ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.8f, 0.5f, 0.0f, 1.0f));
-            if (IceGui.IconButton(FontAwesomeIcon.StepForward, "##StopAfterCurrent", buttonSize))
-            {
-                Mission_Settings.StopAfterCurrent = !Mission_Settings.StopAfterCurrent;
-            }
-            if (stopAfter)
-                ImGui.PopStyleColor();
-            if (ImGui.IsItemHovered())
-            {
-                ImGui.BeginTooltip();
-                ImGui.Text(Mission_Settings.StopAfterCurrent ? "Stop after current mission: ON" : "Stop after current mission: OFF");
-                ImGui.EndTooltip();
-            }
+            MissionUi.NextItem(MissionUi.IconSize.X);
+            if (MissionUi.IconButton(C.Overlay_UseCogsIcon ? FontAwesomeIcon.Cogs : FontAwesomeIcon.Home, "Open ICE"))
+                P.mainWindow.IsOpen = true;
 
-            ImGui.SameLine();
+            // Next to the buttons, unless you made the window too small for that
+            var gap = 8f * ImGuiHelpers.GlobalScale;
+            var room = left + width - ImGui.GetItemRectMax().X - gap;
+            if (room >= 60f * ImGuiHelpers.GlobalScale)
+                ImGui.SameLine(0, gap);
+            else
+                room = width;
+            DrawStatus(room);
+        }
 
-            if (CosmicInfo.Missions.TryGetValue(CosmicHelper.CurrentLunarMission, out var missionName) && SchedulerMain.State != IceState.AbandonMission)
+        private static void DrawStatus(float room)
+        {
+            var state = StateName(SchedulerMain.State);
+            var color = SchedulerMain.State == IceState.Idle ? ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled] : MissionUi.Green;
+
+            var text = $"{ShortMode(C.SelectedMode)}, {state}";
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0f, room - ImGui.CalcTextSize(text).X));
+            ImGui.AlignTextToFramePadding();
+            TrimmedText(text, room, $"{My_Missions.ModeInfo(C.SelectedMode).Name}, {state}", color);
+        }
+
+        private static string ShortMode(ModeSelect mode) => mode switch
+        {
+            ModeSelect.RelicMode => "Relic",
+            ModeSelect.LevelMode => "Leveling",
+            ModeSelect.MissionGoldMode => "Gold",
+            ModeSelect.AgendaMode => "Agenda",
+            _ => My_Missions.ModeInfo(mode).Name,
+        };
+
+        // There's not a lot of room next to the buttons, so keep these short
+        private static string StateName(IceState state) => state switch
+        {
+            IceState.Idle => "idle",
+            IceState.Start => "checking",
+            IceState.GrabMission => "picking",
+            IceState.ExecutingMission => "starting",
+            IceState.AbandonMission => "abandoning",
+            IceState.ForceTurnin or IceState.TurninMission => "turning in",
+            IceState.ScoreCheck or IceState.ScoringMission => "scoring",
+            IceState.ManualMode => "manual",
+            IceState.Waiting => "waiting",
+            IceState.HubReturn => "going to hub",
+            IceState.Repair => "repairing",
+            IceState.Gambling => "gambling",
+            IceState.RelicTurnin => "relic turnin",
+            IceState.Spiritbond => "materia",
+            IceState.Shopping => "shopping",
+            IceState.ArtifactSearch => "drone search",
+            IceState.Craft => "crafting",
+            IceState.Gather => "gathering",
+            IceState.Fish => "fishing",
+            IceState.DualClass => "gather + craft",
+            IceState.AnimationLock => "animation lock",
+            _ => state.ToString(),
+        };
+
+        private void DrawMission()
+        {
+            var current = CosmicHelper.CurrentLunarMission;
+            if (CosmicInfo.Missions.TryGetValue(current, out var info) && SchedulerMain.State != IceState.AbandonMission)
             {
-                var missionText = $"[{CosmicHelper.CurrentLunarMission}] {missionName.Name}";
-                if (missionText.Length > 35)
-                    missionText = missionText[..32] + "...";
-                ImGui.Text(missionText);
+                var picked = Mission_Settings.LastPick is { } pick && pick.MissionId == current ? $"\n{pick.Reason}" : string.Empty;
+                MissionName(string.Empty, info, $"[{current}] {info.Name}\n{MissionUi.TypeName(info)}{picked}");
+                var needs = GetNeeds(current, info);
+                DrawMissionScore(current, info, needs);
+                DrawNeeds(needs);
             }
             else if (SchedulerMain.State == IceState.ArtifactSearch)
             {
                 if (MoonRegistery.TryGetDronebit(Player.Territory.RowId, out var dronebit))
                 {
                     PlayerHelper.GetItemCount(dronebit.boxId, out var count);
-
-                    ImGui.Text($"Dronebox Count: {count:N0}");
+                    ImGui.AlignTextToFramePadding();
+                    ImGui.TextUnformatted($"Dronebox Count: {count:N0}");
                 }
             }
             else
             {
-                ImGui.Text("No mission");
+                DrawUpNext();
             }
+
 #if DEBUG
             if (C.ShowDebugGatherInfo)
             {
@@ -233,464 +237,477 @@ namespace ICE.Ui
             }
 #endif
         }
-        private static HashSet<uint>? GetOverlayJobFilter()
-        {
-            if (C.Overlay_FilterByCurrentJob)
-                return new HashSet<uint> { (uint)Player.Job };
-            if (C.Overlay_FilterJobs.Count > 0)
-                return C.Overlay_FilterJobs;
-            return null;
-        }
 
-        private static Dictionary<uint, List<KeyValuePair<uint, CosmicInfo.MissionEntry>>> GetExPlusTokenWeatherMissions(uint territoryId)
+        private static readonly Vector4 Bronze = new(0.82f, 0.54f, 0.32f, 1f);
+        private static readonly Vector4 Silver = new(0.95f, 0.97f, 1f, 1f);
+        private static readonly Vector4 Gold = new(1f, 0.82f, 0.29f, 1f);
+
+        /// <summary>How far along the score is, with a line on the bar for each medal</summary>
+        private static void DrawMissionScore(uint missionId, CosmicInfo.MissionEntry info, List<Need> needs)
         {
-            var jobFilter = GetOverlayJobFilter();
-            var result = new Dictionary<uint, List<KeyValuePair<uint, CosmicInfo.MissionEntry>>>();
-            foreach (var kvp in CosmicInfo.Missions)
-            {
-                var mission = kvp.Value;
-                if (mission.MapInfo.TerritoryId == territoryId
-                    && mission.Rank >= 6
-                    && mission.Weather != CosmicWeather.None
-                    && mission.RewardInfo.TokenItemId != 0
-                    && (jobFilter == null || mission.Jobs.Any(j => jobFilter.Contains(j)))
-                    && CosmicHelper.WeatherIds.TryGetValue(mission.Weather, out var iconId))
-                {
-                    var key = (uint)iconId;
-                    if (!result.ContainsKey(key))
-                        result[key] = new List<KeyValuePair<uint, CosmicInfo.MissionEntry>>();
-                    result[key].Add(kvp);
-                }
-            }
-            return result;
-        }
-        private void DrawWeatherIcon(WeatherForecast forecast, Dictionary<uint, List<KeyValuePair<uint, CosmicInfo.MissionEntry>>> weatherMissions, string extraTooltip = null)
-        {
-            if (!Svc.Texture.TryGetFromGameIcon(forecast.IconId, out var weatherIcon))
+            // Time attack goes off of how much time is left, and gathering criticals are just about having the items. So a score bar wouldn't mean anything there
+            if (info.Attributes.HasFlag(MissionAttributes.Score_TimeRemaining) || (info.IsCritical && !info.Attributes.HasFlag(MissionAttributes.Craft)))
                 return;
 
-            var iconSize = new Vector2(23, 23);
-            bool highlight = weatherMissions.ContainsKey(forecast.IconId);
-
-            if (highlight)
+            // Criticals only have the one score that you need to hit
+            var medals = new (string Name, uint Score, Vector4 Color, MissionRank Rank)[]
             {
-                var drawList = ImGui.GetWindowDrawList();
-                var pos = ImGui.GetCursorScreenPos();
-                var center = pos + iconSize * 0.5f;
-                drawList.AddCircle(center, 13, ImGui.GetColorU32(new Vector4(1.0f, 0.85f, 0.0f, 1.0f)), 0, 2.0f);
-            }
+                ("Bronze", info.ScoreInfo.Bronze, Bronze, MissionRank.Bronze),
+                ("Silver", info.ScoreInfo.Silver, Silver, MissionRank.Silver),
+                ("Gold", info.ScoreInfo.Gold, Gold, MissionRank.Gold),
+            }.Where(x => x.Score > 0).ToArray();
+            if (medals.Length == 0)
+                return;
 
-            ImGui.Image(weatherIcon.GetWrapOrEmpty().Handle, iconSize);
+            var score = CosmicHandler.GetScore();
+            var top = medals[^1];
+            var itemsToGo = needs.Where(x => !x.PreCraft).Sum(x => x.Missing);
 
-            if (ImGui.IsItemHovered())
+            // Score by itself doesn't get you a medal if you're still missing items, so this goes by what the game says you have.
+            // Criticals don't really have a rank, those are just score + items
+            var rank = Task_CheckScore.CurrentRank();
+            var reached = medals.LastOrDefault(x => info.IsCritical ? score >= x.Score && itemsToGo == 0 : rank != MissionRank.Failed && rank >= x.Rank);
+
+            // Master missions can keep going past gold, if that's what you set it to
+            var goal = 0u;
+            if (info.IsMaster && C.MissionConfig.TryGetValue(missionId, out var config) && config.TurninGoal == TurninState.Master_Score && config.Master_Score > top.Score)
+                goal = config.Master_Score;
+
+            var scale = ImGuiHelpers.GlobalScale;
+            var width = Width;
+            var barHeight = 8f * scale;
+            var full = MathF.Max(top.Score, goal) * 1.08f;
+            var pos = ImGui.GetCursorScreenPos();
+            ImGui.Dummy(new Vector2(width, barHeight + 2f * scale + ImGui.GetTextLineHeight()));
+            var hovered = ImGui.IsItemHovered();
+
+            var draw = ImGui.GetWindowDrawList();
+            PaintBar(draw, pos, pos + new Vector2(width, barHeight), score / full, reached.Score > 0 ? reached.Color : Theme_Colors.Accent);
+            foreach (var medal in medals)
+                Tick(medal.Score, medal.Color);
+            if (goal > 0)
+                Tick(goal, MissionUi.Green);
+
+            var left = $"{reached.Name ?? "No medal yet"}, {score:N0}";
+            var right = itemsToGo > 0 ? $"{itemsToGo:N0} {(itemsToGo == 1 ? "item" : "items")} to go"
+                : score < top.Score ? $"{top.Score - score:N0} to {top.Name.ToLowerInvariant()}"
+                : score < goal ? $"{goal - score:N0} to your goal"
+                : string.Empty;
+            var textY = pos.Y + barHeight + 2f * scale;
+            draw.AddText(new Vector2(pos.X, textY), ImGui.GetColorU32(reached.Score > 0 ? reached.Color : ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]), left);
+            draw.AddText(new Vector2(pos.X + width - ImGui.CalcTextSize(right).X, textY), ImGui.GetColorU32(ImGuiCol.TextDisabled), right);
+
+            if (hovered)
+                ImGui.SetTooltip(string.Join("\n", medals.Select(x => $"{x.Name}: {x.Score:N0}")) + (goal > 0 ? $"\nYour goal: {goal:N0}" : string.Empty));
+
+            void Tick(uint at, Vector4 color)
             {
-                ImGui.BeginTooltip();
-                ImGui.Text($"{forecast.Name}");
-                if (extraTooltip != null)
-                    ImGui.Text(extraTooltip);
-                if (highlight)
-                {
-                    ImGui.Separator();
-                    foreach (var mission in weatherMissions[forecast.IconId])
-                    {
-                        foreach (var jobId in mission.Value.Jobs)
-                        {
-                            if (CosmicHelper.ClassInfoDict.TryGetValue(jobId, out var jobIcon))
-                            {
-                                ImGui.Image(jobIcon.JobIcon.GetWrapOrEmpty().Handle, new Vector2(18, 18));
-                                ImGui.SameLine(0, 4);
-                            }
-                        }
-                        ImGui.AlignTextToFramePadding();
-                        ImGui.Text($"[{mission.Key}] {mission.Value.Name} ({mission.Value.RewardInfo.TokenItemAmount}x tokens)");
-                    }
-                }
-                if (C.Overlay_WeatherSelected)
-                {
-                    List<uint> enabledWeathers= new();
-                    foreach (var mission in C.MissionConfig)
-                    {
-                        if (!mission.Value.Enabled)
-                            continue;
-
-                        var sheetInfo = CosmicInfo.Missions[mission.Key];
-                        if (sheetInfo.Weather == CosmicWeather.None)
-                            continue;
-
-                        if (CosmicHelper.WeatherIds.TryGetValue(sheetInfo.Weather, out var iconId) && iconId == forecast.IconId)
-                            enabledWeathers.Add(mission.Key);
-                    }
-                    if (enabledWeathers.Count > 0)
-                    {
-                        ImGui.Separator();
-                        if (ImGui.BeginTable($"Enabled Mission Table", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders | ImGuiTableFlags.SizingFixedFit))
-                        {
-                            ImGui.TableSetupColumn("Icon");
-                            ImGui.TableSetupColumn("Mission");
-                            ImGui.TableSetupColumn("Name");
-                            foreach (var mission in enabledWeathers)
-                            {
-                                var sheetInfo = CosmicInfo.Missions[mission];
-                                ImGui.TableNextRow();
-                                ImGui.TableSetColumnIndex(0);
-                                foreach (var job in sheetInfo.Jobs)
-                                {
-                                    var icon = CosmicHelper.ClassInfoDict[job].JobIcon;
-                                    ImGui.Image(icon.GetWrapOrEmpty().Handle, new Vector2(23, 23));
-                                    ImGui.SameLine();
-                                }
-
-                                ImGui.TableNextColumn();
-                                ImGui.Text($"{mission}");
-
-                                ImGui.TableNextColumn();
-                                ImGui.Text($"{sheetInfo.Name}");
-                            }
-
-                            ImGui.EndTable();
-                        }
-                    }
-                }
-                ImGui.EndTooltip();
+                var x = pos.X + width * (at / full);
+                // Dark behind it, otherwise you can't see it once the bar is that same color
+                draw.AddRectFilled(new Vector2(x - 2f * scale, pos.Y - 1f * scale), new Vector2(x + 2f * scale, pos.Y + barHeight + 1f * scale), ImGui.GetColorU32(new Vector4(0.08f, 0.08f, 0.08f, 1f)));
+                draw.AddRectFilled(new Vector2(x - 1f * scale, pos.Y - 1f * scale), new Vector2(x + 1f * scale, pos.Y + barHeight + 1f * scale), ImGui.GetColorU32(color));
             }
         }
-        private void WeatherForcastForTerritory(ushort territoryId, string moonAsset)
+
+        private class Need
         {
-            var weatherForecasts = WeatherForecastHandler.GetTerritoryForecast(territoryId);
+            public uint ItemId;
+            public uint Icon;
+            public string Name = string.Empty;
+            public int Have;
+            public int Amount;
+            public bool PreCraft;
+            public int Missing => Math.Max(0, Amount - Have);
+        }
 
-            if (weatherForecasts.Count == 0) return;
+        private static List<Need> currentNeeds = new();
+        private static uint needsMission;
+        private static long nextNeedsCheck;
 
-            var weatherMissions = C.Overlay_HighlightTokenWeather
-                ? GetExPlusTokenWeatherMissions(territoryId)
-                : new Dictionary<uint, List<KeyValuePair<uint, CosmicInfo.MissionEntry>>>();
+        /// <summary>The items that you need to have before it even counts as a bronze. Empty once you have all of them</summary>
+        private static List<Need> GetNeeds(uint missionId, CosmicInfo.MissionEntry info)
+        {
+            // Counting goes through the entire inventory, so a few times a second is enough
+            if (needsMission == missionId && Environment.TickCount64 < nextNeedsCheck)
+                return currentNeeds;
 
-            ImGui.TableNextRow();
-            ImGui.TableSetColumnIndex(0);
-            DrawMoonAndIcon(moonAsset, FontAwesomeIcon.Cloud);
+            needsMission = missionId;
+            nextNeedsCheck = Environment.TickCount64 + 250;
+            currentNeeds = FindNeeds(info);
+            return currentNeeds;
+        }
 
-            // Current weather column
-            ImGui.TableNextColumn();
-            if (weatherForecasts.Count > 0)
+        private static List<Need> FindNeeds(CosmicInfo.MissionEntry info)
+        {
+            // Already has a medal, so the game is happy with what you have
+            if (!info.IsCritical && Task_CheckScore.CurrentRank() is MissionRank.Bronze or MissionRank.Silver or MissionRank.Gold)
+                return [];
+
+            List<Need> needs = new();
+            foreach (var craft in info.MainCrafts.Values)
+                Add(craft.ItemId, craft.RequiredAmount, false, craft.ItemName, (uint)craft.IconId);
+
+            foreach (var (itemId, amount) in info.GatherItems)
             {
-                DrawWeatherIcon(weatherForecasts[0], weatherMissions);
+                if (ExcelHelper.ItemSheet.TryGetRow(itemId, out var item))
+                    Add(itemId, amount, false, item.Name.ToString(), item.Icon);
             }
 
-            // Next weather column - show next 4 weathers
-            ImGui.TableNextColumn();
-            for (int i = 1; i < Math.Min(6, weatherForecasts.Count); i++)
-            {
-                if (i > 1)
-                    ImGui.SameLine(0, 2);
+            if (needs.All(x => x.Missing == 0))
+                return [];
 
-                DrawWeatherIcon(weatherForecasts[i], weatherMissions, $"In: {WeatherForecastHandler.FormatForecastTime(weatherForecasts[i].Time)}");
+            // These get used up by the main item, so it's only what the ones that are left still need
+            foreach (var pre in info.PreCrafts.Values)
+            {
+                var amount = info.MainCrafts.Values.Sum(main => main.RequiredItems.TryGetValue(pre.ItemId, out var each)
+                    ? each * (needs.FirstOrDefault(x => x.ItemId == main.ItemId)?.Missing ?? 0)
+                    : 0);
+                Add(pre.ItemId, amount, true, pre.ItemName, (uint)pre.IconId);
+            }
+            return needs;
+
+            void Add(uint itemId, int amount, bool preCraft, string name, uint icon)
+            {
+                if (itemId == 0 || amount <= 0 || needs.Any(x => x.ItemId == itemId))
+                    return;
+                PlayerHelper.GetItemCount(itemId, out var have);
+                needs.Add(new() { ItemId = itemId, Icon = icon, Name = name, Have = have, Amount = amount, PreCraft = preCraft });
             }
         }
-        private unsafe void TimedMissionDetailsForTerritory(uint territoryId, string moonAsset)
+
+        /// <summary>Icon + 1 / 3 with a thin bar under it, same idea as the relic xp</summary>
+        private static void DrawNeeds(List<Need> needs)
         {
-            var eorzeaTime = DateTimeOffset.FromUnixTimeSeconds(Framework.Instance()->ClientTime.EorzeaTime);
-            int currentHour = eorzeaTime.Hour;
+            if (needs.Count == 0)
+                return;
 
-            var jobFilter = GetOverlayJobFilter();
+            var scale = ImGuiHelpers.GlobalScale;
+            var width = Width;
+            var gap = 8f * scale;
+            var iconSize = MathF.Max(18f * scale, ImGui.GetTextLineHeight());
+            var textX = iconSize + 4f * scale;
+            var check = FontAwesomeIcon.Check.ToIconString();
+            float checkWidth;
+            using (ImRaii.PushFont(UiBuilder.IconFont))
+                checkWidth = ImGui.CalcTextSize(check).X;
 
-            var currentHourMissions = CosmicInfo.Missions
-                .Where(kvp => IsAvailableAtHour(kvp.Value, currentHour))
-                .Where(kvp => kvp.Value.MapInfo.TerritoryId == territoryId)
-                .Where(kvp => jobFilter == null || kvp.Value.Jobs.Any(j => jobFilter.Contains(j)))
-                .OrderBy(kvp => kvp.Value.Jobs.FirstOrDefault())
-                .ToList();
+            var needed = needs.Max(x => textX + ImGui.CalcTextSize(NeedText(x)).X + 4f * scale + MathF.Max(checkWidth, x.PreCraft ? ImGui.CalcTextSize("pre").X : 0));
+            var perRow = Math.Clamp((int)((width + gap) / (needed + gap)), 1, 3);
+            var cell = (width - (perRow - 1) * gap) / perRow;
+            var rowHeight = iconSize + 2f * scale + 4f * scale;
+            var rowGap = 5f * scale;
+            var rows = (needs.Count + perRow - 1) / perRow;
 
-            // Get the set of mission keys currently shown (for deduplication check)
-            var currentMissionKeys = currentHourMissions.Select(kvp => kvp.Key).ToHashSet();
+            var start = ImGui.GetCursorScreenPos();
+            ImGui.Dummy(new Vector2(width, rows * rowHeight + (rows - 1) * rowGap));
+            var hovered = ImGui.IsItemHovered();
+            var draw = ImGui.GetWindowDrawList();
 
-            // Search forward for the next "interesting" hour
-            List<KeyValuePair<uint, CosmicInfo.MissionEntry>> nextHourMissions = new();
-            int nextHour = -1;
-
-            for (int offset = 1; offset <= 24; offset++)
+            for (var i = 0; i < needs.Count; i++)
             {
-                int candidateHour = (currentHour + offset) % 24;
+                var need = needs[i];
+                var pos = start + new Vector2(i % perRow * (cell + gap), i / perRow * (rowHeight + rowGap));
+                var end = pos + new Vector2(cell, rowHeight);
+                var done = need.Missing == 0;
 
-                var candidates = CosmicInfo.Missions
-                    .Where(kvp => IsAvailableAtHour(kvp.Value, candidateHour))
-                    .Where(kvp => kvp.Value.MapInfo.TerritoryId == territoryId)
-                    .Where(kvp => jobFilter == null || kvp.Value.Jobs.Any(j => jobFilter.Contains(j)))
-                    .OrderBy(kvp => kvp.Value.Jobs.FirstOrDefault())
-                    .ToList();
+                if (Svc.Texture.GetFromGameIcon((int)need.Icon).GetWrapOrDefault() is { } icon)
+                    draw.AddImage(icon.Handle, pos, pos + new Vector2(iconSize));
 
-                if (candidates.Count == 0)
-                    continue;
+                var text = NeedText(need);
+                var textY = pos.Y + (iconSize - ImGui.GetTextLineHeight()) * 0.5f;
+                draw.AddText(new Vector2(pos.X + textX, textY), ImGui.GetColorU32(done ? MissionUi.Green : ImGui.GetStyle().Colors[(int)ImGuiCol.Text]), text);
 
-                // Esentially trying to find the first point where the current != the next as MUCH as we can. 
-                // Trying to give more visible time coming for things
-                bool isDifferent = candidates.Any(kvp => !currentMissionKeys.Contains(kvp.Key));
-
-                if (isDifferent)
+                var afterText = pos.X + textX + ImGui.CalcTextSize(text).X + 4f * scale;
+                if (done)
                 {
-                    nextHourMissions = candidates;
-                    nextHour = candidateHour;
-                    break;
+                    using (ImRaii.PushFont(UiBuilder.IconFont))
+                        draw.AddText(new Vector2(afterText, textY), ImGui.GetColorU32(MissionUi.Green), check);
                 }
-            }
+                else if (need.PreCraft)
+                    draw.AddText(new Vector2(afterText, textY), ImGui.GetColorU32(ImGuiCol.TextDisabled), "pre");
 
-            ImGui.TableNextRow();
-            ImGui.TableSetColumnIndex(0);
-            DrawMoonAndIcon(moonAsset, FontAwesomeIcon.Clock);
+                PaintBar(draw, pos + new Vector2(0, iconSize + 2f * scale), end, (float)need.Have / need.Amount, done ? MissionUi.Green : Theme_Colors.Accent);
 
-            ImGui.TableNextColumn();
-            for (int i = 0; i < currentHourMissions.Count; i++)
-            {
-                if (i > 0) ImGui.SameLine(0, 2);
-
-                var mission = currentHourMissions[i];
-                if (CosmicHelper.ClassInfoDict.TryGetValue(mission.Value.Jobs[0], out var jobIcon))
-                {
-                    var imageSize = new Vector2(23, 23);
-                    ImGui.Image(jobIcon.JobIcon.GetWrapOrEmpty().Handle, imageSize);
-                    if (ImGui.IsItemHovered())
-                    {
-                        ImGui.BeginTooltip();
-                        ImGui.Text($"[{mission.Key}]");
-                        ImGui.SameLine(0, 2);
-                        ImGui.Text($"{mission.Value.Name}");
-                        var expires = EorzeaHoursUntil(eorzeaTime, (int)mission.Value.EndTime);
-                        ImGui.Text($"Expires in {FormatRealTime(expires)}");
-                        ImGui.EndTooltip();
-                    }
-                }
-            }
-
-            ImGui.TableNextColumn();
-            for (int i = 0; i < nextHourMissions.Count; i++)
-            {
-                if (i > 0) ImGui.SameLine(0, 2);
-
-                var mission = nextHourMissions[i];
-                if (CosmicHelper.ClassInfoDict.TryGetValue(mission.Value.Jobs[0], out var jobIcon))
-                {
-                    var imageSize = new Vector2(23, 23);
-                    ImGui.Image(jobIcon.JobIcon.GetWrapOrEmpty().Handle, imageSize);
-                    if (ImGui.IsItemHovered())
-                    {
-                        ImGui.BeginTooltip();
-                        ImGui.Text($"[{mission.Key}]");
-                        ImGui.SameLine(0, 2);
-                        ImGui.Text($"{mission.Value.Name}");
-                        var startsIn = EorzeaHoursUntil(eorzeaTime, (int)mission.Value.StartTime);
-                        // Show which hour slot this is if it's not the immediate next hour
-                        int hoursAhead = ((nextHour - currentHour) + 24) % 24;
-                        string timeLabel = hoursAhead == 1 ? "Starts in" : $"Starts in ~{hoursAhead}h |";
-                        ImGui.Text($"{timeLabel} {FormatRealTime(startsIn)}");
-                        ImGui.EndTooltip();
-                    }
-                }
+                if (hovered && ImGui.IsMouseHoveringRect(pos, end))
+                    ImGui.SetTooltip($"{need.Name}\nHave: {need.Have:N0}\nNeed: {need.Amount:N0}" + (need.PreCraft ? "\nPre-craft, for the main items that you still have to make" : string.Empty));
             }
         }
-        // Overlay weather/timed rows — one entry per moon from registry (stays in sync when filters change)
-        private static (uint TerritoryId, string Asset, string Name, Func<bool> IsEnabled)[] Planets =>
-            MoonRegistery.All
-                .Select(m => (
-                    m.TerritoryId,
-                    m.IconResource,
-                    m.DisplayName,
-                    (Func<bool>)(() => C.ItemFilter.HasFlag(m.PlanetFilter))))
-                .ToArray();
-        private void DrawMoonAndIcon(string moonAsset, FontAwesomeIcon icon)
+
+        private static string NeedText(Need need) => $"{need.Have:N0} / {need.Amount:N0}";
+
+        // Same thing that's on My Missions
+        private void DrawUpNext()
         {
-            var moonTexture = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), moonAsset).GetWrapOrEmpty();
-            ImGui.Image(moonTexture.Handle, new Vector2(23, 23));
-            var moonName = Planets.FirstOrDefault(p => p.Asset == moonAsset).Name;
-            if (ImGui.IsItemHovered() && moonName != null)
+            MissionData.Refresh();
+            MissionPlan.Refresh();
+            var next = MissionPlan.Next;
+
+            if (CosmicInfo.Missions.TryGetValue(next.MissionId, out var info))
             {
-                ImGui.BeginTooltip();
-                ImGui.Text(moonName);
-                ImGui.EndTooltip();
+                MissionName(next.Title, info, $"[{next.MissionId}] {info.Name}\n{next.Text}");
+                return;
             }
-            ImGui.TableNextColumn();
+
+            // Not running + can't see the list is just the normal "you're standing around", so no need to make that stand out
+            var quiet = SchedulerMain.State == IceState.Idle && !MissionData.CanSeeBoard;
             ImGui.AlignTextToFramePadding();
-            ImGui.PushFont(UiBuilder.IconFont);
-            ImGui.Text(icon.ToIconString());
-            ImGui.PopFont();
-            if (ImGui.IsItemHovered())
+            TrimmedText(quiet ? "No mission" : next.Title, Width, next.Text, quiet ? ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled] : MissionUi.Orange);
+        }
+
+        private void MissionName(string title, CosmicInfo.MissionEntry info, string tooltip)
+        {
+            var left = ImGui.GetCursorScreenPos().X;
+            if (title.Length > 0)
             {
-                ImGui.BeginTooltip();
-                ImGui.Text(icon == FontAwesomeIcon.Cloud ? "Weather" : "Timed");
-                ImGui.EndTooltip();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextColored(MissionUi.Green, title);
+                ImGui.SameLine();
             }
+            JobIcons(info);
+            ImGui.AlignTextToFramePadding();
+            TrimmedText(info.Name, Width - (ImGui.GetCursorScreenPos().X - left), tooltip);
         }
-        private static double EorzeaHoursUntil(DateTimeOffset eorzeaTime, int targetHour)
+
+        #endregion
+
+        #region Scores
+
+        private void DrawScores()
         {
-            double currentFractional = eorzeaTime.Hour + eorzeaTime.Minute / 60.0 + eorzeaTime.Second / 3600.0;
-            double hoursUntil = targetHour - currentFractional;
-            if (hoursUntil <= 0)
-                hoursUntil += 24;
-            return hoursUntil;
-        }
-        private static string FormatRealTime(double eorzeaHours)
-        {
-            // 1 Eorzea hour = 175 real seconds
-            int totalSeconds = (int)(eorzeaHours * 175);
-            int minutes = totalSeconds / 60;
-            int seconds = totalSeconds % 60;
-            return minutes > 0 ? $"{minutes}m {seconds:D2}s" : $"{seconds}s";
-        }
-        private bool IsAvailableAtHour(CosmicInfo.MissionEntry mission, int hour)
-        {
-            // If StartTime <= EndTime: normal range (e.g., 8-16)
-            if (mission.StartTime <= mission.EndTime)
-            {
-                return hour >= mission.StartTime && hour < mission.EndTime;
-            }
-            // If StartTime > EndTime: crosses midnight (e.g., 20-4)
-            else
-            {
-                return hour >= mission.StartTime || hour < mission.EndTime;
-            }
-        }
-        private void ClassExpDetails()
-        {
-            var ScoreInfo = CosmicHelper.Cosmic_ClassInfo();
+            var job = (uint)Player.Job;
 
             if (C.ShowCurrentScore)
             {
-                if (CosmicInfo.Missions.TryGetValue(CosmicHelper.CurrentLunarMission, out var sheetInfo))
+                // Missions with two classes give score to both of them
+                var jobs = CosmicInfo.Missions.TryGetValue(CosmicHelper.CurrentLunarMission, out var mission) ? mission.Jobs.ToList() : [job];
+                foreach (var scoreJob in jobs)
                 {
-                    foreach (var job in sheetInfo.Jobs)
-                    {
-                        if (ScoreInfo.TryGetValue(job, out var classInfo))
-                        {
-                            if (CosmicHelper.ClassInfoDict.TryGetValue(job, out var icon))
-                            {
-                                ImGui.Image(icon.JobIcon.GetWrapOrEmpty().Handle, new(25, 25));
-                                ImGui.SameLine();
-                                ImGui.AlignTextToFramePadding();
-                            }
-
-                            ImGui_Ice.Draw_XPBar(classInfo.Score, 0, 500_000, $"Class Score: {classInfo.Score:N0} / {500_000:N0}");
-                        }
-                    }
-                }
-                else
-                {
-                    var job = (uint)Player.Job;
-                    if (ScoreInfo.TryGetValue(job, out var classInfo))
-                    {
-                        if (CosmicHelper.ClassInfoDict.TryGetValue(job, out var icon))
-                        {
-                            ImGui.Image(icon.JobIcon.GetWrapOrEmpty().Handle, new(25, 25));
-                            ImGui.SameLine();
-                            ImGui.AlignTextToFramePadding();
-                        }
-
-                        ImGui_Ice.Draw_XPBar(classInfo.Score, 0, 500_000, $"Class Score: {classInfo.Score:N0} / {500_000:N0}");
-                    }
+                    if (classInfo.TryGetValue(scoreJob, out var info))
+                        ScoreBar(JobIcon(scoreJob), "Class score", "Score", $"{info.Score:N0} / {MaxScore:N0}", info.Score, MaxScore);
                 }
             }
+
+            if (C.ShowMasteryScore && classInfo.TryGetValue(job, out var current))
+                ScoreBar(JobIcon(job), "Mastery score", "Mastery", $"{current.Mastery:N0} / {MaxScore:N0}", current.Mastery, MaxScore);
 
             if (C.ShowTotalScore)
-            {
-                int maxScore = 5_500_000;
-                int currentTotal = 0;
-                int actualTotal = 0;
-                int totalCompleted = 0;
-
-                foreach (var job in ScoreInfo)
-                {
-                    currentTotal += Math.Min(job.Value.Score, 500_000);
-                    if (job.Value.Score >= 500_000)
-                        totalCompleted += 1;
-                    actualTotal += job.Value.Score;
-                }
-
-                if (totalCompleted != 11)
-                {
-                    ImGui_Ice.Draw_XPBar(currentTotal, 0, maxScore, label: $"Total: {currentTotal:N0} / {maxScore:N0} [{totalCompleted} / 11]");
-                }
-                else
-                {
-                    ImGui_Ice.Draw_XPBar(actualTotal, 0, maxScore, label: $"Total Score: {actualTotal:N0}");
-                }
-                if (ImGui.IsItemHovered())
-                {
-                    ImGui.BeginTooltip();
-
-                    foreach (var job in ScoreInfo)
-                    {
-                        var jobIdInfo = job.Key;
-                        var jobScore = job.Value.Score;
-                        var jobImage = CosmicHelper.ClassInfoDict[jobIdInfo];
-                        ImGui.Image(jobImage.JobIcon.GetWrapOrEmpty().Handle, new Vector2(23, 23));
-                        ImGui.SameLine();
-                        ImGui.AlignTextToFramePadding();
-                        ImGui.Text($"Score: {jobScore:N0}");
-                    }
-
-                    ImGui.EndTooltip();
-                }
-            }
-
-            if (C.ShowMasteryScore)
-            {
-                var job = (uint)Player.Job;
-                if (ScoreInfo.TryGetValue(job, out var classInfo))
-                {
-                    if (CosmicHelper.ClassInfoDict.TryGetValue(job, out var icon))
-                    {
-                        ImGui.Image(icon.JobIcon.GetWrapOrEmpty().Handle, new(25, 25));
-                        ImGui.SameLine();
-                        ImGui.AlignTextToFramePadding();
-                    }
-
-                    ImGui_Ice.Draw_XPBar(classInfo.Mastery, 0, 500_000, $"Mastery: {classInfo.Mastery:N0} / {500_000:N0}");
-                }
-            }
+                DrawTotalScore();
         }
-        private void ClassRelicDetails()
+
+        private void DrawTotalScore()
         {
-            if (!C.ShowExpBars) return;
+            const int classes = 11;
+            const int max = MaxScore * classes;
+            var finished = classInfo.Values.Count(x => x.Score >= MaxScore);
+            var capped = classInfo.Values.Sum(x => Math.Min(x.Score, MaxScore));
 
-            if (C.ShowExpBars_HideWhenMaxed)
-            {
-                var expInfo = CosmicHelper.Cosmic_ClassInfo();
-                var currentJobId = (uint)Player.Job;
-                if (expInfo.TryGetValue(currentJobId, out var jobInfo)
-                    && jobInfo.CurrentExp.Count > 0
-                    && jobInfo.CurrentExp.Values.All(exp => exp.Current >= exp.Needed))
-                {
-                    return;
-                }
-            }
+            // Once they're all done there's nothing left to go for, so then it's just the actual total
+            var hovered = finished == classes
+                ? ScoreBar(null, "Total score", "Total", $"{classInfo.Values.Sum(x => x.Score):N0}", max, max)
+                : ScoreBar(null, $"Total score, {finished} / {classes} classes", $"Total, {finished} / {classes}", $"{capped:N0} / {max:N0}", capped, max);
+            if (!hovered)
+                return;
 
+            using var tooltip = ImRaii.Tooltip();
+            foreach (var (jobId, info) in classInfo)
             {
-                var currentJobId = (uint)Player.Job;
-                var flags = C.Overlay_RelicXpExpanded ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None;
-                var open = ImGui.CollapsingHeader("Relic Tool XP", flags);
-                if (open != C.Overlay_RelicXpExpanded)
+                if (JobIcon(jobId) is { } jobIcon)
                 {
-                    C.Overlay_RelicXpExpanded = open;
-                    C.Save();
-                }
-                if (open)
-                {
-                    bool stopWhen = C.StopAtRelicLv;
-                    if (ImGui.Checkbox("Stop At Relic Lv.", ref stopWhen))
-                    {
-                        C.StopAtRelicLv = stopWhen;
-                        C.Save();
-                    }
+                    ImGui.Image(jobIcon.Handle, new Vector2(ImGui.GetFrameHeight()));
                     ImGui.SameLine();
-                    int relicLv = C.RelicLv;
-                    ImGui.SetNextItemWidth(150);
-                    if (ImGui.SliderInt("##RelicLvSlider", ref relicLv, 1, 20))
-                    {
-                        C.RelicLv = relicLv;
-                        C.SaveDebounced();
-                    }
-
-                    ImGui_Ice.Draw_ExpTable(currentJobId);
                 }
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted($"Score: {info.Score:N0}");
             }
         }
 
+        /// <summary>Name on the left + the numbers on the right, with a thin bar under it</summary>
+        /// <param name="shortLabel">For when the normal one doesn't fit next to the numbers</param>
+        /// <returns>If you're hovering over it</returns>
+        private static bool ScoreBar(IDalamudTextureWrap? icon, string label, string shortLabel, string value, float current, float max)
+        {
+            var scale = ImGuiHelpers.GlobalScale;
+            var width = Width;
+            var line = ImGui.GetTextLineHeight();
+            var barHeight = 4f * scale;
+            var pos = ImGui.GetCursorScreenPos();
+            ImGui.Dummy(new Vector2(width, line + 2f * scale + barHeight));
+            var hovered = ImGui.IsItemHovered();
 
+            var draw = ImGui.GetWindowDrawList();
+            var left = pos.X;
+            if (icon != null)
+            {
+                draw.AddImage(icon.Handle, pos, pos + new Vector2(line));
+                left += line + 4f * scale;
+            }
+
+            var valueX = pos.X + width - ImGui.CalcTextSize(value).X;
+            if (left + ImGui.CalcTextSize(label).X + 8f * scale > valueX)
+                label = shortLabel;
+            draw.AddText(new Vector2(left, pos.Y), ImGui.GetColorU32(ImGuiCol.TextDisabled), label);
+            draw.AddText(new Vector2(valueX, pos.Y), ImGui.GetColorU32(ImGuiCol.Text), value);
+
+            var bar = new Vector2(pos.X, pos.Y + line + 2f * scale);
+            PaintBar(draw, bar, bar + new Vector2(width, barHeight), max > 0 ? current / max : 0, current >= max ? Gold : Theme_Colors.Accent);
+            return hovered;
+        }
+
+        #endregion
+
+        #region Relic xp
+
+        private void DrawRelic()
+        {
+            if (!C.ShowExpBars)
+                return;
+
+            var hasTool = classInfo.TryGetValue((uint)Player.Job, out var tool);
+            if (C.ShowExpBars_HideWhenMaxed && hasTool && tool!.CurrentExp.Count > 0 && tool.CurrentExp.Values.All(x => x.Current >= x.Needed))
+                return;
+
+            var title = hasTool ? $"Relic Tool XP  ·  stage {tool!.Stage_Current} / 20" : "Relic Tool XP";
+            var open = ImGui.CollapsingHeader($"{title}###RelicXp", C.Overlay_RelicXpExpanded ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None);
+            if (open != C.Overlay_RelicXpExpanded)
+            {
+                C.Overlay_RelicXpExpanded = open;
+                C.Save();
+            }
+            if (!open)
+                return;
+
+            var left = ImGui.GetCursorScreenPos().X;
+            var width = Width;
+            var stopAt = C.StopAtRelicLv;
+            if (ImGui.Checkbox("Stop at stage", ref stopAt))
+            {
+                C.StopAtRelicLv = stopAt;
+                C.Save();
+            }
+            ImGui.SameLine();
+            var stage = C.RelicLv;
+            ImGui.SetNextItemWidth(MathF.Max(60f * ImGuiHelpers.GlobalScale, width - (ImGui.GetCursorScreenPos().X - left)));
+            if (ImGui.SliderInt("##RelicLvSlider", ref stage, 1, 20))
+            {
+                C.RelicLv = stage;
+                C.SaveDebounced();
+            }
+
+            if (!hasTool)
+                return;
+            DrawXp(tool!.CurrentExp, width);
+        }
+
+        /// <summary>[I] 120 / 400 with a thin bar under it, 3 in a row. Once it has enough for the next stage, the gold on top is how far along it is to the max</summary>
+        private static void DrawXp(Dictionary<int, CosmicHelper.ExpInfo> kinds, float width)
+        {
+            if (kinds.Count == 0)
+                return;
+
+            var scale = ImGuiHelpers.GlobalScale;
+            var gap = 8f * scale;
+            var line = ImGui.GetTextLineHeight();
+            var pillWidth = kinds.Values.Max(x => ImGui.CalcTextSize(x.Name).X) + 6f * scale;
+
+            // The later stages have way bigger numbers, so it drops to 2 in a row if 3 don't fit
+            var needed = pillWidth + 4f * scale + kinds.Values.Max(x => ImGui.CalcTextSize(XpText(x)).X);
+            var perRow = Math.Clamp((int)((width + gap) / (needed + gap)), 1, 3);
+            var cell = (width - (perRow - 1) * gap) / perRow;
+            var rowHeight = line + 2f * scale + 4f * scale;
+            var rowGap = 5f * scale;
+            var rows = (kinds.Count + perRow - 1) / perRow;
+
+            var start = ImGui.GetCursorScreenPos();
+            ImGui.Dummy(new Vector2(width, rows * rowHeight + (rows - 1) * rowGap));
+            var hovered = ImGui.IsItemHovered();
+            var draw = ImGui.GetWindowDrawList();
+
+            var index = 0;
+            foreach (var (tier, exp) in kinds)
+            {
+                var pos = start + new Vector2(index % perRow * (cell + gap), index / perRow * (rowHeight + rowGap));
+                index++;
+
+                var color = MissionUi.PillColor(tier);
+                var enough = exp.Current >= exp.Needed;
+                draw.AddRectFilled(pos, pos + new Vector2(pillWidth, line), ImGui.GetColorU32(color), 4f * scale);
+                var textColor = tier is 1 or 6 or 7 ? new Vector4(0.08f, 0.08f, 0.08f, 1f) : Vector4.One;
+                draw.AddText(pos + new Vector2((pillWidth - ImGui.CalcTextSize(exp.Name).X) * 0.5f, 0), ImGui.GetColorU32(textColor), exp.Name);
+                draw.AddText(pos + new Vector2(pillWidth + 4f * scale, 0), ImGui.GetColorU32(enough ? MissionUi.Green : ImGui.GetStyle().Colors[(int)ImGuiCol.Text]), XpText(exp));
+
+                var min = pos + new Vector2(0, line + 2f * scale);
+                var max = pos + new Vector2(cell, rowHeight);
+                PaintBar(draw, min, max, exp.Needed > 0 ? (float)exp.Current / exp.Needed : 0, color);
+                if (exp.Needed > 0 && enough)
+                {
+                    var extra = exp.Max > exp.Needed ? (float)(exp.Current - exp.Needed) / (exp.Max - exp.Needed) : 1f;
+                    PaintFill(draw, min, max, extra, Gold);
+                }
+
+                if (hovered && ImGui.IsMouseHoveringRect(pos, max))
+                    ImGui.SetTooltip($"Type: {exp.Name}\nCurrent: {exp.Current:N0}\nNeed: {exp.Needed:N0}\nMax: {exp.Max:N0}");
+            }
+        }
+
+        private static string XpText(CosmicHelper.ExpInfo exp) => $"{exp.Current} / {exp.Needed}";
+
+        private static void PaintBar(ImDrawListPtr draw, Vector2 min, Vector2 max, float fraction, Vector4 color)
+        {
+            draw.AddRectFilled(min, max, ImGui.GetColorU32(new Vector4(0.15f, 0.15f, 0.15f, 1f)), (max.Y - min.Y) * 0.5f);
+            PaintFill(draw, min, max, fraction, color);
+        }
+
+        private static void PaintFill(ImDrawListPtr draw, Vector2 min, Vector2 max, float fraction, Vector4 color)
+        {
+            var filled = (max.X - min.X) * Math.Clamp(fraction, 0f, 1f);
+            if (filled >= 1f)
+                draw.AddRectFilled(min, new Vector2(min.X + filled, max.Y), ImGui.GetColorU32(color), (max.Y - min.Y) * 0.5f);
+        }
+
+        #endregion
+
+        #region Small stuff
+
+        private static IDalamudTextureWrap? JobIcon(uint job)
+            => CosmicHelper.ClassInfoDict.TryGetValue(job, out var info) ? info.JobIcon.GetWrapOrEmpty() : null;
+
+        /// <summary>Icon for each class on the mission, whatever comes next stays on the same line</summary>
+        internal static void JobIcons(CosmicInfo.MissionEntry info)
+        {
+            foreach (var job in info.Jobs)
+            {
+                if (JobIcon(job) is not { } icon)
+                    continue;
+
+                ImGui.Image(icon.Handle, new Vector2(ImGui.GetFrameHeight()));
+                ImGui.SameLine(0, 4f * ImGuiHelpers.GlobalScale);
+            }
+        }
+
+        /// <summary>Cuts it off with ... if it doesn't fit. If there's no tooltip then you get the full text there when it's cut off</summary>
+        private static void TrimmedText(string text, float width, string? tooltip = null, Vector4? color = null)
+        {
+            var shown = text;
+            if (ImGui.CalcTextSize(text).X > width)
+            {
+                var length = text.Length;
+                while (length > 1 && ImGui.CalcTextSize($"{text[..length].TrimEnd()}...").X > width)
+                    length--;
+                shown = $"{text[..length].TrimEnd()}...";
+                tooltip ??= text;
+            }
+
+            // Only the text itself, otherwise the tooltip ends up in that color too
+            using (ImRaii.PushColor(ImGuiCol.Text, color ?? Vector4.One, color != null))
+                ImGui.TextUnformatted(shown);
+            if (tooltip == null || !ImGui.IsItemHovered())
+                return;
+
+            using var tip = ImRaii.Tooltip();
+            using var wrap = ImRaii.TextWrapPos(400f * ImGuiHelpers.GlobalScale);
+            ImGui.TextUnformatted(tooltip);
+        }
+
+        #endregion
     }
 }
