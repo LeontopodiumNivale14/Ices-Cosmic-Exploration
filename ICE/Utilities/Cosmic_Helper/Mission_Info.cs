@@ -152,6 +152,10 @@ public static partial class CosmicHelper
         public int Max { get; set; } = 0;
     }
 
+    // The game only has any of this while you're on one of the planets, so no point in asking anywhere else (or while it's loading)
+    private static bool CanAskGame => Player.Available && PlayerHelper.IsInCosmicZone();
+
+    /// <summary>Everything is at 0 with no xp if you're not on a planet</summary>
     public static unsafe Dictionary<uint, ClassInfo> Cosmic_ClassInfo()
     {
         Dictionary<uint, ClassInfo> cosmicClassInfo = new()
@@ -169,14 +173,14 @@ public static partial class CosmicHelper
             [18] = new(),
         };
 
+        if (!CanAskGame)
+            return cosmicClassInfo;
+
         var wksManagerPtr = WKSManager.Instance();
         if (wksManagerPtr == null)
         {
-            if (PlayerHelper.IsInCosmicZone())
-            {
-                if (IceThrottler.Throttle("Throttling log message", 3000))
-                    IceLogging.Error("WKSManager returned null");
-            }
+            if (IceThrottler.Throttle("Throttling log message", 3000))
+                IceLogging.Error("WKSManager returned null");
             return cosmicClassInfo;
         }
 
@@ -264,6 +268,10 @@ public static partial class CosmicHelper
     }
     public unsafe static void Update_MissionCompletion()
     {
+        // Not on a planet, so the game doesn't know. Leaves what CosmicProgress remembered instead of making it look like you did nothing
+        if (!CanAskGame || WKSManager.Instance() == null)
+            return;
+
         foreach (var (missionId, mission) in CosmicInfo.Missions)
             mission.CompletionStatus = CosmicHandler.MissionStatus(missionId);
     }

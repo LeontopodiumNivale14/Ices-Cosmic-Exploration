@@ -119,6 +119,7 @@ public sealed partial class ICE : IDalamudPlugin
             ExcelHelper.Init();
             ConsumableInfo.Init();
             MissionHistory.Load(configFolder);
+            CosmicProgress.Load(configFolder);
             GatheringRouteLoader.LoadAllRoutes(routeBasePath); // Before the sheets, their startup summary checks the routes
             BuildSheetData();
             UpdateMissingGathering();
@@ -203,6 +204,8 @@ public sealed partial class ICE : IDalamudPlugin
             return;
             
         MissionHistory.SaveIfNeeded();
+        CosmicProgress.SaveIfNeeded();
+        CosmicProgress.Tick();
         GatherChillManager.Tick();
         CraftHandler.Tick();
         IceCosmicExplorationIPC.CheckRelicRunEnded();
@@ -275,7 +278,10 @@ public sealed partial class ICE : IDalamudPlugin
     {
         disposed = true;
         if (IsReady)
+        {
             GenericHelpers.Safe(MissionHistory.SaveNow);
+            GenericHelpers.Safe(CosmicProgress.SaveNow);
+        }
         IsReady = false;
         GenericHelpers.Safe(() => Svc.Framework.Update -= Tick);
         GenericHelpers.Safe(() => Svc.PluginInterface.UiBuilder.Draw -= OnDraw);

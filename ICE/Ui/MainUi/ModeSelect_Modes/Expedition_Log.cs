@@ -1,506 +1,674 @@
 ﻿using Dalamud.Interface;
-using Dalamud.Interface.Colors;
-using Dalamud.Interface.Textures;
 using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using FFXIVClientStructs.FFXIV.Client.Game.WKS;
-using ICE.Ui.MainUi.ModeSelect_Modes.CosmicTable;
+using ICE.Ui.MainUi.MissionPages;
 using ICE.Utilities.Cosmic_Helper;
-using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.ImGuiTools;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 
 namespace ICE.Ui.MainUi.ModeSelect_Modes
 {
-    internal class Expedition_Log
+    /// <summary>
+    /// What's done and what's left, for every class on every planet at once. Click on something in the grid to see more about it on the right. <br></br>
+    /// Everything about the missions themselves (settings, rewards...) is on All Missions
+    /// </summary>
+    internal static class Expedition_Log
     {
+        private const int ScoreCap = 500_000;
 
-        private static uint SelectedJob = 8;
-        private const uint ProgressTabId = 0;
-        private static uint selectedTabId = ProgressTabId;
-        private static bool HideCompleted = false;
+        private enum View { Missions, Class, Planet }
 
-        private static CosmicTables.Completion_Table? CompletionTable;
-        private static List<CosmicHelper.MissionInfo> TableItems = [];
-        private static string newListName = string.Empty;
+        private readonly record struct Count(int Done, int Total)
+        {
+            public int Left => Total - Done;
+            public bool AllDone => Total > 0 && Done >= Total;
+            public float Fraction => Total > 0 ? (float)Done / Total : 0f;
+        }
+
+        // ---- What you picked ----
+        private static View Current = View.Missions;
+        private static uint Job;
+        private static uint Planet;
+        private static bool CountCompleted; // Off = only gold counts
+        private static string TypeFilter = string.Empty; // Empty = all of them
+
+        // ---- What's being shown ----
+        private static readonly Dictionary<(uint Job, uint Planet), Count> Counts = new();
+        private static readonly Dictionary<uint, Count> PlanetCounts = new(); // Missions with two classes only count once in here
+        private static Count Everything;
+        private static List<MissionRow> Left = new();
+        private static bool Dirty = true;
+        private static long NextRefresh;
+
+        private static float topHeight = 50f; // From the last frame, so it gets taller when stuff wraps
+
+        private static bool Known => CosmicProgress.Current != null;
+        private static Vector4 Dim => ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
 
         public static void Draw()
         {
-            float spacing = 10f;
-            float leftPanelWidth = 200f;
-            float rightPanelWidth = ImGui.GetContentRegionAvail().X - leftPanelWidth - spacing;
-            float childHeight = ImGui.GetContentRegionAvail().Y;
+            using var colors = Theme_Colors.PushChildBg();
 
-            if (ImGui.BeginChild("Expedition: Class Selection", new(leftPanelWidth, childHeight), true))
+            MissionData.Refresh();
+            if (MissionData.Rows.Count == 0)
             {
-                ClassSelection();
+                ImGui.TextDisabled("Loading missions...");
+                return;
             }
-            ImGui.EndChild();
 
+            if (Job == 0)
+            {
+                Job = CosmicHelper.ClassInfoDict.ContainsKey(MissionData.Who.Job) ? MissionData.Who.Job : 8;
+                Planet = MoonRegistery.TryGetMoon(Svc.ClientState.TerritoryType, out var here) ? here.TerritoryId : MoonRegistery.All[0].TerritoryId;
+            }
+
+            Refresh();
+            My_Missions.AutoHeightPanel("##ExpeditionTop", ref topHeight, DrawTop);
+
+            // The grid only takes what it needs and the details get the rest. They go below it if there's not enough room next to it
+            var scale = ImGuiHelpers.GlobalScale;
+            var avail = ImGui.GetContentRegionAvail();
+            var spacing = ImGui.GetStyle().ItemSpacing;
+            var widths = ColumnWidths();
+            // Always leaves room for the scrollbar, that way it doesn't matter if it's there or not and this can't flip back and forth
+            // (+1 because the panel gets rounded down, and then it'd be just barely too small)
+            var gridWidth = MathF.Ceiling(TableWidth(widths) + ImGui.GetStyle().ScrollbarSize + ImGui.GetStyle().WindowPadding.X * 2) + 1f;
+            var sideBySide = avail.X - gridWidth - spacing.X >= 280f * scale;
+            var gridHeight = MathF.Min(GridHeight(), MathF.Max(avail.Y * 0.6f, 160f * scale));
+
+            DrawGrid(sideBySide ? new Vector2(gridWidth, 0) : new Vector2(0, gridHeight), widths);
+            if (sideBySide)
+                ImGui.SameLine();
+            DrawDetails();
+        }
+
+        #region Counting
+
+        private static bool IsDone(CosmicInfo.MissionEntry info)
+            => info.CompletionStatus == CosmicHelper.Status.Gold || (CountCompleted && info.CompletionStatus == CosmicHelper.Status.Completed);
+
+        private static void Refresh()
+        {
+            // You can gold something while you're looking at this, so it checks again every second
+            var now = Environment.TickCount64;
+            if (!Dirty && now < NextRefresh)
+                return;
+            Dirty = false;
+            NextRefresh = now + 1000;
+
+            Counts.Clear();
+            PlanetCounts.Clear();
+            Everything = default;
+            foreach (var row in MissionData.Rows)
+            {
+                var info = row.Info;
+                var planet = info.MapInfo.TerritoryId;
+                if (!MoonRegistery.IsKnownCosmicTerritory(planet))
+                    continue;
+
+                var done = IsDone(info) ? 1 : 0;
+                Everything = Add(Everything, done);
+                PlanetCounts[planet] = Add(PlanetCounts.GetValueOrDefault(planet), done);
+                foreach (var job in info.Jobs)
+                    Counts[(job, planet)] = Add(Counts.GetValueOrDefault((job, planet)), done);
+            }
+
+            Left = MissionData.Rows
+                .Where(x => x.Info.MapInfo.TerritoryId == Planet && x.Info.Jobs.Contains(Job) && !IsDone(x.Info))
+                .Select(x => (Row: x, Window: MissionData.GetWindow(x.Info)))
+                .OrderBy(x => All_Missions.WindowRank(x.Row, x.Window))
+                .ThenBy(x => x.Window.Remaining ?? TimeSpan.MaxValue)
+                .ThenByDescending(x => All_Missions.TypeOrder(x.Row.Info))
+                .ThenBy(x => x.Row.Id)
+                .Select(x => x.Row)
+                .ToList();
+
+            // You could've just finished the last one of these
+            if (TypeFilter.Length > 0 && Left.All(x => MissionUi.TypeName(x.Info) != TypeFilter))
+                TypeFilter = string.Empty;
+
+            static Count Add(Count count, int done) => new(count.Done + done, count.Total + 1);
+        }
+
+        private static Count CountOf(uint job, uint planet) => Counts.GetValueOrDefault((job, planet));
+
+        private static void Show(View view, uint job, uint planet)
+        {
+            Current = view;
+            Job = job;
+            Planet = planet;
+            TypeFilter = string.Empty;
+            Dirty = true;
+        }
+
+        #endregion
+
+        #region Top
+
+        private static void DrawTop()
+        {
+            var scale = ImGuiHelpers.GlobalScale;
+
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextColored(MissionDetails.GoldColor, Known ? $"{Everything.Done:N0} / {Everything.Total:N0}" : $"? / {Everything.Total:N0}");
             ImGui.SameLine();
+            ImGui.TextUnformatted(CountCompleted ? "missions completed" : "missions golded");
 
-            if (ImGui.BeginChild("Detailed Class View", new(rightPanelWidth, childHeight), true))
-            {
-                if (ImGui_Ice.SliderButton("Hide Completed", "Hide Completed", ref HideCompleted))
-                {
-                    ResetCompletionTable();
-                }
+            var barSize = new Vector2(180f, 8f) * scale;
+            MissionUi.NextItem(barSize.X);
+            var pos = ImGui.GetCursorScreenPos() + new Vector2(0, (ImGui.GetFrameHeight() - barSize.Y) * 0.5f);
+            PaintBar(pos, barSize, Known ? Everything.Fraction : 0f, true);
+            ImGui.Dummy(new Vector2(barSize.X, ImGui.GetFrameHeight()));
 
-                ClassDetails();
-            }
-            ImGui.EndChild();
+            CountButton("Gold", false, "Only counts the ones that you have gold on");
+            CountButton("Completed", true, "Counts everything that you've done at least once");
+
+            if (CosmicProgress.IsLive)
+                return;
+
+            var text = CosmicProgress.Current is { } saved
+                ? $"Not on a planet right now, this is from {TimeAgo(saved.When)}"
+                : "Go to one of the planets once, so ICE can see what you've done on this character";
+            MissionUi.NextItem(ImGui.CalcTextSize(text).X);
+            ImGui.AlignTextToFramePadding();
+            using var wrap = ImRaii.TextWrapPos(0f);
+            using var color = ImRaii.PushColor(ImGuiCol.Text, MissionUi.Orange);
+            ImGui.TextUnformatted(text);
         }
-        private static void ClassSelection()
+
+        private static void CountButton(string label, bool completed, string tooltip)
         {
-            if (ImGui.BeginTable("Class Selection Table", 2, ImGuiTableFlags.SizingFixedFit))
+            var on = CountCompleted == completed;
+            if (MissionUi.Chip(label, ref on, tooltip) && CountCompleted != completed)
             {
-                ImGui.TableSetupColumn("Icon");
-                ImGui.TableSetupColumn("Name");
+                CountCompleted = completed;
+                Dirty = true;
+            }
+        }
 
-                foreach (var jobInfo in CosmicHelper.ClassInfoDict.OrderBy(x => x.Key))
-                {
-                    ImGui.TableNextRow();
-                    ImGui.TableSetColumnIndex(0);
-                    ImGui.Image(jobInfo.Value.JobIcon.GetWrapOrEmpty().Handle, new(24, 24));
+        private static string TimeAgo(DateTime when)
+        {
+            var time = DateTime.UtcNow - when;
+            return time.TotalMinutes < 1 ? "just now"
+                 : time.TotalHours < 1 ? $"{(int)time.TotalMinutes}m ago"
+                 : time.TotalDays < 1 ? $"{(int)time.TotalHours}h ago"
+                 : $"{(int)time.TotalDays}d ago";
+        }
 
-                    ImGui.TableNextColumn();
-                    string name = jobInfo.Value.JobName;
-                    ImGui.AlignTextToFramePadding();
-                    if (ImGui.Selectable(name, SelectedJob == jobInfo.Key, ImGuiSelectableFlags.SpanAllColumns))
-                    {
-                        SelectedJob = jobInfo.Key;
-                        ResetCompletionTable();
-                    }
-                }
+        #endregion
 
-                ImGui.TableNextRow();
-                ImGui.TableSetColumnIndex(0);
-                var allClassTexture = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), "ICE.Resources.CosmicClassTracker.png").GetWrapOrEmpty();
+        #region Grid
 
-                ImGui.Image(allClassTexture.Handle, new Vector2(20, 20));
+        private static float CellHeight => ImGui.GetTextLineHeight() + 15f * ImGuiHelpers.GlobalScale;
 
+        private static float GridHeight()
+        {
+            var style = ImGui.GetStyle();
+            var rows = CosmicHelper.ClassInfoDict.Count + 2; // Header + all classes
+            return rows * (CellHeight + style.CellPadding.Y * 2) + style.WindowPadding.Y * 2 + style.ScrollbarSize;
+        }
+
+        // Same spacing that IconRow uses
+        private static float IconTextWidth(string text) => ImGui.GetTextLineHeight() * 1.25f + ImGui.CalcTextSize(text).X + 14f * ImGuiHelpers.GlobalScale;
+
+        /// <summary>How much room every column needs, so that nothing in it gets cut off. Same order as the grid</summary>
+        private static List<float> ColumnWidths()
+        {
+            var padding = 12f * ImGuiHelpers.GlobalScale;
+
+            List<float> widths = [MathF.Max(CosmicHelper.ClassInfoDict.Keys.Max(x => IconTextWidth(CosmicHelper.GetJobName(x))), Text("All classes"))];
+            widths.AddRange(MoonRegistery.All.Select(x => MathF.Max(IconTextWidth(x.DisplayName), Text("999 / 999"))));
+            widths.Add(Text("Tool", "20 / 20"));
+            widths.Add(Text("Class score", "9,999,999"));
+            widths.Add(Text("Mastery", "999,999"));
+            return widths;
+
+            float Text(params string[] texts) => texts.Max(x => ImGui.CalcTextSize(x).X) + padding;
+        }
+
+        // Rounded up, since the table rounds every column down
+        private static float TableWidth(List<float> widths) => widths.Sum(x => MathF.Ceiling(x) + 1f + ImGui.GetStyle().CellPadding.X * 2);
+
+        private static void DrawGrid(Vector2 panelSize, List<float> widths)
+        {
+            using var panel = ImRaii.Child("##ExpeditionGridPanel", panelSize, true);
+            if (!panel.Success)
+                return;
+
+            var moons = MoonRegistery.All;
+            var size = ImGui.GetContentRegionAvail();
+            // Only scrolls sideways once there's not enough room for the names. Otherwise the columns split up whatever is there, even with the other scrollbar
+            var minWidth = TableWidth(widths);
+            var tooSmall = size.X - ImGui.GetStyle().ScrollbarSize < minWidth;
+            var flags = ImGuiTableFlags.ScrollY | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingStretchProp;
+            if (tooSmall)
+                flags |= ImGuiTableFlags.ScrollX;
+            // The width is in the id because it only looks at the column sizes the first time, so a different font size needs a new one
+            using var table = ImRaii.Table($"##ExpeditionGrid{(tooSmall ? "Small" : "")}{(int)minWidth}", moons.Length + 4, flags, size, tooSmall ? minWidth : 0f);
+            if (!table.Success)
+                return;
+
+            ImGui.TableSetupScrollFreeze(1, 1);
+            ImGui.TableSetupColumn("Class", ImGuiTableColumnFlags.WidthStretch, widths[0]);
+            for (var i = 0; i < moons.Length; i++)
+                ImGui.TableSetupColumn(moons[i].DisplayName, ImGuiTableColumnFlags.WidthStretch, widths[i + 1]);
+            ImGui.TableSetupColumn("Tool", ImGuiTableColumnFlags.WidthStretch, widths[^3]);
+            ImGui.TableSetupColumn("Class score", ImGuiTableColumnFlags.WidthStretch, widths[^2]);
+            ImGui.TableSetupColumn("Mastery", ImGuiTableColumnFlags.WidthStretch, widths[^1]);
+
+            DrawGridHeader();
+            foreach (var (jobId, job) in CosmicHelper.ClassInfoDict)
+                DrawGridRow(jobId, job.JobIcon.GetWrapOrEmpty());
+            DrawGridTotals();
+        }
+
+        private static void DrawGridHeader()
+        {
+            ImGui.TableNextRow(ImGuiTableRowFlags.Headers);
+            HeaderText("Class");
+            foreach (var moon in MoonRegistery.All)
+            {
                 ImGui.TableNextColumn();
-                if (ImGui.Selectable("All Classes", SelectedJob == 0, ImGuiSelectableFlags.SpanAllColumns))
-                {
-                    SelectedJob = 0;
-                    ResetCompletionTable();
-                }
+                using var id = ImRaii.PushId((int)moon.TerritoryId);
+                if (IconRow(PlanetIcon(moon), moon.DisplayName, Current == View.Planet && Planet == moon.TerritoryId))
+                    Show(View.Planet, Job, moon.TerritoryId);
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip($"{moon.DisplayName}\nClick to see which classes are the closest to being done here");
+            }
+            HeaderText("Tool");
+            HeaderText("Class score");
+            HeaderText("Mastery");
 
-                ImGui.EndTable();
+            static void HeaderText(string text)
+            {
+                ImGui.TableNextColumn();
+                PaintText(ImGui.GetCursorScreenPos(), text, null);
+                ImGui.Dummy(new Vector2(1, CellHeight));
             }
         }
-        private static Dictionary<uint, List<uint>> MissionList = MoonRegistery.All.ToDictionary(m => m.TerritoryId, _ => new List<uint>());
 
-        private static uint TabIdForMoon(CosmicMoonDefinition moon) => moon.TerritoryId;
-        private static void ClassDetails()
+        private static void DrawGridRow(uint jobId, IDalamudTextureWrap icon)
         {
-            float scale = ImGuiHelpers.GlobalScale;
+            using var id = ImRaii.PushId((int)jobId);
+            var name = CosmicHelper.GetJobName(jobId);
 
-            float scrollbarSize = ImGui.GetStyle().ScrollbarSize;
-            float buttonRowHeight = (ImGui.GetTextLineHeight() + 8 * scale + 4 * scale) + scrollbarSize;
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            if (IconRow(icon, name, Current == View.Class && Job == jobId))
+                Show(View.Class, jobId, Planet);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip($"{name}\nClick to see the tool xp and scores");
 
-            if (ImGui.BeginChild("##Expedition_TabScroll", new(0, buttonRowHeight), false, ImGuiWindowFlags.HorizontalScrollbar))
+            foreach (var moon in MoonRegistery.All)
             {
-                if (SelectedJob != 0)
-                {
-                    var classIcon = CosmicHelper.ClassInfoDict[SelectedJob];
-                    DrawImageTabButton("Class Progress", ProgressTabId, ref selectedTabId, classIcon.JobIcon.GetWrapOrEmpty());
-                }
-                else
-                {
-                    var allClassTexture = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), "ICE.Resources.CosmicClassTracker.png").GetWrapOrEmpty();
-                    DrawImageTabButton("All Class progresses", ProgressTabId, ref selectedTabId, allClassTexture);
-                }
-
-                foreach (var moon in MoonRegistery.All)
-                {
-                    var tabId = TabIdForMoon(moon);
-                    if (tabId == ProgressTabId)
-                        continue;
-
-                    List<uint> missions = new();
-                    uint completed = 0;
-
-                    if (SelectedJob != 0)
-                    {
-                        foreach (var mission in CosmicInfo.Missions.Where(x => x.Value.Jobs.Contains(SelectedJob)).Where(x => x.Value.MapInfo.TerritoryId == moon.TerritoryId))
-                        {
-                            missions.Add(mission.Key);
-                            if (mission.Value.CompletionStatus is CosmicHelper.Status.Gold)
-                                completed += 1;
-                        }
-                    }
-                    else
-                    {
-                        foreach (var mission in CosmicInfo.Missions.Where(x => x.Value.MapInfo.TerritoryId == moon.TerritoryId))
-                        {
-                            missions.Add(mission.Key);
-                            if (mission.Value.CompletionStatus is CosmicHelper.Status.Gold)
-                                completed += 1;
-                        }
-                    }
-
-                    var texture = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), moon.IconResource).GetWrapOrEmpty();
-                    ImGui.SameLine();
-                    if (DrawImageTabButton($"{moon.DisplayName} [{completed} / {missions.Count()}]", tabId, ref selectedTabId, texture))
-                    {
-                        ResetCompletionTable();
-                    }
-                }
-                ImGui_Ice.EndCategoryButtonRow();
+                var count = CountOf(jobId, moon.TerritoryId);
+                var selected = Current == View.Missions && Job == jobId && Planet == moon.TerritoryId;
+                var lit = Current == View.Planet && Planet == moon.TerritoryId;
+                if (Cell($"##planet{moon.TerritoryId}", Known ? $"{count.Done} / {count.Total}" : $"? / {count.Total}", Known ? count.Fraction : 0f, selected, lit))
+                    Show(View.Missions, jobId, moon.TerritoryId);
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip($"{name} on {moon.DisplayName}: {LeftText(count)}\nClick to see which ones");
             }
-            ImGui.EndChild();
 
-            var bottomSpace = ImGui.GetTextLineHeight() + 6f;
-            bottomSpace += 12f; // prevent the tabs from creating a scrollbar
-
-            Vector2 size = new(ImGui.GetContentRegionAvail().X, ImGui.GetContentRegionAvail().Y - bottomSpace);
-            if (ImGui.BeginChild("###CompletionTableV2", size, false))
-            {
-                if (selectedTabId == ProgressTabId)
-                {
-                    if (ImGui.BeginChild("Class Progress"))
-                    {
-                        ClassProgress();
-                    }
-                    ImGui.EndChild();
-                }
-                else
-                {
-                    try
-                    {
-                        if (CompletionTable == null && CosmicInfo.Missions.Count > 0)
-                        {
-                            foreach (var mission in CosmicInfo.Missions)
-                            {
-                                if (mission.Value.MapInfo.TerritoryId != selectedTabId)
-                                    continue;
-
-                                if (HideCompleted && mission.Value.CompletionStatus == CosmicHelper.Status.Gold)
-                                    continue;
-
-                                if (SelectedJob != 0 && !mission.Value.Jobs.Contains(SelectedJob))
-                                    continue;
-
-                                CosmicHelper.MissionInfo missionDetails = new() { Id = mission.Key };
-                                TableItems.Add(missionDetails);
-
-                                if (mission.Value.SequenceMissions_Previous.Count() != 0)
-                                {
-                                    foreach (var prevMission in mission.Value.SequenceMissions_Previous)
-                                    {
-                                        if (!TableItems.Any(x => x.Id == prevMission))
-                                        {
-                                            CosmicHelper.MissionInfo prevMissionDetails = new() { Id = prevMission };
-                                            TableItems.Add(prevMissionDetails);
-                                        }
-                                    }
-                                }
-                            }
-                            CompletionTable = new(TableItems);
-                        }
-                        CompletionTable?.Draw();
-                    }
-                    catch (Exception ex)
-                    {
-                        IceLogging.Error(ex.Message, "Drawing Completion Table");
-                    }
-                }
-            }
-            ImGui.EndChild();
+            var info = CosmicProgress.Current?.Classes.GetValueOrDefault(jobId);
+            var maxStage = MoonRegistery.HighestMaxRelicStage;
+            StatCell("##tool", info == null ? "?" : $"{info.Stage_Current} / {maxStage}", (float)(info?.Stage_Current ?? 0) / maxStage, jobId);
+            StatCell("##score", info == null ? "?" : $"{info.Score:N0}", (float)(info?.Score ?? 0) / ScoreCap, jobId);
+            StatCell("##mastery", info == null ? "?" : $"{info.Mastery:N0}", (float)(info?.Mastery ?? 0) / ScoreCap, jobId);
         }
-        public static bool DrawImageTabButton(string label, uint tabId, ref uint selectedTabId, IDalamudTextureWrap? image = null, float spacingAfter = 5, bool disabled = false, Vector2? uv0 = null, Vector2? uv1 = null)
+
+        private static void StatCell(string id, string text, float fraction, uint jobId)
         {
-            float scale = ImGuiHelpers.GlobalScale;
-
-            float horizontalPadding = 8 * scale;
-            float verticalPadding = 4 * scale;
-            float imageTextSpacing = 4 * scale;
-            float imageSize = ImGui.GetTextLineHeight(); // Square image, matched to text height
-
-            var drawList = ImGui.GetWindowDrawList();
-            var cursorPos = ImGui.GetCursorScreenPos();
-
-            var textSize = ImGui.CalcTextSize(label);
-
-            float imageWidth = image != null ? imageSize + imageTextSpacing : 0;
-            float contentWidth = horizontalPadding * 2 + imageWidth + textSize.X;
-            float contentHeight = verticalPadding * 2 + textSize.Y;
-
-            bool isSelected = selectedTabId == tabId;
-
-            var buttonRect = new Vector2(cursorPos.X + contentWidth, cursorPos.Y + contentHeight);
-            bool isHovered = !disabled && ImGui.IsMouseHoveringRect(cursorPos, buttonRect)
-                          && ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByPopup | ImGuiHoveredFlags.ChildWindows);
-            bool isClicked = isHovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left);
-
-            if (isClicked && !disabled)
-            {
-                selectedTabId = tabId;
-            }
-
-            var bgColor = ImGui_Ice.GetButtonColor(isSelected, isHovered, disabled);
-            var textColor = disabled
-                ? ImGui.GetColorU32(ImGuiCol.TextDisabled)
-                : ImGui.GetColorU32(ImGuiCol.Text);
-
-            drawList.AddRectFilled(cursorPos, buttonRect, bgColor, 5.0f * scale);
-
-            // Draw image if provided
-            if (image != null)
-            {
-                var imageMin = new Vector2(cursorPos.X + horizontalPadding, cursorPos.Y + verticalPadding);
-                var imageMax = imageMin + new Vector2(imageSize, imageSize);
-
-                drawList.AddImage(image.Handle, imageMin, imageMax, uv0 ?? Vector2.Zero, uv1 ?? Vector2.One, 0xFFFFFFFF);
-            }
-
-            // Draw label
-            ImGui.SetCursorScreenPos(new Vector2(
-                cursorPos.X + horizontalPadding + imageWidth,
-                cursorPos.Y + verticalPadding));
-
-            ImGui.PushStyleColor(ImGuiCol.Text, textColor);
-            ImGui.Text(label);
-            ImGui.PopStyleColor();
-
-            ImGui.SetCursorScreenPos(cursorPos);
-            ImGui.InvisibleButton($"##{tabId}_btn", new Vector2(contentWidth, contentHeight));
-            ImGui.SameLine(0, spacingAfter * scale);
-
-            return isSelected;
+            if (Cell(id, text, fraction, false, false))
+                Show(View.Class, jobId, Planet);
         }
-        public static void ClassProgress()
+
+        private static void DrawGridTotals()
         {
-            var expInfo = CosmicHelper.Cosmic_ClassInfo();
-
-            if (SelectedJob == 0)
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            PaintText(ImGui.GetCursorScreenPos(), "All classes", Dim);
+            ImGui.Dummy(new Vector2(1, CellHeight));
+            foreach (var moon in MoonRegistery.All)
             {
-                var researchTypes = MoonRegistery.All
-                    .Where(m => m.ResearchIconResource != null)
-                    .Select(m => (Name: m.DisplayName, Asset: m.ResearchIconResource!, MaxRelicStage: m.MaxRelicStage))
-                    .ToArray();
+                var count = PlanetCounts.GetValueOrDefault(moon.TerritoryId);
+                Total(Known ? $"{count.Done:N0} / {count.Total:N0}" : $"? / {count.Total:N0}", Known ? count.Fraction : 0f);
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip("Missions that need two classes only count once here");
+            }
 
-                if (ImGui.BeginTable("Class Progress: Icon Preview", researchTypes.Length, ImGuiTableFlags.SizingFixedFit))
-                {
-                    for (int i = 0; i < researchTypes.Length; i++)
-                        ImGui.TableSetupColumn(researchTypes[i].Name);
+            var classes = CosmicProgress.Current?.Classes.Values;
+            var jobs = CosmicHelper.ClassInfoDict.Count;
+            var maxStage = MoonRegistery.HighestMaxRelicStage;
+            ClassTotal(x => x.Stage_Current >= maxStage);
+            ClassTotal(x => x.Score >= ScoreCap);
+            ClassTotal(x => x.Mastery >= ScoreCap);
 
-                    ImGui.TableNextRow();
-                    for (int i = 0; i < researchTypes.Length; i++)
-                    {
-                        var type = researchTypes[i];
-                        var icon = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), type.Asset).GetWrapOrEmpty();
-                        ImGui.TableSetColumnIndex(i);
-                        ImGui.Image(icon.Handle, new(24, 24));
-                    }
+            void ClassTotal(Func<CosmicHelper.ClassInfo, bool> isDone)
+            {
+                var done = classes?.Count(isDone) ?? 0;
+                Total(classes == null ? "?" : $"{done} / {jobs}", (float)done / jobs);
+            }
 
-                    ImGui.TableNextRow();
-                    for (int i = 0; i < researchTypes.Length; i++)
-                    {
-                        var type = researchTypes[i];
-                        ImGui.TableSetColumnIndex(i);
-                        var count = expInfo.Where(x => x.Value.Stage_Current >= type.MaxRelicStage).Count();
-                        ImGui_Ice.Table_FullCenterText($"{count}/11");
-                    }
+            // Looks the same as the ones above it, just not clickable
+            static void Total(string text, float fraction)
+            {
+                ImGui.TableNextColumn();
+                var pos = ImGui.GetCursorScreenPos();
+                var size = new Vector2(MathF.Max(ImGui.GetContentRegionAvail().X, 1f), CellHeight);
+                PaintCell(pos, size, text, fraction);
+                ImGui.Dummy(size);
+            }
+        }
 
-                    ImGui.EndTable();
-                }
+        /// <summary>Number with a bar under it, the entire thing is clickable</summary>
+        private static bool Cell(string id, string text, float fraction, bool selected, bool lit)
+        {
+            ImGui.TableNextColumn();
 
-                if (ImGui.BeginTable("Class Progress: All", 7, ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders | ImGuiTableFlags.SizingFixedFit))
-                {
-                    ImGui.TableSetupColumn("Job");
-                    ImGui.TableSetupColumn("Relic");
-                    ImGui.TableSetupColumn("##Relic_XPBar");
-                    ImGui.TableSetupColumn("Score");
-                    ImGui.TableSetupColumn("##Score_XPBar");
-                    ImGui.TableSetupColumn("Mastery");
-                    ImGui.TableSetupColumn("##Mastery_XPBar");
+            var pos = ImGui.GetCursorScreenPos();
+            var size = new Vector2(MathF.Max(ImGui.GetContentRegionAvail().X, 1f), CellHeight);
+            var clicked = ImGui.InvisibleButton(id, size);
+            PaintBackground(pos, size, selected, lit, ImGui.IsItemHovered());
+            PaintCell(pos, size, text, fraction);
+            return clicked;
+        }
 
-                    ImGui.TableHeadersRow();
+        private static void PaintCell(Vector2 pos, Vector2 size, string text, float fraction)
+        {
+            var scale = ImGuiHelpers.GlobalScale;
+            var done = fraction >= 1f;
+            var padding = 6f * scale;
+            var color = done ? MissionDetails.GoldColor : fraction <= 0f ? Dim : (Vector4?)null;
+            var draw = ImGui.GetWindowDrawList();
+            draw.AddText(pos + new Vector2(padding, 3f * scale), ImGui.GetColorU32(color ?? ImGui.GetStyle().Colors[(int)ImGuiCol.Text]), text);
+            PaintBar(pos + new Vector2(padding, size.Y - 8f * scale), new Vector2(MathF.Max(size.X - padding * 2, 1f), 4f * scale), fraction, done);
+        }
 
-                    foreach (var job in CosmicHelper.ClassInfoDict.OrderBy(x => x.Key))
-                    {
-                        ImGui.TableNextRow();
-                        ImGui.TableSetColumnIndex(0);
-                        var icon = job.Value;
-                        ImGui.Image(icon.JobIcon.GetWrapOrEmpty().Handle, new(24, 24));
+        private static bool IconRow(IDalamudTextureWrap icon, string text, bool selected)
+        {
+            var scale = ImGuiHelpers.GlobalScale;
+            var pos = ImGui.GetCursorScreenPos();
+            var size = new Vector2(MathF.Max(ImGui.GetContentRegionAvail().X, 1f), CellHeight);
+            var clicked = ImGui.InvisibleButton("##name", size);
+            PaintBackground(pos, size, selected, false, ImGui.IsItemHovered());
 
-                        if (expInfo.TryGetValue(job.Key, out var jobInfo))
-                        {
-                            float currentExpStage = 0;
-                            if (jobInfo.Stage_Current != jobInfo.Stage_Next)
-                            {
-                                currentExpStage = jobInfo.Stage_Current;
-                            }
-                            else
-                            {
-                                int completedSubStages = 0;
-                                foreach (var exp in jobInfo.CurrentExp)
-                                {
-                                    if (exp.Value.Current == exp.Value.Max)
-                                        completedSubStages++;
-                                }
-                                // Bar max is highest relic stage across all moons (20 on Auxesia; was hardcoded 17).
-                                currentExpStage = MoonRegistery.HighestMaxRelicStage + (completedSubStages / 10f);
-                            }
+            var iconSize = new Vector2(ImGui.GetTextLineHeight() * 1.25f);
+            var iconPos = pos + new Vector2(4f * scale, (size.Y - iconSize.Y) * 0.5f);
+            var draw = ImGui.GetWindowDrawList();
+            draw.AddImage(icon.Handle, iconPos, iconPos + iconSize);
+            draw.PushClipRect(pos, pos + size, true);
+            PaintText(pos + new Vector2(iconSize.X + 4f * scale, 0), text, null);
+            draw.PopClipRect();
+            return clicked;
+        }
 
-                            ImGui.TableNextColumn();
-                            ImGui_Ice.Table_FullCenterText($"{currentExpStage}");
+        private static void PaintText(Vector2 pos, string text, Vector4? color)
+        {
+            var offset = new Vector2(6f * ImGuiHelpers.GlobalScale, (CellHeight - ImGui.GetTextLineHeight()) * 0.5f);
+            ImGui.GetWindowDrawList().AddText(pos + offset, ImGui.GetColorU32(color ?? ImGui.GetStyle().Colors[(int)ImGuiCol.Text]), text);
+        }
 
-                            ImGui.TableNextColumn();
+        private static void PaintBackground(Vector2 pos, Vector2 size, bool selected, bool lit, bool hovered)
+        {
+            if (!selected && !lit && !hovered)
+                return;
 
-                            // Get the column's available width and current cursor position
-                            var colWidth = ImGui.GetColumnWidth();
-                            var cellMin = ImGui.GetCursorScreenPos();
+            var draw = ImGui.GetWindowDrawList();
+            var rounding = ImGui.GetStyle().FrameRounding;
+            draw.AddRectFilled(pos, pos + size, ImGui.GetColorU32(Theme_Colors.Accent with { W = selected ? 0.35f : hovered ? 0.25f : 0.15f }), rounding);
+            if (selected)
+                draw.AddRect(pos, pos + size, ImGui.GetColorU32(Theme_Colors.Accent), rounding);
+        }
 
-                            float barHeight = 10f;
-                            float rowHeight = ImGui.GetFrameHeight(); // matches text/icon row height
+        private static void PaintBar(Vector2 pos, Vector2 size, float fraction, bool gold)
+        {
+            var draw = ImGui.GetWindowDrawList();
+            var rounding = size.Y * 0.5f;
+            draw.AddRectFilled(pos, pos + size, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.12f)), rounding);
+            if (fraction <= 0f)
+                return;
 
-                            // Vertically center the bar
-                            float offsetY = (rowHeight - barHeight) / 2f;
-                            ImGui.SetCursorScreenPos(new Vector2(cellMin.X, cellMin.Y + offsetY));
+            // Always at least a bit of it, so you can tell that it's not nothing
+            var width = MathF.Max(size.X * MathF.Min(fraction, 1f), size.Y);
+            draw.AddRectFilled(pos, pos + size with { X = width }, ImGui.GetColorU32(gold ? MissionDetails.GoldColor : Theme_Colors.Accent), rounding);
+        }
 
-                            ImGui_Ice.Draw_XPBar(currentExpStage, MoonRegistery.HighestMaxRelicStage, CosmicHelper.MaxRelicExpStatus, size: new Vector2(200, barHeight));
-                            if (ImGui.IsItemHovered())
-                            {
-                                ImGui.BeginTooltip();
-                                ImGui_Ice.Draw_ExpTable(job.Key);
-                                ImGui.EndTooltip();
-                            }
+        private static IDalamudTextureWrap PlanetIcon(CosmicMoonDefinition moon)
+            => Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), moon.IconResource).GetWrapOrEmpty();
 
-                            ImGui.TableNextColumn();
-                            ImGui_Ice.Table_FullCenterText($"{jobInfo.Score:N0}");
+        private static string LeftText(Count count)
+            => !Known ? "don't know yet" : count.Total == 0 ? "nothing here" : count.AllDone ? "all done" : $"{count.Left:N0} left";
 
-                            ImGui.TableNextColumn();
-                            var scoreColWidth = ImGui.GetColumnWidth();
-                            var scoreCellMin = ImGui.GetCursorScreenPos();
+        #endregion
 
-                            ImGui.SetCursorScreenPos(new Vector2(scoreCellMin.X, scoreCellMin.Y + offsetY));
-                            ImGui_Ice.Draw_XPBar(jobInfo.Score, 500_000, 500_000, size: new Vector2(200, barHeight));
+        #region Details
 
-                            ImGui.TableNextColumn();
-                            ImGui_Ice.Table_FullCenterText($"{jobInfo.Mastery:N0}");
+        private static void DrawDetails()
+        {
+            using var panel = ImRaii.Child("##ExpeditionDetails", Vector2.Zero, true);
+            if (!panel.Success)
+                return;
 
-                            ImGui.TableNextColumn();
-                            var masteryColWidth = ImGui.GetColumnWidth();
-                            var masteryCellMin = ImGui.GetCursorScreenPos(); ;
+            using var id = ImRaii.PushId($"{Current}{Job}{Planet}");
+            switch (Current)
+            {
+                case View.Class:
+                    DrawClass();
+                    break;
+                case View.Planet:
+                    DrawPlanet();
+                    break;
+                default:
+                    DrawMissions();
+                    break;
+            }
+        }
 
-                            ImGui.SetCursorScreenPos(new(masteryCellMin.X, masteryCellMin.Y + offsetY));
-                            ImGui_Ice.Draw_XPBar(jobInfo.Mastery, 500_000, 500_000, size: new(200, barHeight));
-                        }
-                    }
+        private static void DrawMissions()
+        {
+            Theme_Colors.HeaderText($"{CosmicHelper.GetJobName(Job)} on {MoonRegistery.GetDisplayName(Planet)}");
 
-                    ImGui.EndTable();
-                }
+            var count = CountOf(Job, Planet);
+            if (!Known)
+            {
+                ImGui.TextWrapped("ICE hasn't seen this character on a planet yet, so it doesn't know what you've done.");
+                return;
+            }
+
+            var notGold = Left.Count(x => x.Info.CompletionStatus == CosmicHelper.Status.Completed);
+            var summary = $"{count.Done} of {count.Total} {(CountCompleted ? "completed" : "golded")}, {LeftText(count)}";
+            if (notGold > 0)
+                summary += $" ({notGold} done, but not gold yet)";
+            using (ImRaii.TextWrapPos(0f))
+                ImGui.TextDisabled(summary);
+
+            if (Left.Count == 0)
+            {
+                ImGui.Spacing();
+                ImGui.TextColored(MissionDetails.GoldColor, "Nothing left here");
+                return;
+            }
+
+            // First, so the buttons already go by the type that you just clicked on
+            var shown = TypeFilter.Length == 0 ? Left : Left.Where(x => MissionUi.TypeName(x.Info) == TypeFilter).ToList();
+            DrawMissionButtons(shown);
+            DrawTypes();
+            ImGui.Separator();
+            DrawMissionList(shown);
+        }
+
+        private static void DrawMissionButtons(List<MissionRow> shown)
+        {
+            var canAdd = shown.Count(x => MissionData.CanAdd(x.Id));
+            using (ImRaii.Disabled(canAdd == 0))
+            {
+                if (ImGui.Button($"{(canAdd == 0 ? "All added" : $"Add all {canAdd} to My Missions")}###AddLeft"))
+                    MissionData.AddAll(shown.Select(x => x.Id));
+            }
+            if (canAdd > 0 && ImGui.IsItemHovered())
+                ImGui.SetTooltip("Adds everything in this list.\nIf one is part of a sequence, the ones before it get added too");
+
+            if (MissionData.UndoCount is > 0 and var undo)
+            {
+                MissionUi.NextItem(MissionUi.IconSize.X);
+                if (MissionUi.IconButton(FontAwesomeIcon.Undo, "Undo add all", $"Takes the {undo:N0} missions from the last time back out. Leaves everything else alone"))
+                    MissionData.UndoAddAll();
+            }
+
+            MissionUi.NextItem(MissionUi.ButtonWidth("Open in All Missions"));
+            if (ImGui.Button("Open in All Missions"))
+            {
+                All_Missions.ShowLeft(Job, Planet, CountCompleted);
+                P.mainWindow.OpenTab(WindowSelection.AllMissions);
+            }
+        }
+
+        private static void DrawTypes()
+        {
+            var types = Left
+                .GroupBy(x => MissionUi.TypeName(x.Info))
+                .OrderByDescending(x => x.Max(row => All_Missions.TypeOrder(row.Info)))
+                .ToList();
+            if (types.Count < 2)
+                return;
+
+            var all = TypeFilter.Length == 0;
+            // The first one always starts on its own line
+            if (IceGui.ToggleChip($"All ({Left.Count})", ref all, null))
+                TypeFilter = string.Empty;
+            foreach (var type in types)
+            {
+                var on = TypeFilter == type.Key;
+                if (MissionUi.Chip($"{type.Key} ({type.Count()})", ref on))
+                    TypeFilter = on ? type.Key : string.Empty;
+            }
+        }
+
+        private static void DrawMissionList(List<MissionRow> shown)
+        {
+            // If there's barely any room then the entire panel scrolls instead
+            var listHeight = MathF.Max(ImGui.GetContentRegionAvail().Y, 150f * ImGuiHelpers.GlobalScale);
+            using var list = ImRaii.Child("##ExpeditionLeft", new Vector2(0, listHeight));
+            if (!list.Success)
+                return;
+
+            var height = ImGui.GetFrameHeight();
+            foreach (var row in shown)
+            {
+                if (!MissionUi.DrawRow(row, GetValue(row), false, height))
+                    continue;
+
+                All_Missions.ShowMission(row.Id);
+                P.mainWindow.OpenTab(WindowSelection.AllMissions);
+            }
+        }
+
+        private static RowValue GetValue(MissionRow row)
+        {
+            if (row.Info.IsCritical && MissionData.IsOnBoard(row.Id))
+                return new("Up", MissionUi.Green);
+
+            var window = MissionUi.WindowValue(row.Info);
+            return window.Text.Length == 0 && row.Info.CompletionStatus == CosmicHelper.Status.Completed ? new("Not gold yet") : window;
+        }
+
+        private static void DrawClass()
+        {
+            Theme_Colors.HeaderText(CosmicHelper.GetJobName(Job));
+
+            var progress = CosmicProgress.Current?.Classes.GetValueOrDefault(Job);
+            if (progress == null)
+            {
+                ImGui.TextWrapped("ICE hasn't seen this character on a planet yet, so it doesn't know the tool xp or scores.");
             }
             else
             {
-                var maxRelicStage = MoonRegistery.GetMaxRelicStage((uint)Svc.ClientState.TerritoryType);
-                var jobStatus = expInfo[SelectedJob];
-                if (ImGui.BeginTable("Specific Class Details", 2, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
-                {
-                    ImGui.TableSetupColumn("Info");
-                    ImGui.TableSetupColumn("ExpBar");
+                MissionUi.Section("Tool");
+                DrawTool(progress);
+                MissionUi.Section("Scores");
+                BarRow("Class score", progress.Score, ScoreCap, ScoreCap);
+                BarRow("Mastery", progress.Mastery, ScoreCap, ScoreCap);
+            }
 
-                    ImGui.TableNextRow();
-                    ImGui.TableSetColumnIndex(0);
-                    ImGui_Ice.Table_FullCenterText($"Class Score");
-
-                    ImGui.TableNextRow();
-                    ImGui.TableSetColumnIndex(0);
-                    ImGui_Ice.Table_FullCenterText($"{jobStatus.Score:N0}");
-
-                    ImGui.TableNextColumn();
-                    // Get the column's available width and current cursor position
-                    var colWidth = ImGui.GetColumnWidth();
-                    var cellMin = ImGui.GetCursorScreenPos();
-
-                    float barHeight = 10f;
-                    float rowHeight = ImGui.GetFrameHeight(); // matches text/icon row height
-
-                    // Vertically center the bar
-                    float offsetY = (rowHeight - barHeight) / 2f;
-                    ImGui.SetCursorScreenPos(new Vector2(cellMin.X, cellMin.Y + offsetY));
-
-                    ImGui_Ice.Draw_XPBar(jobStatus.Score, 500_000, 500_000, size: new(200, barHeight));
-
-                    ImGui.TableNextRow();
-                    ImGui.TableSetColumnIndex(0);
-                    ImGui_Ice.Table_FullCenterText($"Mastery Score");
-
-                    ImGui.TableNextRow();
-                    ImGui.TableSetColumnIndex(0);
-                    ImGui_Ice.Table_FullCenterText($"{jobStatus.Mastery:N0}");
-
-                    ImGui.TableNextColumn();
-                    // Get the column's available width and current cursor position
-                    var Master_colWidth = ImGui.GetColumnWidth();
-                    var Master_cellMin = ImGui.GetCursorScreenPos();
-
-                    float Master_barHeight = 10f;
-                    float Master_rowHeight = ImGui.GetFrameHeight(); // matches text/icon row height
-
-                    // Vertically center the bar
-                    float Master_offsetY = (Master_rowHeight - Master_barHeight) / 2f;
-                    ImGui.SetCursorScreenPos(new Vector2(Master_cellMin.X, Master_cellMin.Y + Master_offsetY));
-
-                    ImGui_Ice.Draw_XPBar(jobStatus.Mastery, 500_000, 500_000, size: new(200, barHeight));
-
-                    ImGui.TableNextRow();
-                    ImGui.TableSetColumnIndex(0);
-                    ImGui.Text($"Stage");
-
-                    ImGui.TableNextRow();
-                    ImGui.TableSetColumnIndex(0);
-                    ImGui_Ice.Table_FullCenterText($" {jobStatus.Stage_Current} / {maxRelicStage}");
-
-                    ImGui.TableNextColumn();
-                    var LvCellMin = ImGui.GetCursorScreenPos();
-                    ImGui.SetCursorScreenPos(new Vector2(LvCellMin.X, LvCellMin.Y + offsetY));
-                    ImGui_Ice.Draw_XPBar(jobStatus.Stage_Current, maxRelicStage, maxRelicStage);
-
-                    foreach (var exp in jobStatus.CurrentExp)
-                    {
-                        ImGui.TableNextRow();
-                        ImGui.TableSetColumnIndex(0);
-                        ImGui_Ice.Table_FullCenterText($"{exp.Value.Name} | {exp.Value.Current:N0} / {exp.Value.Needed:N0}");
-
-                        ImGui.TableNextColumn();
-                        var scoreCellMin = ImGui.GetCursorScreenPos();
-                        ImGui.SetCursorScreenPos(new Vector2(scoreCellMin.X, scoreCellMin.Y + offsetY));
-                        ImGui_Ice.Draw_XPBar(exp.Value.Current, exp.Value.Needed, exp.Value.Max, size: new(200, barHeight));
-                    }
-
-
-                    ImGui.EndTable();
-                }
+            MissionUi.Section("Missions left");
+            foreach (var moon in MoonRegistery.All)
+            {
+                if (LeftRow(PlanetIcon(moon), moon.DisplayName, CountOf(Job, moon.TerritoryId)))
+                    Show(View.Missions, Job, moon.TerritoryId);
             }
         }
-        private static void ResetCompletionTable()
-        {
-            CompletionTable = null;
-            TableItems.Clear();
-        }
-        private static void DrawCenteredImage(IDalamudTextureWrap image, float size)
-        {
-            var cellWidth = ImGui.GetContentRegionAvail().X;
-            var cellHeight = ImGui.GetFrameHeight();
-            var cursor = ImGui.GetCursorPos();
 
-            ImGui.SetCursorPosX(cursor.X + (cellWidth - size) * 0.5f);
-            ImGui.SetCursorPosY(cursor.Y + (cellHeight - size) * 0.5f);
-            ImGui.Image(image.Handle, new Vector2(size));
-        }
-        private static void DrawTooltip(Action content)
+        private static void DrawTool(CosmicHelper.ClassInfo progress)
         {
-            ImGui.BeginTooltip();
-            content();
-            ImGui.EndTooltip();
+            var maxStage = MoonRegistery.HighestMaxRelicStage;
+            using (ImRaii.TextWrapPos(0f))
+            {
+                ImGui.TextUnformatted($"Level {progress.Stage_Current} / {maxStage}");
+                if (progress.Stage_Current >= maxStage)
+                    ImGui.TextColored(MissionDetails.GoldColor, "All done");
+                // The game only goes up to what the planet you're on allows
+                else if (progress.Stage_Next <= progress.Stage_Current)
+                    ImGui.TextDisabled("This is as high as it goes on the planet you were on, you need a later one to keep going");
+                else if (progress.CurrentExp.Count > 0)
+                    ImGui.TextDisabled($"What you need for level {progress.Stage_Next}:");
+            }
+
+            foreach (var (tier, exp) in progress.CurrentExp.OrderBy(x => x.Key))
+                BarRow($"Tool XP {exp.Name}", exp.Current, exp.Needed, exp.Max);
         }
+
+        /// <summary>Name on the left, number on the right, and the bar below them</summary>
+        private static void BarRow(string label, int current, int needed, int max)
+        {
+            var text = needed > 0 ? $"{current:N0} / {needed:N0}" : $"{current:N0} / {max:N0}";
+            ImGui.TextUnformatted(label);
+            ImGui.SameLine(MathF.Max(0, ImGui.GetContentRegionMax().X - ImGui.CalcTextSize(text).X));
+            if (current >= max && max > 0)
+                ImGui.TextColored(MissionDetails.GoldColor, text);
+            else
+                ImGui.TextUnformatted(text);
+
+            ImGui_Ice.Draw_XPBar(current, needed, max, size: new Vector2(ImGui.GetContentRegionAvail().X, 8f * ImGuiHelpers.GlobalScale));
+            if (max > needed && ImGui.IsItemHovered())
+                ImGui.SetTooltip($"You can hold up to {max:N0}");
+        }
+
+        private static void DrawPlanet()
+        {
+            Theme_Colors.HeaderText(MoonRegistery.GetDisplayName(Planet));
+            ImGui.TextDisabled(LeftText(PlanetCounts.GetValueOrDefault(Planet)));
+            ImGui.Separator();
+
+            // The ones that are already done go to the bottom
+            var jobs = CosmicHelper.ClassInfoDict
+                .Select(x => (Id: x.Key, Icon: x.Value.JobIcon, Count: CountOf(x.Key, Planet)))
+                .OrderBy(x => x.Count.Left == 0)
+                .ThenBy(x => x.Count.Left)
+                .ToList();
+            foreach (var job in jobs)
+            {
+                if (LeftRow(job.Icon.GetWrapOrEmpty(), CosmicHelper.GetJobName(job.Id), job.Count))
+                    Show(View.Missions, job.Id, Planet);
+            }
+        }
+
+        private static bool LeftRow(IDalamudTextureWrap icon, string name, Count count)
+        {
+            using var id = ImRaii.PushId(name);
+            var pos = ImGui.GetCursorScreenPos();
+            var width = ImGui.GetContentRegionAvail().X;
+            var clicked = IconRow(icon, name, false);
+
+            var text = LeftText(count);
+            var color = Known && count.AllDone ? MissionDetails.GoldColor : Dim;
+            PaintText(pos + new Vector2(width - ImGui.CalcTextSize(text).X - 12f * ImGuiHelpers.GlobalScale, 0), text, color);
+            return clicked;
+        }
+
+        #endregion
     }
 }

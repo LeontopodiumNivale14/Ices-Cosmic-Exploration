@@ -44,6 +44,12 @@ internal static class All_Missions
     private static bool HideAdded;
     private static SortMode Sort = SortMode.UpSoonest;
 
+    // From the expedition log. Only for this page, that way the planets + class you picked yourself (and the overlay) stay how they were
+    private static ItemFilter? OnlyPlanet;
+    private static JobFilter? OnlyClass;
+    private static ItemFilter Planets => OnlyPlanet ?? C.ItemFilter;
+    private static JobFilter Classes => OnlyClass ?? C.JobFilter;
+
     // ---- What's being shown ----
     private static List<(MissionRow Row, RowValue Value)> Filtered = new();
     private static (ItemFilter Planets, JobFilter Jobs, uint Job, int Added) BuiltFrom;
@@ -62,6 +68,28 @@ internal static class All_Missions
 
     /// <summary>Goes back to the list, in case you were on one of the other tabs</summary>
     public static void ShowList() => OpenList = true;
+
+    /// <summary>The list with only what you still need to do for this class on this planet</summary>
+    /// <param name="completed">Leaves out everything that you've done at least once, instead of only the golds</param>
+    public static void ShowLeft(uint job, uint planet, bool completed)
+    {
+        ClearFilters();
+        if (MoonRegistery.TryGetMoon(planet, out var moon))
+            OnlyPlanet = (C.ItemFilter & ~MoonRegistery.All.Aggregate(ItemFilter.NoItems, (flags, x) => flags | x.PlanetFilter)) | moon.PlanetFilter;
+        if (CosmicHelper.ClassInfoDict.TryGetValue(job, out var jobInfo))
+            OnlyClass = jobInfo.JobFlag;
+        OnlyNotCompleted = completed;
+        OnlyNotGolded = !completed;
+        SelectedId = 0; // So it picks the first one of the new list
+        ShowList();
+    }
+
+    /// <summary>Opens the details of this one, even if the filters are hiding it from the list</summary>
+    public static void ShowMission(uint missionId)
+    {
+        Select(missionId, true);
+        ShowList();
+    }
 
     public static void Draw()
     {
@@ -118,7 +146,7 @@ internal static class All_Missions
 
     private static void RefreshFiltered()
     {
-        var source = (C.ItemFilter, C.JobFilter, MissionData.Who.Job, MissionData.AddedVersion);
+        var source = (Planets, Classes, MissionData.Who.Job, MissionData.AddedVersion);
         var now = Environment.TickCount64;
         if (!Dirty && source == BuiltFrom && now < NextRefresh)
             return;
@@ -169,8 +197,8 @@ internal static class All_Missions
     private static bool PassesFilters(MissionRow row, string query)
     {
         var info = row.Info;
-        return MoonRegistery.ItemFilterIncludesTerritory(C.ItemFilter, info.MapInfo.TerritoryId)
-            && info.Jobs.Any(job => CosmicHelper.ClassInfoDict.TryGetValue(job, out var jobInfo) && C.JobFilter.HasFlag(jobInfo.JobFlag))
+        return MoonRegistery.ItemFilterIncludesTerritory(Planets, info.MapInfo.TerritoryId)
+            && info.Jobs.Any(job => CosmicHelper.ClassInfoDict.TryGetValue(job, out var jobInfo) && Classes.HasFlag(jobInfo.JobFlag))
             && (query.Length == 0 || row.SearchText.Contains(query, StringComparison.OrdinalIgnoreCase))
             && (Types.Count == 0 || Types.Any(x => IsType(info, x)))
             && (!OnlyMyLevel || MissionData.HighEnoughLevel(info))
@@ -213,14 +241,14 @@ internal static class All_Missions
     }
 
     // Up now -> opening soonest -> weather that isn't coming any time soon -> everything that doesn't have a window
-    private static int WindowRank(MissionRow row, MissionWindow window)
+    internal static int WindowRank(MissionRow row, MissionWindow window)
     {
         if (window.IsUp || IsUpNow(row)) return 0;
         if (!window.HasWindow) return 3;
         return window.Remaining == null ? 2 : 1;
     }
 
-    private static int TypeOrder(CosmicInfo.MissionEntry info)
+    internal static int TypeOrder(CosmicInfo.MissionEntry info)
     {
         if (info.IsCritical) return 10;
         if (info.IsWeather) return 9;
@@ -360,7 +388,7 @@ internal static class All_Missions
 
     private static void DrawPlanetPicker()
     {
-        var picked = MoonRegistery.All.Where(x => C.ItemFilter.HasFlag(x.PlanetFilter)).ToList();
+        var picked = MoonRegistery.All.Where(x => Planets.HasFlag(x.PlanetFilter)).ToList();
         var preview = PickerPreview(picked.Select(x => x.DisplayName).ToList(), MoonRegistery.All.Length, "planets");
         var previewIcon = picked.Count == 1 ? PlanetIcon(picked[0]) : null;
 
@@ -370,10 +398,11 @@ internal static class All_Missions
         if (!combo.Success)
             return;
 
-        var follow = C.AutoSelectMoon;
+        var follow = C.AutoSelectMoon && OnlyPlanet == null;
         if (ImGui.Checkbox("Current planet", ref follow))
         {
             C.AutoSelectMoon = follow;
+            OnlyPlanet = null;
             C.SaveDebounced();
         }
         if (ImGui.IsItemHovered())
@@ -383,20 +412,20 @@ internal static class All_Missions
         var everything = MoonRegistery.All.Aggregate(ItemFilter.NoItems, (flags, x) => flags | x.PlanetFilter);
         foreach (var moon in MoonRegistery.All)
         {
-            switch (PickerRow(moon.DisplayName, PlanetIcon(moon).Handle, C.ItemFilter.HasFlag(moon.PlanetFilter)))
+            switch (PickerRow(moon.DisplayName, PlanetIcon(moon).Handle, Planets.HasFlag(moon.PlanetFilter)))
             {
-                case Pick.Toggle: SetPlanets(C.ItemFilter ^ moon.PlanetFilter); break;
-                case Pick.Only: SetPlanets((C.ItemFilter & ~everything) | moon.PlanetFilter); break;
+                case Pick.Toggle: SetPlanets(Planets ^ moon.PlanetFilter); break;
+                case Pick.Only: SetPlanets((Planets & ~everything) | moon.PlanetFilter); break;
             }
         }
 
         if (ImGui.Button("Show all"))
-            SetPlanets(C.ItemFilter | everything);
+            SetPlanets(Planets | everything);
     }
 
     private static void DrawClassPicker()
     {
-        var picked = CosmicHelper.ClassInfoDict.Where(x => C.JobFilter.HasFlag(x.Value.JobFlag)).Select(x => x.Key).ToList();
+        var picked = CosmicHelper.ClassInfoDict.Where(x => Classes.HasFlag(x.Value.JobFlag)).Select(x => x.Key).ToList();
         var preview = PickerPreview(picked.Select(CosmicHelper.GetJobName).ToList(), CosmicHelper.ClassInfoDict.Count, "classes");
         var previewIcon = picked.Count == 1 ? CosmicHelper.ClassInfoDict[picked[0]].JobIcon.GetWrapOrEmpty() : null;
 
@@ -406,10 +435,11 @@ internal static class All_Missions
         if (!combo.Success)
             return;
 
-        var follow = C.AutoPickCurrentJob;
+        var follow = C.AutoPickCurrentJob && OnlyClass == null;
         if (ImGui.Checkbox("Current class", ref follow))
         {
             C.AutoPickCurrentJob = follow;
+            OnlyClass = null;
             C.SaveDebounced();
         }
         if (ImGui.IsItemHovered())
@@ -418,9 +448,9 @@ internal static class All_Missions
 
         foreach (var (jobId, job) in CosmicHelper.ClassInfoDict)
         {
-            switch (PickerRow(CosmicHelper.GetJobName(jobId), job.JobIcon.GetWrapOrEmpty().Handle, C.JobFilter.HasFlag(job.JobFlag)))
+            switch (PickerRow(CosmicHelper.GetJobName(jobId), job.JobIcon.GetWrapOrEmpty().Handle, Classes.HasFlag(job.JobFlag)))
             {
-                case Pick.Toggle: SetClasses(C.JobFilter ^ job.JobFlag); break;
+                case Pick.Toggle: SetClasses(Classes ^ job.JobFlag); break;
                 case Pick.Only: SetClasses(job.JobFlag); break;
             }
         }
@@ -481,6 +511,7 @@ internal static class All_Missions
     private static void SetPlanets(ItemFilter filter)
     {
         C.ItemFilter = filter;
+        OnlyPlanet = null;
         C.AutoSelectMoon = false;
         C.SaveDebounced();
     }
@@ -488,6 +519,7 @@ internal static class All_Missions
     private static void SetClasses(JobFilter filter)
     {
         C.JobFilter = filter;
+        OnlyClass = null;
         C.AutoPickCurrentJob = false;
         C.SaveDebounced();
     }
@@ -508,13 +540,16 @@ internal static class All_Missions
 
     private static bool AnyFilterOn()
         => Search.Length > 0 || Types.Count > 0 || OnlyUpNow || OnlyMyLevel || OnlyNeededXp || OnlySequence
-        || OnlyNotGolded || OnlyNotCompleted || OnlyTokens || OnlyUnlocks || OnlyLocked || OnlyGoodScore || HideAdded;
+        || OnlyNotGolded || OnlyNotCompleted || OnlyTokens || OnlyUnlocks || OnlyLocked || OnlyGoodScore || HideAdded
+        || OnlyPlanet != null || OnlyClass != null;
 
     private static void ClearFilters()
     {
         Search = string.Empty;
         Types.Clear();
         OnlyUpNow = OnlyMyLevel = OnlyNeededXp = OnlySequence = OnlyNotGolded = OnlyNotCompleted = OnlyTokens = OnlyUnlocks = OnlyLocked = OnlyGoodScore = HideAdded = false;
+        OnlyPlanet = null;
+        OnlyClass = null;
         Dirty = true;
     }
 
