@@ -15,8 +15,10 @@ namespace ICE.Ui.MainUi.HelpFolder
             new("MappingTheRealm", MappingTheRealmIPC.Name, MappingTheRealmIPC.Repo,
                 "Moving around. Needed for botanist/miner/fisher, and for automating the hub activities",
                 Setup: "If you'd rather use vnavmesh then that works as well, you just need at least one of them"),
-            new("AutoHook", "AutoHook", PunishRepo, "Fishing. Only needed for the fisher missions"),
+            new("AutoHook", "AutoHook", PunishRepo, "Fishing. Only needed for the fisher missions",
+                Setup: "If you'd rather use WahTools then that works as well. If you have both, then pick which one in Character Settings"),
 
+            new("WahTools", WahToolsIPC.Name, WahToolsIPC.Repo, "Fishing, if you'd rather use it than AutoHook", Optional: true),
             new("vnavmesh", NavmeshIPC.Name, NavmeshIPC.Repo, "Backup for moving around, for when MappingTheRealm isn't available", Optional: true),
             new("Stylist", "Stylist", LimianaRepo,
                 "Highly recommended for leveling up characters. It'll auto equip gear from your armory/inventory while running Leveling Grind Mode", Optional: true),

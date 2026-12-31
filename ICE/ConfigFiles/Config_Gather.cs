@@ -27,19 +27,13 @@ public partial class Config
         new GatherProfile { Id = 0, Name = "Defualt"},
     };
 
-    public Dictionary<int, GatherProfile> GatherProfiles { get; set; } = new()
-    {
-        [0] = new GatherProfile()
-        {
-            Name = "Default",
-        },
-    };
+    /// <summary>Only the player's own profiles. 0 isn't in here, that's recommended (see RecommendedProfiles)</summary>
+    public Dictionary<int, GatherProfile> GatherProfiles { get; set; } = new();
 
     public class GatherProfile
     {
         public int Id { get; set; }
         public string Name { get; set; } = "";
-        public int MinimumGp { get; set; } = -1;
         public GatherBuffs GatherBuffs { get; set; } = new();
     }
 

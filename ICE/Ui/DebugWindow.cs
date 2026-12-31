@@ -99,6 +99,7 @@ internal class DebugWindow : ThemedWindow
                 new("Artisan", Ipc_Artisan.Draw, "ipc food potion manual macro recipe"),
                 new("Artisan Solvers", Ui_IPCTesting.DrawArtisan, "ipc raphael progress only material miracle endurance craft"),
                 new("Craft Pivot", Ipc_CraftPivot.Draw, "ipc"),
+                new("WahTools", Ipc_WahTools.Draw, "ipc fishing feesh"),
                 new("AutoHook", Ui_IPCTesting.DrawAutoHook, "ipc bait preset import swap"),
                 new("ICE's Own", Ui_IPCTesting.DrawIce, "ipc only missions change setting gamba"),
                 new("The Rest", Ui_IPCTesting.DrawOthers, "ipc pandora glamourer clown hat visor")),

@@ -1,7 +1,6 @@
 ﻿using ICE.ConfigFiles;
 using ICE.Ui;
 using ICE.Ui.DebugWindowTabs;
-using ICE.Ui.MainUi.Settings;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.GatheringHelper.RouteLoader;
@@ -239,18 +238,12 @@ public sealed partial class ICE
 
         #region Config Stuff
 
+        C.GatherProfiles ??= new();
         foreach (var mission in C.MissionConfig)
         {
-            if (C.GatherProfiles == null)
-            {
-                C.GatherProfiles = new Dictionary<int, GatherProfile>();
-            }
-            // IceLogging.Debug($"Checking: {mission.Key}");
-            // IceLogging.Debug($"Profile ID: {mission.Value.GProfileId}");
-            if (!C.GatherProfiles.ContainsKey(mission.Value.GProfileId))
-            {
-                mission.Value.GProfileId = 0;
-            }
+            var profileId = mission.Value.GProfileId;
+            if (profileId != RecommendedProfiles.Id && !C.GatherProfiles.ContainsKey(profileId))
+                mission.Value.GProfileId = RecommendedProfiles.Id;
         }
 
         // Just a safety check for fishing missions. 
@@ -325,24 +318,6 @@ public sealed partial class ICE
             }
         }
 
-        // quick check on gathering profiles. We should always have a "default" profile set
-        // and for specifically first time creation, if the default profile is the only existing, then we should go ahead and import -> set all the profiles
-        if (!C.GatherProfiles.TryGetValue(0, out var profileDefault))
-        {
-            // We somehow are missing a default profile. . . which is honestly quite impressive how the fuck people manage to do this. 
-            C.GatherProfiles.Add(0, new GatherProfile
-            {
-                Id = 0,
-                Name = "Default"
-            });
-        }
-        if (C.GatherProfiles.Count == 1)
-        {
-            // This is a first time setup more than likely (nobody at this point has just the "default" profile for things, that's insanity)
-            // So going to inialize the first time setup and auto-select all the profiles at once
-
-            GatherSettings.SetupAllProfiles();
-        }
         if (!C.MissionTypePrio.Contains(MissionTypes.ToolMastery))
             C.MissionTypePrio.Add(MissionTypes.ToolMastery);
 
@@ -412,6 +387,16 @@ public sealed partial class ICE
 
             C.Config_Versioning = 4;
             C.SaveDebounced();
+        }
+        if (C.Config_Versioning < 5)
+        {
+            // The gathering profiles are built in now, instead of being copied into the config
+            RecommendedProfiles.MoveOldProfiles(C.GatherProfiles, C.MissionConfig,
+                id => CosmicInfo.Missions.TryGetValue(id, out var info) ? info.Attributes : null);
+            C.SelectedGatherIndex = RecommendedProfiles.Id;
+
+            C.Config_Versioning = 5;
+            C.Save();
         }
 
         AgendaGoals.ConvertConfig();

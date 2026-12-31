@@ -77,8 +77,18 @@ namespace ICE.Scheduler.Handlers
         private static bool PandoraCordialState = false;
         private static bool PandoraAutoTurnin = false;
 
+        // They're off because of us, and Pandora wasn't there when we wanted to turn them back on
+        private static bool PandoraStillOff = false;
+
         public static void StorePandoraStates()
         {
+            // The ones from last time are still the right ones then, asking again would just say that they're all off
+            if (PandoraStillOff)
+            {
+                Pandora_WasRestored = false;
+                return;
+            }
+
             // This is done this way becuase pandora tends to start locking up peoples machines after a long period of time
             PandoraGatherState = P.Pandora.GetFeatureEnabled("Pandora Quick Gather") ?? false;
             PandoraInteractState = P.Pandora.GetFeatureEnabled("Auto-interact with Gathering Nodes") ?? false;
@@ -101,6 +111,12 @@ namespace ICE.Scheduler.Handlers
 
         public static void RestorePandoraStates()
         {
+            // WahTools turns Pandora off while it's fishing, and that takes a bit to come back. This gets called again until it does
+            var anyOff = PandoraGatherState || PandoraInteractState || PandoraCordialState || PandoraAutoTurnin;
+            PandoraStillOff = anyOff && !Pandora_WasRestored && PluginList.Installed(PandoraIPC.Name) && !PluginList.Enabled(PandoraIPC.Name);
+            if (PandoraStillOff)
+                return;
+
             if (PandoraGatherState)
                 P.Pandora.SetFeatureEnabled("Pandora Quick Gather", true);
             if (PandoraInteractState)

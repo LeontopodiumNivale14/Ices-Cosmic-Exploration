@@ -77,7 +77,7 @@ public partial class Config
     public class MissionSettings
     {
         public bool Enabled { get; set; } = false;
-        public int GProfileId { get; set; } = 0;
+        public int GProfileId { get; set; } = 0; // 0 = recommended, see RecommendedProfiles
         public TurninState TurninGoal { get; set; } = TurninState.Gold;
         public uint Master_Score { get; set; } = 1000;
         public uint Master_Items { get; set; } = 6;

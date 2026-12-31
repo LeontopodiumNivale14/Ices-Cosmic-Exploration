@@ -52,6 +52,7 @@ public sealed partial class ICE : IDalamudPlugin
     internal CraftPivotIPC CraftPivot;
     internal VislandIPC Visland;
     internal AutoHookIPC AutoHook;
+    internal WahToolsIPC WahTools;
     internal GatherChillIPC GatherChill;
     internal IceCosmicExplorationIPC IceIpc;
     internal GlamourerIPC GlamourIpc;
@@ -88,6 +89,7 @@ public sealed partial class ICE : IDalamudPlugin
         CraftPivot = new();
         Visland = new();
         AutoHook = new();
+        WahTools = new();
         GatherChill = new();
         GlamourIpc = new(Svc.PluginInterface);
         NotificationIPC = new();
@@ -213,6 +215,7 @@ public sealed partial class ICE : IDalamudPlugin
         FishingPresets.Tick();
         GatherChillManager.Tick();
         CraftHandler.Tick();
+        FishingHandler.Tick();
         IceCosmicExplorationIPC.CheckRelicRunEnded();
         if (Player.Available && PlayerHelper.IsInCosmicZone())
         {
@@ -305,6 +308,7 @@ public sealed partial class ICE : IDalamudPlugin
         GenericHelpers.Safe(TextAdvancedManager.UnlockTA);
         GenericHelpers.Safe(YesAlreadyManager.Unlock);
         GenericHelpers.Safe(GatherChillManager.Resume);
+        GenericHelpers.Safe(WahToolsHandler.Dispose);
         GenericHelpers.Safe(Movement.StopRoute);
         GenericHelpers.Safe(PictoService.Dispose);
         GenericHelpers.Safe(ChillCoreMain.Dispose);

@@ -25,7 +25,7 @@ namespace ICE.Scheduler.Tasks
                 C.MissionConfig.TryGetValue(missionId, out var config);
                 bool dualClass = (gatherMission && craftMission) || (fishingMission && craftMission);
 
-                bool notUpdatedFisher = !P.AutoHook.UpdatedPlugin() && MoonRegistery.Auxesia.TerritoryId == Player.Territory.RowId && mission.Jobs.Contains(18);
+                bool notUpdatedFisher = !FishingHandler.UsingWahTools && !P.AutoHook.UpdatedPlugin() && MoonRegistery.Auxesia.TerritoryId == Player.Territory.RowId && mission.Jobs.Contains(18);
 
                 if (C.OnlyGrabMission_Debug || UnsupportedMissions.Ids.Contains(missionId) || notUpdatedFisher)
                 {
@@ -49,38 +49,12 @@ namespace ICE.Scheduler.Tasks
                     IceLogging.Info("We've found a dual class mission! Kicking it off with that.", "[Task: Execute Mission]");
                     SchedulerMain.State = IceState.DualClass;
                     if (fishingMission)
-                    {
-                        if (config.Use_BuildinPreset)
-                        {
-							IceLogging.Debug("Use Built-In Presets Checked. Resetting/Importing presets.");
-                            P.AutoHook.DeleteAllAnonymousPresets();
-                            FishingTask(missionId);
-                        }
-						else
-						{
-							IceLogging.Debug("Use Built-In Presets Unchecked. Setting configured preset.");
-							string presetName = C.MissionConfig[CosmicHelper.CurrentLunarMission].AutoHookPresetName;
-							P.AutoHook.SetPreset(presetName);
-						}
-                    }
+                        FishingHandler.GetReady(missionId);
                 }
                 else if (fishingMission)
                 {
                     // Check exist twice, one here is to actually enable the fishing profile that is selected.
-                    var missionConfig = C.MissionConfig[missionId];
-                    if (missionConfig.Use_BuildinPreset)
-                    {
-                        // Using the build in presets that are included in the plugin.
-						IceLogging.Debug("Use Built-In Presets Checked. Resetting/Importing presets.");
-                        P.AutoHook.DeleteAllAnonymousPresets();
-                        FishingTask(missionId);
-                    }
-                    else
-                    {
-						IceLogging.Debug("Use Built-In Presets Unchecked. Setting configured preset.");
-                        string presetName = missionConfig.AutoHookPresetName;
-                        P.AutoHook.SetPreset(presetName);
-                    }
+                    FishingHandler.GetReady(missionId);
 
                     SchedulerMain.State = IceState.Fish;
                     IceLogging.Debug("Mission is a fishing mission, so going to the fishing task");

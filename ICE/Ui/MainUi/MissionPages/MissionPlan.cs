@@ -370,7 +370,7 @@ internal static class MissionPlan
             // Nothing in your list works, so here's what you could add
             var everything = MissionOrder.BuildLibrary(Mode, Who, false);
             var couldAdd = MissionOrder.CheckOrder().Distinct().Where(x => x != MissionTypes.ToolMastery).SelectMany(x => Best(everything, x)).ToList();
-            groups = [new(null, couldAdd.Count > 0 ? "None of your missions work for this. These would, if you add them" : NoFishing.Length > 0 ? "Fisher needs AutoHook" : "Nothing on this planet gives tool xp that you need", $"{couldAdd.Count}", couldAdd, Button: RowButton.Add)];
+            groups = [new(null, couldAdd.Count > 0 ? "None of your missions work for this. These would, if you add them" : NoFishing.Length > 0 ? $"Fisher needs {FishingHandler.PluginName}" : "Nothing on this planet gives tool xp that you need", $"{couldAdd.Count}", couldAdd, Button: RowButton.Add)];
         }
 
         var leftover = added.Where(x => !used.Contains(x.Id)).Select(x => (x, WithGoal(x, WhyRelicSkipsIt(x), MissionUi.Orange))).ToList();

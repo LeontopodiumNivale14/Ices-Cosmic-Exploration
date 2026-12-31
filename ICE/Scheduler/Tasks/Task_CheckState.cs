@@ -94,7 +94,8 @@ namespace ICE.Scheduler.Tasks
                             IceLogging.Info("We are on a crafter, and either in the middle of crafting or need to start.", "[Task: Check State]");
                             SchedulerMain.State = IceState.Craft;
                         }
-                        else if (Svc.Condition[ConditionFlag.Gathering])
+                        // WahTools can already be fishing it by itself, and then it just needs told to keep going
+                        else if (Svc.Condition[ConditionFlag.Gathering] && !(FishingHandler.UsingWahTools && s.HasFlag(MissionAttributes.Fish)))
                         {
                             Mission_Settings.ResetNodeCounter();
                             IceLogging.Info("On a gathering class, kicking over to the gathering action", "[Task: Check State]");
@@ -103,19 +104,7 @@ namespace ICE.Scheduler.Tasks
                         else if (s.HasFlag(MissionAttributes.Fish))
                         {
                             IceLogging.Debug("We seem to be in the middle of a fishing mission. Going to check presets");
-							var missionConfig = C.MissionConfig[currentMissionId];
-							if (config.Use_BuildinPreset)
-							{
-								IceLogging.Debug("Use Built-In Presets Checked. Resetting/Importing presets.");
-								P.AutoHook.DeleteAllAnonymousPresets();
-								Task_ExecuteMission.FishingTask(currentMissionId);
-							}
-							else
-							{
-								IceLogging.Debug("Use Built-In Presets Unchecked. Setting configured preset.");
-								string presetName = missionConfig.AutoHookPresetName;
-								P.AutoHook.SetPreset(presetName);
-							}
+                            FishingHandler.GetReady(currentMissionId);
                             SchedulerMain.State = IceState.ScoreCheck;
                         }
                         else

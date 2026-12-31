@@ -123,8 +123,8 @@ internal static class MissionDetails
         if (UnsupportedMissions.Ids.Contains(missionId))
             Warning(MissionUi.Red, "This one is missing stuff that it needs to work. It could be planet locked, or it just needs mapped out.");
         if (FishingHandler.Problem(missionId, info) != null)
-            Warning(MissionUi.Red, "This one needs AutoHook to do the fishing, so it gets skipped until that's installed + turned on.");
-        if (info.IsFishMission && !FishingPresets.Has(missionId))
+            Warning(MissionUi.Red, $"This one needs {FishingHandler.PluginName} to do the fishing, and {FishingHandler.WhatsWrong}. So it gets skipped until that's fixed.");
+        if (info.IsFishMission && !FishingHandler.UsingWahTools && !FishingPresets.Has(missionId))
             Warning(MissionUi.Orange, "There's no built in fishing preset for this one yet.");
         if (info.Attributes.HasFlag(MissionAttributes.Collectables) && !QuestCheck.CollectablesUnlocked())
             Warning(MissionUi.Red, "You don't have collectables unlocked, so you can't do this. Go to Foundation and complete \"Inscrutable Tastes\".");
@@ -491,11 +491,18 @@ internal static class MissionDetails
             return;
         }
 
-        var current = C.GatherProfiles.TryGetValue(config.GProfileId, out var selected) ? selected.Name : "???";
+        var recommended = $"Recommended ({RecommendedProfiles.For(info.Attributes).Name})";
+        var current = C.GatherProfiles.TryGetValue(config.GProfileId, out var selected) ? selected.Name : recommended;
         ImGui.SetNextItemWidth(MathF.Min(200f * ImGuiHelpers.GlobalScale, ImGui.GetContentRegionAvail().X));
         using var combo = ImRaii.Combo("##GatherProfile", current);
         if (!combo.Success)
             return;
+
+        if (ImGui.Selectable(recommended, config.GProfileId == RecommendedProfiles.Id))
+        {
+            config.GProfileId = RecommendedProfiles.Id;
+            C.SaveDebounced();
+        }
 
         foreach (var (profileId, profile) in C.GatherProfiles)
         {
@@ -509,6 +516,13 @@ internal static class MissionDetails
 
     private static void DrawFishing(MissionSettings config)
     {
+        // The presets are only for AutoHook. What you have set stays saved, it's just not used
+        if (FishingHandler.UsingWahTools)
+        {
+            ImGui.TextDisabled("WahTools does the fishing, and it doesn't need a preset");
+            return;
+        }
+
         var builtIn = config.Use_BuildinPreset;
         if (ImGui.Checkbox("Use the built in fishing preset", ref builtIn))
         {

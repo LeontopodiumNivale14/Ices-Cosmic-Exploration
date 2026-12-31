@@ -29,10 +29,13 @@ namespace ICE.Scheduler.Tasks
             P.TaskManager.EnqueueMulti
                 (
                     new(() => Task_CheckScore.Fish(), "Checking Score: Fishing"),
-                    new(() => Task_Gather.UseFood(), "Checking for food usage"),
+                    new(() => UseFood(), "Checking for food usage"),
                     new(() => FishCheckV2(), "Checking Fishing State")
                 );
         }
+
+        // WahTools casts again right away, so there's no time to eat while it's going
+        private static bool? UseFood() => WahToolsHandler.Active ? true : Task_Gather.UseFood();
 
         private static int StartedFishing = 0;
         private static int SafetyThrottle = 0;
@@ -40,7 +43,19 @@ namespace ICE.Scheduler.Tasks
         private static unsafe bool? FishCheckV2()
         {
             string handle = "Fishing Task: State Check";
-            if (Svc.Condition[ConditionFlag.Fishing])
+            if (WahToolsHandler.Active)
+            {
+                // It keeps on casting by itself, so all that's left for us is checking the score every now and then
+                SafetyThrottle = 0;
+                return IceThrottler.Throttle("Checking up on WahTools");
+            }
+            else if (FishingHandler.UsingWahTools && (Svc.Condition[ConditionFlag.Fishing] || Svc.Condition[ConditionFlag.Gathering]))
+            {
+                // The rod is already out, WahTools can take over from there
+                SafetyThrottle = 0;
+                return WahToolsHandler.Start();
+            }
+            else if (Svc.Condition[ConditionFlag.Fishing])
             {
                 IceLogging.Info("We're currently in the middle of fishing, so we're going to wait for us to complete");
                 StartedFishing = 0;
@@ -124,6 +139,9 @@ namespace ICE.Scheduler.Tasks
 
                 if (_fishingDebug.IsFishable() && !Svc.Condition[ConditionFlag.Gathering])
                 {
+                    if (FishingHandler.UsingWahTools)
+                        return WahToolsHandler.Start();
+
                     if (IceThrottler.Throttle("Started Fishing Throttle", 500))
                     {
                         IceLogging.Verbose($"+1 to waiting for fishing to actually start [Might be waiting on gp/buffs]... {StartedFishing}", handle);

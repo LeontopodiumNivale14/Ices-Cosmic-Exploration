@@ -497,7 +497,7 @@ namespace ICE.Scheduler.Tasks
         public static bool HadGreaterReach = false;
         public static unsafe bool UseGatherAction(int profileId, int gatherChance, int? boonChance, int currentDur, int maxDur, int availableGp)
         {
-            C.GatherProfiles.TryGetValue(profileId, out var gatherProfile);
+            var gatherProfile = RecommendedProfiles.Resolve(profileId, CosmicHelper.CurrentMissionInfo.Attributes);
 
             bool missingDur = currentDur != maxDur;
 
@@ -506,18 +506,6 @@ namespace ICE.Scheduler.Tasks
                 if (IceThrottler.Throttle("Level grind message", 1000))
                     IceLogging.Debug("Leveling mode enabled, setting it to gatherProfile");
                 gatherProfile = LevelProfile;
-            }
-            else if (gatherProfile == null)
-            {
-                gatherProfile = C.GatherProfiles[0];
-                if (IceThrottler.Throttle("Null Profile Selected"))
-                {
-                    IceLogging.Error("Hey! We've somehow stumbled into a null profile being selected. Please make sure:\n" +
-                                     "1: The mission you have selected has a gathering profile selected\n" +
-                                     "2: If it does have one, try to click on it again\n" +
-                                     "3: If that still doesn't work, let me know you're getting this error message.\n" +
-                                     $"Expected profileId: {profileId} | Defaulted to the default profile");
-                }
             }
 
             if (gatherChance != 100)
@@ -739,80 +727,7 @@ namespace ICE.Scheduler.Tasks
         }
 
         private static GatherBuffs GatherProfile(int profileId)
-        {
-            if (profileId != 0)
-            {
-                return C.GatherProfiles[profileId].GatherBuffs;
-            }
-            else
-            {
-
-
-                var currentMission = CosmicHelper.CurrentMissionInfo;
-                return GetDefaultProfileForMission(currentMission.Attributes);
-            }
-        }
-
-        private static GatherBuffs GetDefaultProfileForMission(MissionAttributes attrs)
-        {
-            var buffs = new GatherBuffs();
-
-            if (attrs.HasFlag(MissionAttributes.GreaterReach_Boon_Chain))
-            {
-                buffs.Buffs["BoonIncrease2"].Enabled = true;
-                buffs.Buffs["BoonIncrease1"].Enabled = true;
-                buffs.Buffs["BonusIntegrity"].Enabled = true;
-            }
-            else if (attrs.HasFlag(MissionAttributes.GreaterReach_Boon))
-            {
-                buffs.Buffs["BoonIncrease2"].Enabled = true;
-                buffs.Buffs["BoonIncrease1"].Enabled = true;
-                buffs.Buffs["BonusIntegrity"].Enabled = true;
-            }
-            else if (attrs.HasFlag(MissionAttributes.GreaterReach_Chain))
-            {
-                buffs.Buffs["BonusIntegrity"].Enabled = true;
-            }
-            else if (attrs.HasFlag(MissionAttributes.GreaterReach_GatherX))
-            {
-                buffs.Buffs["YieldII"].Enabled = true;
-                buffs.Buffs["BonusIntegrity"].Enabled = true;
-            }
-            else if (attrs.HasFlag(MissionAttributes.Score_GatherX))
-            {
-                buffs.Buffs["YieldII"].Enabled = true;
-                buffs.Buffs["BountifulYieldII"].Enabled = true;
-            }
-            else if (attrs.HasFlag(MissionAttributes.Gather) && attrs.HasFlag(MissionAttributes.Craft))
-            {
-                buffs.Buffs["BoonIncrease2"].Enabled = true;
-                buffs.Buffs["BoonIncrease1"].Enabled = true;
-                buffs.Buffs["YieldII"].Enabled = true;
-            }
-            else if (attrs.HasFlag(MissionAttributes.Score_Boon) && attrs.HasFlag(MissionAttributes.Score_Chain))
-            {
-                buffs.Buffs["BoonIncrease2"].Enabled = true;
-                buffs.Buffs["BoonIncrease1"].Enabled = true;
-                buffs.Buffs["BonusIntegrity"].Enabled = true;
-            }
-            else if (attrs.HasFlag(MissionAttributes.Score_Boon))
-            {
-                buffs.Buffs["BoonIncrease2"].Enabled = true;
-                buffs.Buffs["BoonIncrease1"].Enabled = true;
-                buffs.Buffs["BonusIntegrity"].Enabled = true;
-            }
-            else if (attrs.HasFlag(MissionAttributes.Score_Chain))
-            {
-                buffs.Buffs["BonusIntegrity"].Enabled = true;
-            }
-            else
-            {
-                buffs.Buffs["BonusIntegrity"].Enabled = true;
-                buffs.Buffs["YieldII"].Enabled = true;
-            }
-
-            return buffs;
-        }
+            => RecommendedProfiles.Resolve(profileId, CosmicHelper.CurrentMissionInfo.Attributes).GatherBuffs;
 
         private static bool CanUseCollectableAction(string action, bool missingDur = false)
         {
@@ -1124,7 +1039,6 @@ namespace ICE.Scheduler.Tasks
         {
             Name = "Leveing Profile",
             Id = 99999,
-            MinimumGp = 0,
             GatherBuffs = new()
             {
                 BountifulMinItem = 1,

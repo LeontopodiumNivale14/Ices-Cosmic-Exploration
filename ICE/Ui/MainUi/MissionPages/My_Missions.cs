@@ -234,7 +234,7 @@ internal static class My_Missions
             Warning(startProblem);
         if (MissionPlan.NoFishing.Length > 0)
             Warning(MissionPlan.NoFishing);
-        if (!P.AutoHook.UpdatedPlugin() && MoonRegistery.Auxesia.TerritoryId == Player.Territory.RowId)
+        if (!FishingHandler.UsingWahTools && !P.AutoHook.UpdatedPlugin() && MoonRegistery.Auxesia.TerritoryId == Player.Territory.RowId)
             Warning("Your version of AutoHook doesn't work on this planet, you need to be on the testing version for it to fish here.");
     }
 

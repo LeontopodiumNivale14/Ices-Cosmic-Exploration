@@ -8,6 +8,7 @@ namespace ICE.Scheduler.Tasks
     {
         public static void Enqueue()
         {
+            P.TaskManager.Enqueue(() => WahToolsHandler.StopAndWait(), "Making sure that WahTools is done fishing");
             P.TaskManager.Enqueue(() => AbandonMission(), "Abandoning the current mission");
             P.TaskManager.Enqueue(() => Task_TurninMission.GoldCheck(), "Checking post mission state + gold state condition");
             // The dual class ones can leave you on the other class

@@ -94,6 +94,11 @@ namespace ICE.Scheduler.Tasks
                 }
             }
 
+            // Next time it needs to fish is for more materials, so that's a fresh start
+            WahToolsHandler.Reset();
+            if (!WahToolsHandler.StopAndWait())
+                return false;
+
             // If we've gotten this far. That means that we *-should-* be able to craft
             // Order of operations will be:
             // 1: If we're in the middle of a gathering node, need to exit out of it and wait for us to not be gathering/busy
@@ -270,14 +275,6 @@ namespace ICE.Scheduler.Tasks
             bool collectableItem = missionInfo.Attributes.HasFlag(MissionAttributes.Collectables);
             bool reduceItems = missionInfo.Attributes.HasFlag(MissionAttributes.ReducedItems);
             var configId = C.MissionConfig[CosmicHelper.CurrentLunarMission].GProfileId;
-            if (C.GatherProfiles.TryGetValue(configId, out var gatherConfig))
-            {
-
-            }
-            else
-            {
-                gatherConfig = C.GatherProfiles[0];
-            }
             var gathActions = GatheringUtil.GathActionDict;
 
             var collectorBuffs = GatheringUtil.GathCollectableBuffs;
@@ -382,7 +379,19 @@ namespace ICE.Scheduler.Tasks
                 _fishingDebug = new FishingDebug();
             }
 
-            if (CosmicHelper.CurrentBait() == 0)
+            if (WahToolsHandler.Active)
+            {
+                IceLogging.Info("WahTools is fishing. So kicking it over to checking the fish items", handle);
+                P.TaskManager.Insert(() => CheckItems(), "Checking for items to meet the quantity set", Utils.TaskConfig);
+                return true;
+            }
+            else if (FishingHandler.UsingWahTools && Svc.Condition[ConditionFlag.Gathering])
+            {
+                // The rod is already out, WahTools can take over from there
+                WahToolsHandler.Start();
+                return SchedulerMain.State != IceState.DualClass;
+            }
+            else if (!FishingHandler.UsingWahTools && CosmicHelper.CurrentBait() == 0)
             {
                 if (IceThrottler.Throttle("Equipping bait"))
                 {
@@ -429,6 +438,12 @@ namespace ICE.Scheduler.Tasks
                         }
                     }
                 }
+                else if (FishingHandler.UsingWahTools)
+                {
+                    // Once it's going then it gets picked up at the top. If it gave up, then the mission is already ending
+                    WahToolsHandler.Start();
+                    return SchedulerMain.State != IceState.DualClass;
+                }
                 else if (IceThrottler.Throttle("Starting to fish", 1000))
                 {
                     IceLogging.Debug("Telling it to start fishing", handle);
@@ -450,7 +465,7 @@ namespace ICE.Scheduler.Tasks
         {
             string handle = "[Dual Class: Check Items]";
 
-            if (!Svc.Condition[ConditionFlag.Gathering])
+            if (!Svc.Condition[ConditionFlag.Gathering] && !WahToolsHandler.Active)
             {
                 IceLogging.Info("We've stopped fishing for some reason... going to go back and check if we have enough of the materials, or just ran out of bait", handle);
                 P.TaskManager.Tasks.Clear();
@@ -520,6 +535,13 @@ namespace ICE.Scheduler.Tasks
 
         public static unsafe void StopFishing()
         {
+            // It'd just cast again if we put the rod away ourselves
+            if (WahToolsHandler.Active)
+            {
+                WahToolsHandler.Stop();
+                return;
+            }
+
             if (IceThrottler.Throttle("Telling it to stop fishing"))
             {
                 ActionManager.Instance()->UseAction(ActionType.Action, 299);

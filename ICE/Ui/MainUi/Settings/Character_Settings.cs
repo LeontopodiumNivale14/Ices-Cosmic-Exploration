@@ -31,6 +31,7 @@ namespace ICE.Ui.MainUi.Settings
                         ImGui.Separator();
                         ArtisanSettingsV2(null);
                         ImGui.Separator();
+                        FishingSettings();
                         MountSelection(null);
                         ImGui.Separator();
                         RelicJobSwap(null);
@@ -306,6 +307,46 @@ namespace ICE.Ui.MainUi.Settings
                     : "Craft Pivot is installed, but it's not enabled");
             }
             ImGui.Dummy(new Vector2(0, 3));
+        }
+
+        private static void FishingSettings()
+        {
+            // Nothing to pick from without it. Unless you picked it and then got rid of it, then you need to be able to go back
+            if (!P.WahTools.Installed && C.FishingPlugin != FishingPlugin.WahTools)
+                return;
+
+            IceGui.Icon(FontAwesomeIcon.Fish, "Fishing Settings");
+            ImGui.Dummy(new Vector2(0, 5));
+
+            ImGui.AlignTextToFramePadding();
+            ImGui.Text("Fish with");
+
+            // Both of them would be fishing if you swap in the middle of it
+            using (ImRaii.Disabled(SchedulerMain.State != IceState.Idle))
+            {
+                Option(FishingPlugin.AutoHook, "Uses the fishing preset that's set on each mission");
+                Option(FishingPlugin.WahTools, "Knows all of the missions already, so there's no presets to set up.\nIt turns AutoHook off while it's fishing, and back on after");
+            }
+
+            void Option(FishingPlugin plugin, string tooltip)
+            {
+                ImGui.SameLine();
+                if (ImGui.RadioButton(plugin.ToString(), FishingHandler.InUse == plugin))
+                {
+                    C.FishingPlugin = plugin;
+                    C.Save();
+                }
+                if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                    ImGui.SetTooltip(SchedulerMain.State != IceState.Idle ? "Stop ICE first to swap this" : tooltip);
+            }
+
+            if (!FishingHandler.Available)
+            {
+                using var wrap = ImRaii.TextWrapPos(0f);
+                ImGui.TextColored(new Vector4(1f, 0.6f, 0.2f, 1f), $"You're using {FishingHandler.PluginName}, and {FishingHandler.WhatsWrong}");
+            }
+            ImGui.Dummy(new Vector2(0, 3));
+            ImGui.Separator();
         }
 
         private static void DefaultHint(uint itemId)

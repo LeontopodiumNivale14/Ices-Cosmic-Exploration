@@ -28,6 +28,7 @@ namespace ICE.Scheduler.Tasks
 
             P.TaskManager.EnqueueMulti
                 (
+                    new(() => WahToolsHandler.StopAndWait(), "Making sure that WahTools is done fishing"),
                     new(() => CheckRedAlert(), "Checking for Red Alert Info"),
                     new(() => Mission_TurninV2(), "Turning in the mission to the moon gods", Utils.TaskConfig),
                     new(() => GoldCheck(), "Checking if Gold Check Task needs to be completed"),
