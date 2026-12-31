@@ -24,7 +24,7 @@ public static class CosmicMoonContent
             if (info.MapInfo.TerritoryId != territoryId || !info.Jobs.Contains(18))
                 continue;
 
-            if (GatheringUtil.FishingPreset.TryGetValue(missionId, out var presets) && presets.Count > 0)
+            if (FishingPresets.Has(missionId))
                 return true;
         }
 
@@ -153,8 +153,8 @@ public static class CosmicMoonContent
                     x.MapInfo.TerritoryId == territoryId && (x.Jobs.Contains(16) || x.Jobs.Contains(17))))
                 IceLogging.Info($"[CosmicMoonRegistry] {moon.DisplayName} has gather missions but no gathering route YAML yet");
 
-            if (!GatheringUtil.HasFishingRegistrar(territoryId))
-                IceLogging.Info($"[CosmicMoonRegistry] {moon.DisplayName} has no fishing preset registrar yet");
+            if (!HasFishingPresets(territoryId))
+                IceLogging.Info($"[CosmicMoonRegistry] {moon.DisplayName} has no fishing presets yet");
 
             var criticalTotal = CountCriticalMissions(territoryId);
             var criticalMapped = CountCriticalMissionsWithCoords(territoryId);

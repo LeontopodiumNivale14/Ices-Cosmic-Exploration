@@ -515,8 +515,8 @@ public static partial class CosmicInfo
             if (CosmicHelper.MissionNotes.TryGetValue(missionId, out var note))
                 mission.BestSPM = note;
 
-            if (mission.FishInfo != null && GatheringUtil.FishingPreset.TryGetValue(missionId, out var presets))
-                mission.FishInfo.AHPresets = presets;
+            if (mission.FishInfo != null)
+                mission.FishInfo.AHPresets = FishingPresets.For(missionId);
         }
     }
 

@@ -77,11 +77,10 @@ public sealed partial class ICE
         // The scores are the embedded CSV only. The user's ScoreKeeper is layered on top in ApplySheetDataToConfig.
         CosmicHelper.LoadMissionScores();
         CosmicHelper.CreateMissionNotes();
-        GatheringUtil.RegisterPresets();
 
         CosmicInfo.CreateInitialDictionary();
 
-        foreach (var fishPreset in GatheringUtil.FishingPreset)
+        foreach (var fishPreset in FishingPresets.All)
         {
             if (!CosmicInfo.Missions.ContainsKey(fishPreset.Key))
                 IceLogging.Error($"Coulnd't find ID: {fishPreset.Key}");

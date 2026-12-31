@@ -55,6 +55,7 @@
 	<ItemGroup>
 		<EmbeddedResource Include="Resources\MissionScores.csv" />
 		<EmbeddedResource Include="Resources\MissionTimes.txt" />
+		<EmbeddedResource Include="Resources\FishingPresets.json" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -124,7 +124,7 @@ internal static class MissionDetails
             Warning(MissionUi.Red, "This one is missing stuff that it needs to work. It could be planet locked, or it just needs mapped out.");
         if (FishingHandler.Problem(missionId, info) != null)
             Warning(MissionUi.Red, "This one needs AutoHook to do the fishing, so it gets skipped until that's installed + turned on.");
-        if (info.IsFishMission && !GatheringUtil.FishingPreset.ContainsKey(missionId))
+        if (info.IsFishMission && !FishingPresets.Has(missionId))
             Warning(MissionUi.Orange, "There's no built in fishing preset for this one yet.");
         if (info.Attributes.HasFlag(MissionAttributes.Collectables) && !QuestCheck.CollectablesUnlocked())
             Warning(MissionUi.Red, "You don't have collectables unlocked, so you can't do this. Go to Foundation and complete \"Inscrutable Tastes\".");
@@ -515,7 +515,7 @@ internal static class MissionDetails
             config.Use_BuildinPreset = builtIn;
             C.SaveDebounced();
         }
-        IceGui.HelpMarker("On = uses the autohook preset that comes with the plugin.\nIf you want to use one of your own from autohook, turn this off and type the name of it in below");
+        IceGui.HelpMarker("On = uses the autohook preset that comes with ICE. It gets kept up to date on its own, you can change that on the Gathering Profile page.\nIf you want to use one of your own from autohook, turn this off and type the name of it in below");
 
         using var disabled = ImRaii.Disabled(builtIn);
         var name = config.AutoHookPresetName;

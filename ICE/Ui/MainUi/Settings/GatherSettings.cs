@@ -1072,6 +1072,25 @@ namespace ICE.Ui.MainUi.Settings
             }
             IceGui.HelpMarker("Will reset all fishing presets to their default internal settings\n" +
                 "Hold Left Shift to allow applying");
+
+            ImGui.Dummy(new Vector2(0, 10));
+
+            var autoUpdate = C.AutoUpdateFishingPresets;
+            if (ImGui.Checkbox("Keep the built in fishing presets up to date", ref autoUpdate))
+            {
+                C.AutoUpdateFishingPresets = autoUpdate;
+                C.SaveDebounced();
+            }
+            IceGui.HelpMarker("Checks GitHub for newer autohook presets when the plugin loads, and every few hours after that.\n" +
+                "Presets that you set up yourself in autohook don't get touched.");
+
+            using (ImRaii.Disabled(FishingPresets.IsChecking))
+            {
+                if (ImGui.Button("Update now"))
+                    FishingPresets.CheckNow();
+            }
+            ImGui.SameLine();
+            ImGui.TextDisabled(FishingPresets.IsChecking ? "Checking..." : FishingPresets.Status);
         }
 
         private static MissionKinds GetMissionKind(MissionAttributes attrs)

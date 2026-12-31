@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using Dalamud.IoC;
 using Dalamud.Plugin.Services;
 using ICE.Scheduler.Handlers.PictoStuff;
+using ICE.Utilities.GatheringHelper;
 using ICE.Utilities.GatheringHelper.RouteLoader;
 using System.Diagnostics;
 using System.Threading.Tasks;
@@ -119,6 +120,7 @@ public sealed partial class ICE : IDalamudPlugin
 
             ExcelHelper.Init();
             ConsumableInfo.Init();
+            FishingPresets.Load(configFolder); // The missions pull these in while they're being built
             MissionHistory.Load(configFolder);
             CosmicProgress.Load(configFolder);
             GatheringRouteLoader.LoadAllRoutes(routeBasePath); // Before the sheets, their startup summary checks the routes
@@ -208,6 +210,7 @@ public sealed partial class ICE : IDalamudPlugin
         MissionHistory.SaveIfNeeded();
         CosmicProgress.SaveIfNeeded();
         CosmicProgress.Tick();
+        FishingPresets.Tick();
         GatherChillManager.Tick();
         CraftHandler.Tick();
         IceCosmicExplorationIPC.CheckRelicRunEnded();
@@ -289,6 +292,7 @@ public sealed partial class ICE : IDalamudPlugin
             GenericHelpers.Safe(CosmicProgress.SaveNow);
         }
         IsReady = false;
+        GenericHelpers.Safe(FishingPresets.Dispose);
         GenericHelpers.Safe(() => Svc.Framework.Update -= Tick);
         GenericHelpers.Safe(() => Svc.PluginInterface.UiBuilder.Draw -= OnDraw);
         if (windowSystem != null)

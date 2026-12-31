@@ -31,6 +31,8 @@ public partial class Config
     public bool ShowDebugGatherInfo { get; set; } = false;
     public string AuthorName { get; set; } = "Puni.sh Community";
     public string CustomRoutePath { get; set; } = string.Empty;
+    /// <summary>Resources/FishingPresets.json in the repo, the preset editor saves to it</summary>
+    public string FishingPresetPath { get; set; } = string.Empty;
     public bool DisableHudClipping { get; set; } = false;
 
     /// <summary>Which stretch of ground the fan generator goes for when there are several</summary>
