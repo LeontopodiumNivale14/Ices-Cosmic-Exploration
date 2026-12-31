@@ -193,7 +193,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                 {
                     foreach (var exp in C.DummyXP)
                     {
-                        urgency[exp.Key] = 1f - exp.Value.CurrentXP / exp.Value.NeededXP;
+                        urgency[exp.Key] = exp.Value.NeededXP > 0 ? 1f - (float)exp.Value.CurrentXP / exp.Value.NeededXP : 0f;
                     }
                 }
                 else

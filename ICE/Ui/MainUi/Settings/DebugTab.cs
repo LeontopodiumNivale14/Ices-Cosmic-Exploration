@@ -24,6 +24,8 @@ namespace ICE.Ui.MainUi.Settings.Settings_Table
                     ? Player.Territory.RowId
                     : MoonRegistery.Sinus.TerritoryId;
                 List<WeatherForecast> forecast = WeatherForecastHandler.GetTerritoryForecast((ushort)territoryId);
+                if (forecast.Count == 0)
+                    return;
                 Func<WeatherForecast, string> formatTime = (forecast) => WeatherForecastHandler.FormatForecastTime(forecast.Time);
                 var hubName = MoonRegistery.GetDisplayName(territoryId);
 

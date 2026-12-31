@@ -35,6 +35,7 @@ public sealed partial class ICE : IDalamudPlugin
     internal OverlayWindow overlayWindow;
     internal DebugWindow debugWindow;
     internal InfoWindow infoWindow;
+    internal NodeEditorWindow nodeEditorWindow;
     internal Window_ExternalDetails externalDetails;
 
     // Taskmanager from Ecommons
@@ -169,6 +170,7 @@ public sealed partial class ICE : IDalamudPlugin
         overlayWindow = new();
         debugWindow = new();
         infoWindow = new();
+        nodeEditorWindow = new();
         externalDetails = new();
 
         IceCmd.Add("/icecosmic", OnCommand, """
@@ -324,6 +326,11 @@ public sealed partial class ICE : IDalamudPlugin
         else if (firstArg.ToLower() == "i")
         {
             infoWindow.IsOpen = true;
+            return;
+        }
+        else if (firstArg.ToLower() == "nodes")
+        {
+            nodeEditorWindow.IsOpen = true;
             return;
         }
         else if (firstArg.ToLower() == "s" || firstArg.ToLower() == "settings")

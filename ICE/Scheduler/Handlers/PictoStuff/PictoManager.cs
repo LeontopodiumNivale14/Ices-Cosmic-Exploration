@@ -1,4 +1,5 @@
 ﻿using ICE.Utilities.Cosmic_Helper;
+using ICE.Utilities.GatheringHelper.FanGenerator;
 using ICE.Utilities.GatheringHelper.RouteLoader;
 using Pictomancy;
 using System.Collections.Generic;
@@ -172,6 +173,24 @@ namespace ICE.Scheduler.Handlers.PictoStuff
 
             DrawVfxCircle($"{location.Position}_{location.NodeId}", location.Position, Utils.FromUintABGR(C.PictoColor_Circle));
         }
+
+        /// <summary>Just the edge of a fan, so you can compare it with the filled one that's there already</summary>
+        public static void DrawFanOutline(Vector3 nodePos, FanInfo fan, Vector4 color)
+        {
+            var center = nodePos + new Vector3(0, fan.Fan_Height, 0);
+            float arc = ((fan.Fan_EndAngle - fan.Fan_StartAngle) % 360f + 360f) % 360f;
+            int steps = Math.Max(1, (int)(arc / 5f));
+
+            AddDrawCommand(pictoDraw =>
+            {
+                for (int i = 0; i <= steps; i++)
+                    pictoDraw.PathLineTo(FanFinder.PointOnFan(center, fan.Fan_StartAngle + arc * i / steps, fan.Fan_DistanceMax));
+                for (int i = steps; i >= 0; i--)
+                    pictoDraw.PathLineTo(FanFinder.PointOnFan(center, fan.Fan_StartAngle + arc * i / steps, fan.Fan_DistanceMin));
+                pictoDraw.PathStroke(Utils.ToUintABGR(color), PctStrokeFlags.Closed, 3);
+            });
+        }
+
         public static void DrawVfxCircle(string id, Vector3 origin, Vector4 color)
         {
             AddDrawCommand(pictoDraw =>

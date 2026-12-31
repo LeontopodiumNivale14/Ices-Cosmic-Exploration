@@ -1,50 +1,45 @@
-﻿using FFXIVClientStructs.FFXIV.Client.Game.Event;
-using ICE.Utilities.Cosmic_Helper;
-using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using Dalamud.Interface.Utility.Raii;
+using FFXIVClientStructs.FFXIV.Client.Game.Event;
 
 namespace ICE.Ui.Debug_Tabs.Debug_Hud
 {
     internal class Hud_Shop
     {
-        public static void Draw()
-        {
-            if (ImGui.Button("Update Shop"))
-            {
-                UpdateShop();
-            }
-        }
-
-        public class ItemInfo
-        {
-            public string ItemName { get; set; }
-            public string Quantity { get; set; }
-            public string Set { get; set; }
-            public uint IconId { get; set; }
-            public uint ItemCount { get; set; }
-            public uint ItemId { get; set; }
-            public uint MaxStack { get; set; }
-        }
-
-        private static Dictionary<uint, ItemInfo> ShopItems = new();
-
-        private static unsafe void UpdateShop()
+        public static unsafe void Draw()
         {
             var proxy = ShopEventHandler.AgentProxy.Instance();
-            if (proxy == null || proxy->Handler == null)
+            if (proxy == null || proxy->Handler == null || !AddonHelper.IsAddonActive("Shop"))
             {
-                IceLogging.Info("Proxy or Handler was null");
+                ImGui.Text("Waiting for \"Shop\" to be visible");
                 return;
             }
 
-            var handler = proxy->Handler;
+            using var table = ImRaii.Table("Gil Shop", 5, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders);
+            if (!table.Success)
+                return;
+            ImGui.TableSetupColumn("Slot");
+            ImGui.TableSetupColumn("Item");
+            ImGui.TableSetupColumn("Price");
+            ImGui.TableSetupColumn("Own");
+            ImGui.TableSetupColumn("Stack");
+            ImGui.TableHeadersRow();
 
+            var handler = proxy->Handler;
             for (int i = 0; i < handler->ItemsCount; i++)
             {
                 ref var item = ref handler->Items[i];
 
-                IceLogging.Info($"[{i}] {item.ItemName} | Buy: {item.PriceBuy}g | Own: {item.NumOwned} | Stack: {item.StackSize}");
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                ImGui.Text($"{i}");
+                ImGui.TableNextColumn();
+                ImGui.TextUnformatted($"{item.ItemName}");
+                ImGui.TableNextColumn();
+                ImGui.Text($"{item.PriceBuy}g");
+                ImGui.TableNextColumn();
+                ImGui.Text($"{item.NumOwned}");
+                ImGui.TableNextColumn();
+                ImGui.Text($"{item.StackSize}");
             }
         }
     }

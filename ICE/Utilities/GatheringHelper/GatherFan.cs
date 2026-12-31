@@ -1,4 +1,5 @@
-﻿using ICE.Utilities.GatheringHelper.RouteLoader;
+﻿using ICE.Utilities.GatheringHelper.FanGenerator;
+using ICE.Utilities.GatheringHelper.RouteLoader;
 
 namespace ICE.Utilities.GatheringHelper;
 
@@ -142,7 +143,7 @@ public static class GatherFan
     {
         return min + (float)Random.Shared.NextDouble() * (max - min);
     }
-    private static Vector3 CalculateFanPosition(Vector3 center, float angleDegrees, float distance, float height)
+    private static Vector3 CalculateFanPosition(Vector3 center, float angleDegrees, float distance)
     {
         float standardAngle = 180f - angleDegrees;
         float angleRadians = standardAngle * (MathF.PI / 180f);
@@ -153,7 +154,40 @@ public static class GatherFan
             center.Z + distance * MathF.Cos(angleRadians)
         );
     }
-    public static Vector3 RandomPosition(NodeInfo startNode)
+
+    private const int GroundTries = 10;
+    /// <summary>A bit under the 3.5 that counts as being there, since we don't stop on the exact spot</summary>
+    private const float MaxGroundDistance = 3.3f;
+
+    /// <summary>
+    /// Random spot in the fan, on the ground. <br></br>
+    /// Nodes can float way above the ground. Walking to a spot at that height ends at whatever is closest to it, like up on a root,
+    /// so this looks for what's underneath instead.
+    /// </summary>
+    public static Vector3 RandomPosition(NodeInfo node)
+    {
+        // The same height the fan generator looks from. The fan's height is only set when its ground is higher than the node
+        var lift = new Vector3(0, MathF.Max(0.2f, node.Fan.Fan_Height), 0);
+
+        Vector3? closest = null;
+        for (int i = 0; i < GroundTries; i++)
+        {
+            if (FanSource.GroundUnder(RandomSpotInFan(node) + lift) is not { } ground)
+                continue;
+
+            if (Vector3.Distance(ground, node.Position) <= MaxGroundDistance)
+                return ground;
+
+            if (closest is not { } best || Vector3.Distance(ground, node.Position) < Vector3.Distance(best, node.Position))
+                closest = ground;
+        }
+
+        // Nothing in range, so the closest we've seen. Without any ground it's up to the pathfinding
+        return closest ?? RandomSpotInFan(node);
+    }
+
+    // At the height of the node, which isn't necessarily where the ground is
+    private static Vector3 RandomSpotInFan(NodeInfo startNode)
     {
         var fan = startNode.Fan;
         float node_MinAngle = fan.Fan_StartAngle;
@@ -176,6 +210,6 @@ public static class GatherFan
         }
 
         float selectedDistance = NextFloat(fan.Fan_DistanceMin, fan.Fan_DistanceMax);
-        return CalculateFanPosition(startNode.Position, selectedAngle, selectedDistance, fan.Fan_Height);
+        return CalculateFanPosition(startNode.Position, selectedAngle, selectedDistance);
     }
 }

@@ -18,6 +18,9 @@ namespace ICE.Ui.Debug_Tabs.Debug_CS
                 ImGui.Text($"State: {info.wksEvent}");
                 ImGui.Text($"Timer: {info.timer:N0}");
             }
+
+            if (AddonHelper.IsAddonActive("WKSMissionInfomation"))
+                ImGui.Text($"Mission Timer: {AddonHelper.GetNodeText("WKSMissionInfomation", 24)}");
         }
 
         private static unsafe void TimerUpdate()

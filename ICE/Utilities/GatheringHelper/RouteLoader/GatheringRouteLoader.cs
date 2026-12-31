@@ -206,12 +206,15 @@ public static class GatheringRouteLoader
 
     // ── Saving ───────────────────────────────────────────────────────────────
 
-    /// <summary>Saves the route, and the file with all of the planet's nodes that goes with it</summary>
-    public static void SaveRoute(GatheringRoute route)
+    /// <summary>
+    /// Saves these routes, and the file with all of the planet's nodes that goes with them.<br></br>
+    /// Doesn't reload anything, so changes you haven't saved yet on other planets stay
+    /// </summary>
+    public static void SaveRoutes(uint territoryId, params IReadOnlyCollection<GatheringRoute> routes)
     {
-        if (!MoonRegistery.TryGetMoon(route.TerritoryId, out var moon))
+        if (!MoonRegistery.TryGetMoon(territoryId, out var moon))
         {
-            IceLog.Error($"SaveRoute: unknown territory {route.TerritoryId} for route {route.RouteId}");
+            IceLog.Error($"SaveRoutes: unknown territory {territoryId}");
             return;
         }
 
@@ -221,29 +224,31 @@ public static class GatheringRouteLoader
         Directory.CreateDirectory(routeDir);
         Directory.CreateDirectory(nodeDir);
 
-        route.ZoneName = moon.DisplayName;
-        route.NodeIds = route.Nodes.Select(x => x.NodeId).ToList();
-        route.LastUpdated = DateTime.UtcNow.ToString("O");
-
         // Nodes first, a route without its nodes is no use
-        if (route.Nodes.Count > 0)
+        if (routes.Any(x => x.Nodes.Count > 0))
         {
-            if (!LoadedNodes.TryGetValue(route.TerritoryId, out var territory))
-                LoadedNodes[route.TerritoryId] = territory = new() { TerritoryId = route.TerritoryId };
+            if (!LoadedNodes.TryGetValue(territoryId, out var territory))
+                LoadedNodes[territoryId] = territory = new() { TerritoryId = territoryId };
 
             territory.ZoneName = moon.DisplayName;
-            foreach (var node in route.Nodes)
+            foreach (var node in routes.SelectMany(x => x.Nodes))
                 SetNode(territory, node);
             territory.Nodes = territory.Nodes.OrderBy(x => x.NodeId).ToList();
 
             File.WriteAllText(Path.Combine(nodeDir, $"{planet}.json"), JsonSerializer.Serialize(territory, WriteOptions));
         }
 
-        var path = Path.Combine(routeDir, $"{route.RouteId}.json");
-        File.WriteAllText(path, JsonSerializer.Serialize(route, WriteOptions));
+        foreach (var route in routes)
+        {
+            route.ZoneName = moon.DisplayName;
+            route.NodeIds = route.Nodes.Select(x => x.NodeId).ToList();
+            route.LastUpdated = DateTime.UtcNow.ToString("O");
 
-        IceLog.Verbose($"Saved route {route.RouteId} -> {path}");
-        LoadAllRoutes();
+            var path = Path.Combine(routeDir, $"{route.RouteId}.json");
+            File.WriteAllText(path, JsonSerializer.Serialize(route, WriteOptions));
+            LoadedRoutes[route.RouteId] = route;
+            IceLog.Verbose($"Saved route {route.RouteId} -> {path}");
+        }
     }
 
     // ── Stubs ────────────────────────────────────────────────────────────────
@@ -278,7 +283,7 @@ public static class GatheringRouteLoader
             };
 
             if (!dryRun)
-                SaveRoute(stub);
+                SaveRoutes(stub.TerritoryId, stub);
             created.Add(info.MapInfo.GatherKey);
         }
 

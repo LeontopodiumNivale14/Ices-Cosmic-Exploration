@@ -85,9 +85,12 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
                 ImGui.TableNextRow();
 
+                // Leaves some room for the padding of the table, otherwise the bottom gets cut off
+                var bottom = -ImGui.GetStyle().CellPadding.Y * 2;
+
                 // First Column, Viewer for all the routes
                 ImGui.TableSetColumnIndex(0);
-                if (ImGui.BeginChild("Fishing Location Selector", new Vector2(200, 0), true))
+                if (ImGui.BeginChild("Fishing Location Selector", new Vector2(200, bottom), true))
                 {
                     foreach (var moon in GatheringUtil.MoonFishingLocations)
                     {
@@ -117,7 +120,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
                 // Second Column, Editor for that route
                 ImGui.TableNextColumn();
-                if (ImGui.BeginChild("Fishing Hole Editor", new Vector2(0, 0), true))
+                if (ImGui.BeginChild("Fishing Hole Editor", new Vector2(0, bottom), true))
                 {
                     if (selectedZone != 0 && selectedFlag != Vector2.Zero)
                     {

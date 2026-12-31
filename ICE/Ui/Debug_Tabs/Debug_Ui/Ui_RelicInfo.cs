@@ -5,7 +5,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 {
     internal class Ui_RelicInfo
     {
-        public static List<string> XPtypes = ["I", "II", "III", "IV", "V", "VI"];
+        public static List<string> XPtypes = ["I", "II", "III", "IV", "V", "VI", "VII"];
         public static List<(string Name, uint Id)> jobOptions = new()
         {
             ("CRP", 8),
@@ -25,9 +25,12 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
         {
             var wksManager = WKSManager.Instance();
             if (wksManager == null || wksManager->ResearchModule == null || !wksManager->ResearchModule->IsLoaded)
+            {
+                ImGui.Text("Only works while you're on one of the planets");
                 return;
+            }
 
-            if (ImGui.BeginTable("Relic Info", 15, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
+            if (ImGui.BeginTable("Relic Info V3", 3 + XPtypes.Count * 3, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg))
             {
                 ImGui.TableSetupColumn("Class");
                 ImGui.TableSetupColumn("Stage");
@@ -54,7 +57,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                     var stage = wksManager->ResearchModule->CurrentStages[toolClassId - 1];
                     ImGui.TextUnformatted(stage.ToString());
 
-                    for (byte type = 1; type <= 4; type++)
+                    for (byte type = 1; type <= XPtypes.Count; type++)
                     {
                         if (!wksManager->ResearchModule->IsTypeAvailable(toolClassId, type))
                             break;
@@ -75,7 +78,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                         ImGui.TextUnformatted($"{maxXP}");
                     }
 
-                    ImGui.TableSetColumnIndex(14);
+                    ImGui.TableSetColumnIndex(2 + XPtypes.Count * 3);
                     var scores = wksManager->State.Scores;
                     int classScore = scores[(int)job.Id - 8];
 

@@ -1,4 +1,5 @@
-﻿using ICE.Utilities.Cosmic_Helper;
+﻿using Dalamud.Interface.Utility.Raii;
+using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
 using System.Reflection;
@@ -7,9 +8,30 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
 {
     internal class Table_LevelingMissions
     {
+        private static uint playerLevel = 90;
+
         public static void Draw()
         {
-            if (ImGui.BeginTable("Leveling Table", 14, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchSame))
+            // Turns every other mission off, so not something you want to hit by accident
+            using (ImRaii.Disabled(!ImGui.IsKeyDown(ImGuiKey.LeftShift)))
+            {
+                if (ImGui.Button("Set all leveling missions"))
+                {
+                    foreach (var mission in C.MissionConfig)
+                        mission.Value.Enabled = CosmicHelper.QuickLevelList.Contains(mission.Key);
+                    C.SaveDebounced();
+                }
+            }
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                ImGui.SetTooltip("Hold Shift. Enables all of the ones in here, and turns off every other mission");
+
+            ImGui.SetNextItemWidth(200);
+            ImGui.SliderUInt("Player Level", ref playerLevel, 10, 100);
+            var tier = playerLevel >= 90 ? 90 : playerLevel >= 50 ? 50 : 10;
+            var fitting = CosmicHelper.QuickLevelList.Where(x => CosmicInfo.Missions.TryGetValue(x, out var info) && info.Level == tier);
+            ImGui.TextWrapped($"Missions for that level: {string.Join(", ", fitting)}");
+
+            if (ImGui.BeginTable("Leveling Table", 13, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchSame))
             {
                 ImGui.TableSetupColumn("Planet");
                 ImGui.TableSetupColumn("Lv");

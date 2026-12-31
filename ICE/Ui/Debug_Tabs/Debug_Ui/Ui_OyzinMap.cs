@@ -20,10 +20,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                 return;
             }
 
-            if (ImGui.CollapsingHeader("Event Markers"))
-            {
-                DrawEventMarkersTable(GetAllEventMarkers());
-            }
+            DrawEventMarkersTable(GetAllEventMarkers());
         }
 
         // Event Markers
@@ -93,12 +90,12 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             {
                 ImGui.TableSetupColumn("Position");
                 ImGui.TableSetupColumn("Icon ID");
-                ImGui.TableSetupColumn("Territory");
-                ImGui.TableSetupColumn("SubLevel");
+                ImGui.TableSetupColumn("Move To");
                 ImGui.TableHeadersRow();
 
-                foreach (var marker in markers)
+                for (var i = 0; i < markers.Count; i++)
                 {
+                    var marker = markers[i];
                     ImGui.TableNextRow();
 
                     ImGui.TableNextColumn();
@@ -112,7 +109,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                         ImGui.Image(texture.GetWrapOrEmpty().Handle, new Vector2(24, 24));
                     }
                     ImGui.TableNextColumn();
-                    if (ImGui.Button($"Move to##{marker.Position:N2}"))
+                    if (ImGui.Button($"Move to##{i}"))
                     {
                         P.TaskManager.Enqueue(() => Task_NavmeshMove.Task_NavTo(marker.Position), "Marker move task");
                     }

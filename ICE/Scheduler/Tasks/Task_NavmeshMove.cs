@@ -28,8 +28,9 @@ namespace ICE.Scheduler.Tasks
         /// </summary>
         /// <param name="waitForBusy">true = walk the whole route, false = stop as soon as we're within <paramref name="distance"/></param>
         /// <param name="npcLoc">What the distance gets measured to, if that's not the spot we're walking to</param>
+        /// <param name="stayOnSpot">true = if the route stops too far from <paramref name="npcLoc"/>, get closer to the spot instead of to that</param>
         /// <param name="travel">true = MappingTheRealm gets to pick how we get there (aethernet and so on), false = only walk. vnavmesh always walks</param>
-        public static bool Task_NavTo(Vector3 pos, bool waitForBusy = true, float distance = 2.0f, bool stayMounted = false, Vector3? npcLoc = null, bool travel = false)
+        public static bool Task_NavTo(Vector3 pos, bool waitForBusy = true, float distance = 2.0f, bool stayMounted = false, Vector3? npcLoc = null, bool travel = false, bool stayOnSpot = false)
         {
             const string tag = "Navmesh: Walk To";
 
@@ -91,7 +92,13 @@ namespace ICE.Scheduler.Tasks
                 if (IceThrottler.Throttle("Telling navmesh to start"))
                 {
                     IceLogging.Debug($"Route is done but we're still {distanceToTarget:N2} away, moving closer", tag);
-                    Movement.StartNear(npcLoc.Value, distance);
+
+                    // Anywhere this close to the spot is still within range of the target
+                    float around = distance - Vector3.Distance(pos, npcLoc.Value);
+                    if (stayOnSpot && around > 0)
+                        Movement.StartNear(pos, MathF.Max(around, 0.5f));
+                    else
+                        Movement.StartNear(npcLoc.Value, distance);
                 }
                 return false;
             }
@@ -121,10 +128,14 @@ namespace ICE.Scheduler.Tasks
         /// <summary>Walks to a random spot in the node's fan, close enough to gather from it. Call it every tick, true once we're there</summary>
         public static bool Task_GatherMove(NodeInfo node, bool waitForBusy = true, float distance = 3.5f, bool stayMounted = false)
         {
+            // Finding the ground needs the mesh, so let that load before we pick a spot
+            if (gatherSpot?.NodeId != node.NodeId && Movement.Installed && (!Player.Available || !Movement.IsReady()))
+                return Task_NavTo(node.Position, waitForBusy, distance, stayMounted);
+
             if (gatherSpot?.NodeId != node.NodeId)
                 gatherSpot = (node.NodeId, GatherFan.RandomPosition(node));
 
-            if (!Task_NavTo(gatherSpot.Value.Spot, waitForBusy, distance, stayMounted, node.Position))
+            if (!Task_NavTo(gatherSpot.Value.Spot, waitForBusy, distance, stayMounted, node.Position, stayOnSpot: true))
                 return false;
 
             gatherSpot = null;

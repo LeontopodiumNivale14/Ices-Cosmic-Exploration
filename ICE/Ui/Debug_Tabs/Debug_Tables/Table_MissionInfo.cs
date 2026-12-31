@@ -42,7 +42,6 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
 
         public static unsafe void Draw()
         {
-            var itemSheet = ExcelHelper.ItemSheet;
             ImGui.SetNextItemWidth(250);
             ImGui.InputText("Search by Name", ref CraftingTableSearchText, 100);
             ImGui.SetNextItemWidth(250);
@@ -180,8 +179,10 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                             ImGuiTableFlags.Reorderable |         // Allow column reordering
                             ImGuiTableFlags.Hideable;             // Allow hiding columns via right-click
 
-            if (ImGui.BeginTable("Moon Mission Information Table", 35, tableFlags)) // Increased column count by 1
+            tableFlags |= ImGuiTableFlags.ScrollX | ImGuiTableFlags.ScrollY;
+            if (ImGui.BeginTable("Moon Mission Information Table V2", 29 + CosmicHelper.ExpDictionary.Count, tableFlags, ImGui.GetContentRegionAvail()))
             {
+                ImGui.TableSetupScrollFreeze(0, 1);
                 ImGui.TableSetupColumn("ID");
                 ImGui.TableSetupColumn("Jobs");
 
@@ -196,8 +197,6 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                 ImGui.TableSetupColumn("Attribute Flags");
 
                 IOrderedEnumerable<KeyValuePair<int, string>> orderedExp = CosmicHelper.ExpDictionary.ToList().OrderBy(exp => exp.Key);
-                var agent = AgentMap.Instance();
-                var wk = WKSManager.Instance();
 
                 foreach (var exp in orderedExp)
                 {
@@ -216,7 +215,6 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
                 ImGui.TableSetupColumn("Amount #3");
                 ImGui.TableSetupColumn("Pre-Craft Item");
                 ImGui.TableSetupColumn("Pre-Craft Amount");
-                ImGui.TableSetupColumn("Export"); // New column for export button
                 for (int i = 1; i < 4; i++)
                 {
                     ImGui.TableSetupColumn($"Gather [{i}]");
@@ -227,217 +225,197 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
 
                 ImGui.TableHeadersRow();
 
-                foreach (var entry in CosmicInfo.Missions)
+                // Only the ones that you can see get drawn, there's way too many of them otherwise
+                var missions = CosmicInfo.Missions.Where(x => IsShown(x.Value)).ToList();
+                var clipper = ImGui.ImGuiListClipper();
+                clipper.Begin(missions.Count);
+                while (clipper.Step())
                 {
-                    // Case-insensitive name search
-                    if (!string.IsNullOrEmpty(CraftingTableSearchText) &&
-                        !entry.Value.Name.ToLower().Contains(CraftingTableSearchText.ToLower()))
-                        continue;
-
-                    // Case-insensitive attribute search
-                    string attributedText = entry.Value.Attributes.ToString().ToLower();
-                    if (!string.IsNullOrEmpty(AttributeSearchText) &&
-                        !attributedText.Contains(AttributeSearchText.ToLower()))
-                        continue;
-
-                    if (RankSearch != 0 && entry.Value.Rank != RankSearch)
-                        continue;
-
-                    if (jobSearch != 7)
-                    {
-                        var jobs = entry.Value.Jobs;
-
-                        if (!jobs.Contains(jobSearch))
-                            continue;
-                    }
-
-                    ImGui.TableNextRow();
-
-                    ImGui.PushID(entry.Key);
-
-                    // Mission ID
-                    ImGui.TableSetColumnIndex(0);
-                    if (ImGui.Button($"{entry.Key}"))
-                    {
-                        ImGui.SetClipboardText($"{entry.Key}");
-                    }
-
-                    // Job Icons (for quick reference)
-                    ImGui.TableNextColumn();
-
-                    Vector2 size = new Vector2(20, 20);
-
-                    int index = 0;
-                    foreach (var jobId in entry.Value.Jobs)
-                    {
-                        ISharedImmediateTexture? icon = CosmicHelper.ClassInfoDict[jobId].JobIcon;
-                        ImGui.Image(icon.GetWrapOrEmpty().Handle, size);
-
-                        if (index < entry.Value.Jobs.Count - 1) // Not the only job, adding a sameline for it
-                            ImGui.SameLine();
-
-                        index++;
-                    }
-
-                    // Mission Name
-                    ImGui.TableNextColumn();
-                    ImGui.Text(entry.Value.Name);
-                    if (ImGui.IsItemClicked())
-                    {
-                        ImGui.SetClipboardText(RemovePrivateUseChars(entry.Value.Name));
-                    }
-
-                    // JobId Attached to it
-                    ImGui.TableNextColumn();
-                    ImGui.Text($"{entry.Value.Jobs.First()}");
-
-                    // 2nd Job for quest
-                    ImGui.TableNextColumn();
-                    if (entry.Value.Jobs.Count > 1)
-                    {
-                        ImGui.Text($"{entry.Value.Jobs.Last()}");
-                    }
-                    else
-                    {
-                        ImGui.Text($"0");
-                    }
-
-                    // Rank of the mission
-                    ImGui.TableNextColumn();
-                    string rank = "";
-                    if (entry.Value.Rank == 1)
-                        rank = "D";
-                    else if (entry.Value.Rank == 2)
-                        rank = "C";
-                    else if (entry.Value.Rank == 3)
-                        rank = "B";
-                    else if (entry.Value.Rank == 4)
-                        rank = "A";
-                    else if (entry.Value.Rank == 5)
-                        rank = "EX";
-                    else if (entry.Value.Rank == 6)
-                        rank = "EX+";
-                    else
-                    {
-                        rank = entry.Value.Rank.ToString();
-                    }
-                    ImGui.Text($"{rank}");
-
-                    ImGui.TableNextColumn();
-                    ImGui.Text($"{entry.Value.ToDoId}");
-
-                    ImGui.TableNextColumn();
-                    ImGui.Text($"{entry.Value.ScoreInfo.Bronze}");
-
-                    ImGui.TableNextColumn();
-                    ImGui.Text($"{entry.Value.ScoreInfo.Silver}");
-
-                    ImGui.TableNextColumn();
-                    ImGui.Text($"{entry.Value.ScoreInfo.Gold}");
-
-                    ImGui.TableNextColumn();
-                    ImGui.Text($"{entry.Value.Attributes}");
-
-                    foreach (var expType in orderedExp)
-                    {
-                        var type = expType.Key;
-                        ImGui.TableNextColumn();
-                        if (entry.Value.RewardInfo.RelicXpInfo.TryGetValue(type, out var amount))
-                        {
-                            ImGui.Text($"{amount}");
-                        }
-                        else
-                        {
-                            ImGui.Text($"-");
-                        }
-                    }
-
-                    ImGui.TableNextColumn();
-                    if (entry.Value.MapInfo.MarkerId != 0)
-                    {
-                        if (ImGui.Button($"Flag###Flag-{entry.Key}"))
-                        {
-                            Utils.SetGatheringRing(entry.Value.MapInfo.TerritoryId, (int)entry.Value.MapInfo.MapPosition.X, (int)entry.Value.MapInfo.MapPosition.Y, entry.Value.MapInfo.Radius);
-                        }
-                        if (ImGui.IsItemHovered())
-                        {
-                            ImGui.BeginTooltip();
-                            ImGui.Text($"X: {entry.Value.MapInfo.MapPosition.X} | Y: {entry.Value.MapInfo.MapPosition.Y}");
-                            ImGui.EndTooltip();
-                        }
-                        ImGui.SameLine();
-                        if (ImGui.Button($"Copy Flag##Flag-{entry.Key}"))
-                        {
-                            ImGui.SetClipboardText($"{entry.Value.MapInfo.MapPosition.X}, {entry.Value.MapInfo.MapPosition.Y}");
-                        }
-                        if (ImGui.IsItemHovered())
-                        {
-                            ImGui.BeginTooltip();
-                            ImGui.Text($"X: {entry.Value.MapInfo.MapPosition.X} | Y: {entry.Value.MapInfo.MapPosition.Y}");
-                            ImGui.EndTooltip();
-                        }
-                    }
-
-                    ImGui.TableNextColumn();
-                    uint missionScore = entry.Value.RewardInfo.ClassScore;
-                    ImGui.SetNextItemWidth(100);
-                    if (ImGui.InputUInt($"##MissionScore", ref missionScore))
-                    {
-                        entry.Value.RewardInfo.ClassScore = missionScore;
-                    }
-
-                    // 27-29
-                    foreach (var item in entry.Value.GatherItems)
-                    {
-                        ImGui.TableNextColumn();
-                        var itemName = Svc.Data.GetExcelSheet<Item>().GetRow(item.Key).Name;
-                        ImGui.Text($"{itemName}");
-                        if (ImGui.IsItemHovered())
-                        {
-                            ImGui.BeginTooltip();
-                            ImGui.Text($"Id: {item.Key}");
-                            ImGui.EndTooltip();
-                        }
-
-                        ImGui.TableNextColumn();
-                        ImGui.Text($"{item.Value}");
-                    }
-
-                    ImGui.TableSetColumnIndex(33);
-                    var manager = WKSManager.Instance();
-                    var isCompleted = manager->IsMissionCompleted(entry.Key);
-                    var isGold = manager->IsMissionGolded(entry.Key);
-                    Completion(entry.Key);
-
-                    ImGui.TableSetColumnIndex(34);
-                    if (CosmicHelper.CurrentLunarMission != 0)
-                    {
-                        if (ImGui.Button("Turn in"))
-                        {
-                            ReportMission();
-                        }
-                        ImGui.SameLine();
-                        if (ImGui.Button("Abandon"))
-                        {
-                            AbandonMission();
-                        }
-                    }
-                    else
-                    {
-                        if (ImGui.Button("Initiate"))
-                        {
-                            InitiateMission(entry.Key);
-                        }
-                    }
-
-                    ImGui.PopID();
+                    for (var row = clipper.DisplayStart; row < clipper.DisplayEnd; row++)
+                        DrawMission(missions[row], orderedExp);
                 }
+                clipper.End();
+                clipper.Destroy();
 
                 ImGui.EndTable();
             }
 
             // IMPORTANT: Add this at the end of your Draw() method, before the last closing brace
             fileDialogManager.Draw();
+        }
+
+        private static bool IsShown(CosmicInfo.MissionEntry mission)
+            => mission.Name.Contains(CraftingTableSearchText, StringComparison.OrdinalIgnoreCase)
+            && mission.Attributes.ToString().Contains(AttributeSearchText, StringComparison.OrdinalIgnoreCase)
+            && (RankSearch == 0 || mission.Rank == RankSearch)
+            && (jobSearch == 7 || mission.Jobs.Contains(jobSearch));
+
+        private static unsafe void DrawMission(KeyValuePair<uint, CosmicInfo.MissionEntry> entry, IEnumerable<KeyValuePair<int, string>> orderedExp)
+        {
+            ImGui.TableNextRow();
+
+            ImGui.PushID(entry.Key);
+
+            // Mission ID
+            ImGui.TableSetColumnIndex(0);
+            if (ImGui.Button($"{entry.Key}"))
+            {
+                ImGui.SetClipboardText($"{entry.Key}");
+            }
+
+            // Job Icons (for quick reference)
+            ImGui.TableNextColumn();
+
+            Vector2 size = new Vector2(20, 20);
+
+            int index = 0;
+            foreach (var jobId in entry.Value.Jobs)
+            {
+                ISharedImmediateTexture? icon = CosmicHelper.ClassInfoDict[jobId].JobIcon;
+                ImGui.Image(icon.GetWrapOrEmpty().Handle, size);
+
+                if (index < entry.Value.Jobs.Count - 1) // Not the only job, adding a sameline for it
+                    ImGui.SameLine();
+
+                index++;
+            }
+
+            // Mission Name
+            ImGui.TableNextColumn();
+            ImGui.Text(entry.Value.Name);
+            if (ImGui.IsItemClicked())
+            {
+                ImGui.SetClipboardText(RemovePrivateUseChars(entry.Value.Name));
+            }
+
+            // JobId Attached to it
+            ImGui.TableNextColumn();
+            ImGui.Text($"{entry.Value.Jobs.First()}");
+
+            // 2nd Job for quest
+            ImGui.TableNextColumn();
+            if (entry.Value.Jobs.Count > 1)
+            {
+                ImGui.Text($"{entry.Value.Jobs.Last()}");
+            }
+            else
+            {
+                ImGui.Text($"0");
+            }
+
+            // Rank of the mission
+            ImGui.TableNextColumn();
+            string rank = "";
+            if (entry.Value.Rank == 1)
+                rank = "D";
+            else if (entry.Value.Rank == 2)
+                rank = "C";
+            else if (entry.Value.Rank == 3)
+                rank = "B";
+            else if (entry.Value.Rank == 4)
+                rank = "A";
+            else if (entry.Value.Rank == 5)
+                rank = "EX";
+            else if (entry.Value.Rank == 6)
+                rank = "EX+";
+            else
+            {
+                rank = entry.Value.Rank.ToString();
+            }
+            ImGui.Text($"{rank}");
+
+            ImGui.TableNextColumn();
+            ImGui.Text($"{entry.Value.ToDoId}");
+
+            ImGui.TableNextColumn();
+            ImGui.Text($"{entry.Value.ScoreInfo.Bronze}");
+
+            ImGui.TableNextColumn();
+            ImGui.Text($"{entry.Value.ScoreInfo.Silver}");
+
+            ImGui.TableNextColumn();
+            ImGui.Text($"{entry.Value.ScoreInfo.Gold}");
+
+            ImGui.TableNextColumn();
+            ImGui.Text($"{entry.Value.Attributes}");
+
+            foreach (var expType in orderedExp)
+            {
+                var type = expType.Key;
+                ImGui.TableNextColumn();
+                if (entry.Value.RewardInfo.RelicXpInfo.TryGetValue(type, out var amount))
+                {
+                    ImGui.Text($"{amount}");
+                }
+                else
+                {
+                    ImGui.Text($"-");
+                }
+            }
+
+            ImGui.TableNextColumn();
+            if (entry.Value.MapInfo.MarkerId != 0)
+            {
+                if (ImGui.Button($"Flag###Flag-{entry.Key}"))
+                {
+                    Utils.SetGatheringRing(entry.Value.MapInfo.TerritoryId, (int)entry.Value.MapInfo.MapPosition.X, (int)entry.Value.MapInfo.MapPosition.Y, entry.Value.MapInfo.Radius);
+                }
+                if (ImGui.IsItemHovered())
+                {
+                    ImGui.BeginTooltip();
+                    ImGui.Text($"X: {entry.Value.MapInfo.MapPosition.X} | Y: {entry.Value.MapInfo.MapPosition.Y}");
+                    ImGui.EndTooltip();
+                }
+                ImGui.SameLine();
+                if (ImGui.Button($"Copy Flag##Flag-{entry.Key}"))
+                {
+                    ImGui.SetClipboardText($"{entry.Value.MapInfo.MapPosition.X}, {entry.Value.MapInfo.MapPosition.Y}");
+                }
+                if (ImGui.IsItemHovered())
+                {
+                    ImGui.BeginTooltip();
+                    ImGui.Text($"X: {entry.Value.MapInfo.MapPosition.X} | Y: {entry.Value.MapInfo.MapPosition.Y}");
+                    ImGui.EndTooltip();
+                }
+            }
+
+            ImGui.TableNextColumn();
+            uint missionScore = entry.Value.RewardInfo.ClassScore;
+            ImGui.SetNextItemWidth(100);
+            if (ImGui.InputUInt($"##MissionScore", ref missionScore))
+            {
+                entry.Value.RewardInfo.ClassScore = missionScore;
+            }
+
+            Items(entry.Value.MainCrafts.Values.Select(x => (x.ItemId, (int)x.RequiredAmount)), 3);
+            Items(entry.Value.PreCrafts.Values.Select(x => (x.ItemId, (int)x.RequiredAmount)), 1);
+            Items(entry.Value.GatherItems.Select(x => ((uint)x.Key, (int)x.Value)), 3);
+
+            ImGui.TableNextColumn();
+            Completion(entry.Key);
+
+            ImGui.TableNextColumn();
+            if (CosmicHelper.CurrentLunarMission != 0)
+            {
+                if (ImGui.Button("Turn in"))
+                {
+                    ReportMission();
+                }
+                ImGui.SameLine();
+                if (ImGui.Button("Abandon"))
+                {
+                    AbandonMission();
+                }
+            }
+            else
+            {
+                if (ImGui.Button("Initiate"))
+                {
+                    InitiateMission(entry.Key);
+                }
+            }
+
+            ImGui.PopID();
         }
 
         public static string GenerateMissionScoreDictionaryCode()
@@ -473,9 +451,32 @@ namespace ICE.Ui.Debug_Tabs.Debug_Tables
             return result.ToString();
         }
 
+        /// <summary>Item + amount, for each of them. Always takes up the same amount of columns, no matter how many it has</summary>
+        private static void Items(IEnumerable<(uint Id, int Amount)> items, int slots)
+        {
+            var list = items.Take(slots).ToList();
+            for (var i = 0; i < slots; i++)
+            {
+                ImGui.TableNextColumn();
+                if (i < list.Count)
+                {
+                    ImGui.Text(ExcelHelper.ItemSheet.TryGetRow(list[i].Id, out var item) ? item.Name.ToString() : "???");
+                    if (ImGui.IsItemHovered())
+                        ImGui.SetTooltip($"Id: {list[i].Id}");
+                }
+
+                ImGui.TableNextColumn();
+                if (i < list.Count)
+                    ImGui.Text($"{list[i].Amount}");
+            }
+        }
+
         private static unsafe void Completion(uint id)
         {
             var manager = WKSManager.Instance();
+            if (manager == null)
+                return;
+
             var isCompleted = manager->IsMissionCompleted(id);
             var isGold = manager->IsMissionGolded(id);
 

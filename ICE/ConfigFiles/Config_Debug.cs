@@ -1,4 +1,5 @@
 ﻿using ICE.Utilities.Cosmic_Helper;
+using ICE.Utilities.GatheringHelper.FanGenerator;
 using System.Collections.Generic;
 
 namespace ICE.ConfigFiles;
@@ -31,6 +32,24 @@ public partial class Config
     public string AuthorName { get; set; } = "Puni.sh Community";
     public string CustomRoutePath { get; set; } = string.Empty;
     public bool DisableHudClipping { get; set; } = false;
+
+    /// <summary>Which stretch of ground the fan generator goes for when there are several</summary>
+    public FanSide FanGen_Side { get; set; } = FanSide.Widest;
+    /// <summary>Widest a fan can be (degrees) when going for the side closest to the player</summary>
+    public int FanGen_ClosestMaxArc { get; set; } = 120;
+    /// <summary>Generated fans never go above the node's height</summary>
+    public bool FanGen_StayLevel { get; set; } = true;
+    /// <summary>How far generated fans stay from walls, 0 = off</summary>
+    public float FanGen_WallBuffer { get; set; } = 1f;
+    /// <summary>How far past the edge of the walkable ground a spot can still be, the mesh stops a bit before trees and rocks</summary>
+    public float FanGen_GridReach { get; set; } = 0.4f;
+    /// <summary>Only use spots MappingTheRealm finds a path to</summary>
+    public bool FanGen_CheckReach { get; set; } = true;
+
+    /// <summary>What the debug window was on last, "Page/Tab"</summary>
+    public string DebugPage { get; set; } = string.Empty;
+    /// <summary>Game Windows in the debug window goes to whichever one you open in game</summary>
+    public bool DebugFollowWindows { get; set; } = true;
 
     public bool HighlightVisibleMissions { get; set; } = false;
 }

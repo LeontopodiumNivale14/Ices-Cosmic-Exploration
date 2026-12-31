@@ -1,42 +1,27 @@
-﻿using FFXIVClientStructs.FFXIV.Client.Game;
-using FFXIVClientStructs.FFXIV.Client.Game.UI;
-using FFXIVClientStructs.FFXIV.Client.Game.WKS;
-using FFXIVClientStructs.FFXIV.Client.System.Framework;
-using FFXIVClientStructs.FFXIV.Client.UI.Agent;
+﻿using Dalamud.Interface.Utility.Raii;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using ICE.ExtraUtil;
-using ICE.Scheduler.Handlers.PictoStuff;
+using ICE.Ui.MainUi.MissionPages;
 using ICE.Utilities.Cosmic_Helper;
-using ICE.Utilities.ImGuiTools;
+using ICE.Utility_Ex;
 using System.Collections.Generic;
+using FFXIVClientStructs.FFXIV.Client.Game.WKS;
 
 namespace ICE.Ui.Debug_Tabs.Debug_Ui
 {
+    /// <summary>You, and what's around you</summary>
     internal class Ui_PlayerInfo
     {
-        private static uint best_LevelMission = 0;
-        private static uint playerLevel = 90;
+        #region Player
 
-        private static int currentXp = 0;
-        private static int neededXp = 100;
-        private static int maxXp = 200;
-
-
-        public static unsafe void Draw()
+        public static void DrawPlayer()
         {
-            ImGui.SetNextItemWidth(200);
-            ImGui.InputInt("Current XP", ref currentXp);
-            ImGui.SetNextItemWidth(200);
-            ImGui.InputInt("Needed XP", ref neededXp);
-            ImGui.SetNextItemWidth(200);
-            ImGui.InputInt("Max XP", ref maxXp);
-            ImGui_Ice.Draw_XPBar(currentXp, neededXp, maxXp, size: new Vector2(200, 10));
+            if (!Player.Available)
+            {
+                ImGui.Text("You're not logged in (or it's still loading)");
+                return;
+            }
 
-            ImGui.Separator();
-            var currentProgress = WorldProgress();
-            ImGui.Text($"World Stage: {currentProgress}");
-
-            ImGui.Text("Need to actually put the player info here. It got lost");
-            ImGui.Spacing();
             ImGui.AlignTextToFramePadding();
             ImGui.Text($"Player Position: X:{Player.Position.X:N2}, Y:{Player.Position.Y:N2}, Z:{Player.Position.Z:N2}");
             ImGui.SameLine();
@@ -49,252 +34,33 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             {
                 ImGui.SetClipboardText($"{Player.Position.X:N2}f, {Player.Position.Y:N2}f, {Player.Position.Z:N2}f");
             }
-            ImGui.Text($"Job: {Player.Job}");
-            ImGui.Text($"JobId: {(uint)Player.Job}");
+            ImGui.Text($"Rotation: {Player.Rotation}");
+            ImGui.Text($"Job: {Player.Job} [{(uint)Player.Job}]");
             ImGui.Text($"Current Territory/ZoneId: {Player.Territory.RowId}");
-            if (PlayerHelper.IsInCosmicZone())
-            {
-                var manager = WKSManager.Instance();
-                var currentMission = manager->State.CurrentMission.MissionUnitRowId;
-
-                ImGui.Text($"Current Mission: {currentMission}");
-            }
-            if (Svc.Targets.Target != null)
-            {
-                var currentTarget = Svc.Targets.Target;
-                if (ImGui.Button($"Name: {currentTarget.Name}"))
-                {
-                    ImGui.SetClipboardText(currentTarget.Name.ToString());
-                }
-                if (ImGui.Button($"Id: {currentTarget.BaseId}"))
-                {
-                    ImGui.SetClipboardText(currentTarget.BaseId.ToString());
-                }
-                if (ImGui.Button($"Position: X: {currentTarget.Position.X:N2}, Y: {currentTarget.Position.Y:N2}, Z: {currentTarget.Position.Z:N2}"))
-                {
-                    ImGui.SetClipboardText($"{currentTarget.Position.X:N2}f, {currentTarget.Position.Y:N2}f, {currentTarget.Position.Z:N2}f");
-                }
-                ImGui.Text($"Distance: {Player.DistanceTo(currentTarget):N2}");
-            }
-
-            ImGui.Text($"Items on person: ");
-            foreach (var item in ConsumableInfo.GatherFood)
-            {
-                if (PlayerHelper.GetItemCount(item.Id, out var count) && count > 0)
-                    ImGui.Text($"{item.Name} | {item.Id}");
-            }
-            if (ImGui.Button("Use Gathering Food"))
-            {
-                P.TaskManager.Enqueue(() => Task_Gather.UseFood());
-            }
-            if (ImGui.Button("Set all leveling missions"))
-            {
-                foreach (var mission in C.MissionConfig)
-                {
-                    if (!CosmicHelper.QuickLevelList.Contains(mission.Key))
-                        mission.Value.Enabled = false;
-                    else
-                        mission.Value.Enabled = true;
-                }
-                C.SaveDebounced();
-            }
-
-            ImGui.SliderUInt("Player Level", ref playerLevel, 10, 100);
-            if (ImGui.Button("Update best mission"))
-            {
-                best_LevelMission = LevelTest();
-            }
-            ImGui.Text($"Best Mission for leveling: [{best_LevelMission}]");
-
-
-            ClassInfo();
-
-            DroidCheck();
-
-            if (ImGui.CollapsingHeader("Test Picto"))
-            {
-                PictoManager.DrawPicto();
-            }
-
-            ImGui.Text($"Drone Ready: {DroneReady()}");
-
-            if (ImGui.Button("Use Drone"))
-            {
-                UseDrone();
-            }
-            if (ImGui.Button("Test Pathing to position"))
-            {
-                P.TaskManager.Enqueue(() => MovetoFlag());
-            }
-            ImGui.SameLine();
-            if (ImGui.Button($"Set position: {customDestination:N2}"))
-            {
-                customDestination = Player.Position;
-            }
-            if (ImGui.Button("Cordial Test"))
-            {
-                UseCordial();
-            }
-
-            bool CollectablesUnlocked = QuestCheck.CollectablesUnlocked();
-            bool ReduceUnlocked = QuestCheck.ReductionUnlocked();
-            ImGui.Text($"Collectbles unlocked on this character: {CollectablesUnlocked}");
-            ImGui.Text($"Reduction unlocked: {ReduceUnlocked}");
-            // ImGui.Text($"Any need repaired: {PlayerHelper.AnyNeedsRepair(99)}");
-        }
-
-        private static unsafe void ClassInfo()
-        {
-            ImGui.Text("Manipulation Check");
-            Dictionary<uint, uint> ManipClassInfo = new()
-            {
-                [8] = 4574,
-                [9] = 4575,
-                [10] = 4576,
-                [11] = 4577,
-                [12] = 4578,
-                [13] = 4579,
-                [14] = 4580,
-                [15] = 4581,
-            };
-
-            foreach (var job in ManipClassInfo)
-            {
-                var isUnlocked = ActionManager.Instance()->GetActionStatus(ActionType.Action, job.Value, checkRecastActive: false, checkCastingActive: false) is 574 or 586;
-                ImGui.Text($"JobId: {job.Key} | Unlocked: {isUnlocked}");
-                // 573 | Not unlocked??? 
-                // 574 | Is unlocked
-                // 586 | Is unlocked for current class/ready to use
-            }
-
-            var canUseSkill = ActionManager.Instance()->GetActionStatus(ActionType.Action, 272, checkRecastActive: false, checkCastingActive: false);
-            ImGui.Text($"Skill Status [272]: {canUseSkill}");
+            ImGui.Text($"World Stage: {WorldProgress()}");
 
             ImGui.Separator();
-            PlayerHelper.UpdateHasManip();
-
-            ImGui.Text($"Custom Is Busy: {PlayerHelper.CustomIsBusy}");
-            foreach (var job in PlayerHelper.ManipClassInfo)
+            var currentTarget = Svc.Targets.Target;
+            if (currentTarget == null)
             {
-                ImGui.Text($"JobID: {job.Key} | HasUnlocked: {job.Value.HasUnlocked}");
-            }
-        }
-
-        private static uint LevelTest()
-        {
-            uint bestMission = 0;
-
-            foreach (var mission in C.MissionConfig)
-            {
-                var id = mission.Key;
-
-                if (!CosmicHelper.QuickLevelList.Contains(id))
-                    continue;
-
-                if (CosmicInfo.Missions.TryGetValue(id, out var missionInfo))
-                {
-                    var attribute = missionInfo.Attributes;
-                    var missionLevel = missionInfo.Level;
-
-                    // if (!missionInfo.Jobs.Contains((uint)Player.Job))
-                        // continue;
-
-                    int playerTier = playerLevel >= 90 ? 90 : playerLevel >= 50 ? 50 : 10;
-
-                    if (missionLevel != playerTier)
-                        continue;
-
-                    bestMission = id;
-                }
+                ImGui.TextDisabled("Target something to see it here");
+                return;
             }
 
-            return bestMission;
-        }
-
-        private static void DroidCheck()
-        {
-            if (ImGui.CollapsingHeader("Object info"))
+            ImGui.TextDisabled("Target (click to copy)");
+            if (ImGui.Button($"Name: {currentTarget.Name}"))
             {
-                foreach (var obect in Svc.Objects.OrderBy(x => Player.DistanceTo(x.Position)))
-                {
-                    ImGui.Text($"Name: {obect.Name} : {obect.BaseId}");
-                }
+                ImGui.SetClipboardText(currentTarget.Name.ToString());
             }
-        }
-
-        private static unsafe bool DroneReady()
-        {
-            var actionManager = ActionManager.Instance();
-
-            // For regular items
-            uint itemId = 50414; // your item ID
-            var actionStatus = actionManager->GetActionStatus(
-                ActionType.Item,
-                itemId
-            );
-
-            // actionStatus == 0 means the item is ready to use
-            // any other value indicates it's not ready (on cooldown, requirements not met, etc.)
-            if (actionStatus == 0)
+            if (ImGui.Button($"Id: {currentTarget.BaseId}"))
             {
-                return true;
+                ImGui.SetClipboardText(currentTarget.BaseId.ToString());
             }
-            else if (Task_ArtifactSearch.IsTreasureDetected())
+            if (ImGui.Button($"Position: X: {currentTarget.Position.X:N2}, Y: {currentTarget.Position.Y:N2}, Z: {currentTarget.Position.Z:N2}"))
             {
-                return true;
+                ImGui.SetClipboardText($"{currentTarget.Position.X:N2}f, {currentTarget.Position.Y:N2}f, {currentTarget.Position.Z:N2}f");
             }
-            else
-            {
-                return false;
-            }
-        }
-        private static unsafe void UseDrone()
-        {
-            uint itemId = 50414;
-            var inventoryManager = InventoryManager.Instance();
-
-            // Array of inventory types to check
-            var inventoryTypes = new[]
-            {
-                InventoryType.Inventory1,
-                InventoryType.Inventory2,
-                InventoryType.Inventory3,
-                InventoryType.Inventory4
-            };
-
-            foreach (var invType in inventoryTypes)
-            {
-                var container = inventoryManager->GetInventoryContainer(invType);
-                if (container == null) continue;
-
-                for (int i = 0; i < container->Size; i++)
-                {
-                    var item = container->GetInventorySlot(i);
-                    if (item != null && item->ItemId == itemId)
-                    {
-                        // Use the item from inventory
-                        AgentInventoryContext.Instance()->UseItem(item->ItemId, invType, (uint)i, 0);
-                        return;
-                    }
-                }
-            }
-
-            // If we get here, item wasn't found
-            IceLog.Warning($"Item {itemId} not found in any inventory container");
-        }
-
-        private static Vector3 customDestination = Vector3.Zero;
-
-        private static bool? MovetoFlag()
-        {
-            if (Task_NavmeshMove.Task_NavTo(customDestination, stayMounted: true))
-            {
-                return true;
-            }
-            else
-            {
-                return false;
-            }
+            ImGui.Text($"Distance: {Player.DistanceTo(currentTarget):N2}");
         }
 
         private static unsafe uint WorldProgress()
@@ -305,71 +71,170 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
             return wks->State.DevGrade;
         }
-        public static unsafe bool UseCordial()
+
+        #endregion
+
+        #region Nearby
+
+        private static string objectSearch = string.Empty;
+
+        public static void DrawNearby()
         {
-            string tag = "Cordial Check";
-
-            if (!PlayerHelper.CustomIsBusy)
+            if (!Player.Available)
             {
-                IceLogging.Debug("Cordial Checkers", tag);
-                IceLogging.Debug($"Min GP: {PlayerHelper.GetGp()} <= {C.CordialMinGp}", tag);
+                ImGui.Text("You're not logged in (or it's still loading)");
+                return;
+            }
 
-                Dictionary<uint, (string Name, int GpGain)> cordials = new()
+            var gameObject = Utils.TryGetObjectNearestEventObject();
+            using (ImRaii.Disabled(gameObject == null))
+            {
+                if (ImGui.Button("Click Nearest EventObject"))
                 {
-                    [12669] = ("Hi-Cordial", 400),
-                    [1006141] = ("HQ Regular Cordial", 350),
-                    [6141] = ("NQ Regular Cordial", 300),
-                    [1016911] = ("HQ Watered Cordial", 200),
-                    [16911] = ("NQ Watered Cordial", 150),
-                };
+                    Utils.TargetgameObjectTask(gameObject);
+                    Utils.InteractWithObject(gameObject);
+                }
+            }
+            ImGui.SameLine();
+            ImGui.Text(gameObject == null ? "None around" : $"{Player.DistanceTo(gameObject):N2} away");
 
-                foreach (var cordial in C.inverseCordialPrio ? cordials.Reverse() : cordials)
+            var collectionPoint = Utils.TryGetObjectCollectionPoint();
+            using (ImRaii.Disabled(collectionPoint == null))
+            {
+                if (ImGui.Button("Click Nearest Collection Point"))
                 {
-                    IceLogging.Verbose($"Checking Cordial: {cordial.Value.Name}", tag);
-                    bool hq = cordial.Key >= 1_000_000;
-                    uint baseId = hq ? cordial.Key - 1_000_000 : cordial.Key;
+                    Utils.TargetgameObjectTask(collectionPoint);
+                    Utils.InteractWithObject(collectionPoint);
+                }
+            }
+            ImGui.SameLine();
+            ImGui.Text(collectionPoint == null ? "None around" : $"{Player.DistanceTo(collectionPoint):N2} away");
 
-                    if (PlayerHelper.GetItemCount(cordial.Key, out var amount, hq, !hq) && amount > 0)
+            if (ImGui.Button("Print GatheringPoint Info"))
+                PrintGatheringPoint();
+
+            ImGui.Separator();
+            ImGui.SetNextItemWidth(250);
+            ImGui.InputTextWithHint("##ObjectSearch", "Name or id", ref objectSearch, 100);
+
+            using var table = ImRaii.Table("Nearby Objects", 4, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders);
+            if (!table.Success)
+                return;
+            ImGui.TableSetupColumn("Name");
+            ImGui.TableSetupColumn("ID");
+            ImGui.TableSetupColumn("Type");
+            ImGui.TableSetupColumn("Distance");
+            ImGui.TableHeadersRow();
+
+            foreach (var obj in Svc.Objects.OrderBy(x => Player.DistanceTo(x.Position)))
+            {
+                var name = obj.Name.ToString();
+                var id = obj.BaseId.ToString();
+                if (objectSearch != string.Empty && !name.Contains(objectSearch, StringComparison.OrdinalIgnoreCase) && !id.Contains(objectSearch))
+                    continue;
+
+                // These two are the collection points
+                var isCollectionPoint = obj.BaseId is 2014616 or 2014618;
+                using var color = ImRaii.PushColor(ImGuiCol.Text, MissionUi.Green, isCollectionPoint);
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                ImGui.TextUnformatted(name);
+                ImGui.TableNextColumn();
+                ImGui.TextUnformatted(id);
+                ImGui.TableNextColumn();
+                ImGui.TextUnformatted($"{obj.ObjectKind}");
+                ImGui.TableNextColumn();
+                ImGui.TextUnformatted($"{Player.DistanceTo(obj.Position):N2}");
+            }
+        }
+
+        private static void PrintGatheringPoint()
+        {
+            var gatheringPoint = Player.Object?.TargetObject;
+            if (gatheringPoint is null)
+            {
+                Svc.Chat.Print("No GatheringPoint targeted.");
+                return;
+            }
+
+            var nodeId = gatheringPoint.BaseId;
+            var position = gatheringPoint.Position;
+            var gatheringType = Player.Job == Job.MIN ? 2 : 3;
+            var nodeSet = CosmicInfo.Missions.TryGetValue(CosmicHelper.CurrentLunarMission, out var mission) ? mission.MapInfo.MapPosition : Vector2.Zero;
+
+            // In cosmic zone use where you are; otherwise Sinus so clipboard export still works.
+            var zoneId = PlayerHelper.IsInCosmicZone()
+                ? Player.Territory.RowId
+                : MoonRegistery.Sinus.TerritoryId;
+            string info = $"new GathNodeInfo\n{{\n    ZoneId = {zoneId},\n    NodeId = {nodeId},\n    Position = new Vector3({position.X}f, {position.Y}f, {position.Z}f),\n    LandZone = new Vector3({position.X}f, {position.Y}f, {position.Z}f),\n    GatheringType = {gatheringType},\n    NodeSet = {nodeSet}\n}}";
+
+            ImGui.SetClipboardText(info);
+            Svc.Chat.Print(info);
+        }
+
+        #endregion
+
+        #region Unlocks
+
+        private static readonly Dictionary<uint, uint> ManipClassInfo = new()
+        {
+            [8] = 4574,
+            [9] = 4575,
+            [10] = 4576,
+            [11] = 4577,
+            [12] = 4578,
+            [13] = 4579,
+            [14] = 4580,
+            [15] = 4581,
+        };
+
+        public static unsafe void DrawUnlocks()
+        {
+            if (!Player.Available)
+            {
+                ImGui.Text("You're not logged in (or it's still loading)");
+                return;
+            }
+
+            ImGui.Text($"Collectables unlocked on this character: {QuestCheck.CollectablesUnlocked()}");
+            ImGui.Text($"Reduction unlocked: {QuestCheck.ReductionUnlocked()}");
+
+            ImGui.Separator();
+            ImGui.Text("Manipulation");
+            PlayerHelper.UpdateHasManip();
+            using (var table = ImRaii.Table("Manipulation", 4, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders))
+            {
+                if (table.Success)
+                {
+                    ImGui.TableSetupColumn("JobId");
+                    ImGui.TableSetupColumn("Action Status");
+                    ImGui.TableSetupColumn("Unlocked");
+                    ImGui.TableSetupColumn("What ICE thinks");
+                    ImGui.TableHeadersRow();
+
+                    foreach (var job in ManipClassInfo)
                     {
-                        // Find the actual inventory slot and use it directly
-                        var inventoryManager = InventoryManager.Instance();
-                        var inventoryTypes = new[]
-                        {
-                                InventoryType.Inventory1, InventoryType.Inventory2,
-                                InventoryType.Inventory3, InventoryType.Inventory4
-                            };
-
-                        foreach (var invType in inventoryTypes)
-                        {
-                            var container = inventoryManager->GetInventoryContainer(invType);
-                            if (container == null) continue;
-
-                            for (int i = 0; i < container->Size; i++)
-                            {
-                                var item = container->GetInventorySlot(i);
-                                if (item == null) continue;
-                                if (item->ItemId == baseId && (hq == false || item->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality)))
-                                {
-                                    IceLogging.Verbose($"We're using a cordial: ID: {cordial.Key} | Name: {cordial.Value.Name}", tag);
-                                    // AgentInventoryContext.Instance()->UseItem(item->ItemId, invType, (uint)i, 0);
-                                    return true;
-                                }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        IceLogging.Verbose($"{cordial.Value.Name} | Count: {amount}");
+                        // 573 | Not unlocked???
+                        // 574 | Is unlocked
+                        // 586 | Is unlocked for current class/ready to use
+                        var status = ActionManager.Instance()->GetActionStatus(ActionType.Action, job.Value, checkRecastActive: false, checkCastingActive: false);
+                        ImGui.TableNextRow();
+                        ImGui.TableNextColumn();
+                        ImGui.Text($"{job.Key}");
+                        ImGui.TableNextColumn();
+                        ImGui.Text($"{status}");
+                        ImGui.TableNextColumn();
+                        ImGui.Text($"{status is 574 or 586}");
+                        ImGui.TableNextColumn();
+                        ImGui.Text(PlayerHelper.ManipClassInfo.TryGetValue(job.Key, out var known) ? $"{known.HasUnlocked}" : "-");
                     }
                 }
             }
-            else
-            {
-                if (IceThrottler.Throttle("Cordial Busy"))
-                    IceLogging.Debug("Player is busy, skipping cordial check", tag);
-                return false;
-            }
-            return false;
+
+            var canUseSkill = ActionManager.Instance()->GetActionStatus(ActionType.Action, 272, checkRecastActive: false, checkCastingActive: false);
+            ImGui.Text($"Skill Status [272]: {canUseSkill}");
         }
+
+        #endregion
     }
 }

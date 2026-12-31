@@ -14,7 +14,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
             foreach (var item in classInfo)
             {
-                using var tabItem = ImRaii.TabItem($"Job {item.Key}");
+                using var tabItem = ImRaii.TabItem($"{Ui_RelicInfo.jobOptions.First(x => x.Id == item.Key).Name}###Job{item.Key}");
                 if (!tabItem) continue;
 
                 ImGui.Text($"Score: {item.Value.Score}");

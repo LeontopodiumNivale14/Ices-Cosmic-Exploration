@@ -38,9 +38,10 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                     ImGui.TableNextColumn();
                     ImGui.Text($"{missionId}");
 
+                    // Null if we're not on a mission
                     if (CosmicInfo.Missions.TryGetValue(missionId, out var mission))
                     {
-                        ImGui.TableNextColumn();
+                        ImGui.TableNextRow();
                         ImGui.TableSetColumnIndex(0);
                         ImGui.Text("Current Score:");
                         ImGui.TableNextColumn();
@@ -62,7 +63,8 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                         ImGui.TableNextColumn();
                         ImGui.Text($"{CosmicHandler.IsMissionTimedOut()}");
                     }
-                    else if (mission.Attributes.HasFlag(MissionAttributes.Critical))
+                    
+                    if (mission != null && mission.Attributes.HasFlag(MissionAttributes.Critical))
                     {
                         ImGui.TableNextRow();
                         ImGui.TableSetColumnIndex(0);
@@ -72,7 +74,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
                         ImGui.Text($"{x.CriticalScore}");
                     }
                     
-                    if (mission.Attributes.HasFlag(MissionAttributes.Fish))
+                    if (mission != null && mission.Attributes.HasFlag(MissionAttributes.Fish))
                     {
                         ImGui.TableNextRow();
                         ImGui.TableSetColumnIndex(0);
@@ -130,13 +132,16 @@ namespace ICE.Ui.Debug_Tabs.Debug_Hud
 
                     var wks = WKSManager.Instance();
                     if (wks == null)
+                    {
+                        ImGui.EndTable();
                         return;
+                    }
 
                     var scores = wks->State.Scores;
 
                     ImGui.TableNextRow();
                     ImGui.TableSetColumnIndex(0);
-                    ImGui.Text("Score 1");
+                    ImGui.Text("Score count");
                     ImGui.TableNextColumn();
                     ImGui.Text($"{scores.Length}");
 

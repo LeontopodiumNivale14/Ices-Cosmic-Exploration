@@ -14,6 +14,8 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
         public static unsafe void Draw()
         {
+            DebugWindow.Header("From the marker sheet");
+            ImGui.SetNextItemWidth(125);
             ImGui.InputInt("TableId", ref TableRow);
 
             var MapInfo = ExcelHelper.MarkerSheet;
@@ -22,9 +24,15 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             {
                 var agent = AgentMap.Instance();
 
-                int _x = MapInfo.GetRow((uint)TableRow).X - 1024;
-                int _y = MapInfo.GetRow((uint)TableRow).Y - 1024;
-                int _radius = MapInfo.GetRow((uint)TableRow).Radius;
+                if (!MapInfo.TryGetRow((uint)TableRow, out var marker))
+                {
+                    IceLogging.Warning($"There's no marker {TableRow} in the sheet");
+                    return;
+                }
+
+                int _x = marker.X - 1024;
+                int _y = marker.Y - 1024;
+                int _radius = marker.Radius;
                 IceLogging.Debug($"X: {_x} Y: {_y} Radius: {_radius}");
 
                 // In cosmic zone use where you are; otherwise Sinus so debug tools still work out of hub.
@@ -33,6 +41,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                     : MoonRegistery.Sinus.TerritoryId;
                 Utils.SetGatheringRing(territoryId, _x, _y, _radius);
             }
+            DebugWindow.Header("From coords");
             ImGui.SetNextItemWidth(125);
             ImGui.InputInt("Map X (Sheet)", ref posX);
             ImGui.SameLine();
@@ -41,6 +50,9 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             ImGui.SameLine();
             ImGui.SetNextItemWidth(125);
             ImGui.InputInt("Map Radius", ref posRadius);
+            // The sheet counts from the corner of the map, everything else from the middle
+            if (ImGui.Button("Same, but X/Y are already from the middle"))
+                Utils.SetGatheringRing(AgentMap.Instance()->CurrentTerritoryId, posX, posY, posRadius);
             if (ImGui.Button($"Test Map Marker from coords"))
             {
                 var agent = AgentMap.Instance();

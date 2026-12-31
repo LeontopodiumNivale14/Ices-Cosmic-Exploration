@@ -36,8 +36,11 @@ public sealed class MappingTheRealmIPC
     [IceIPC] public readonly Func<bool> IsReady;
     [IceIPC] public readonly Func<bool> IsPathing;
     [IceIPC] public readonly Func<string> GetNavigationStatus;
+    [IceIPC] public readonly Func<(uint TerritoryId, bool GroundReady, bool FlightReady, bool JumpsReady, bool IsBuilding, float Progress)> GetMeshStatus;
 
     [IceIPC("Stop")] private readonly Action StopIpc;
+    [IceIPC("GetFloor")] private readonly Func<Vector3, bool, float, Vector3?> FloorIpc;
+    [IceIPC("GetWalkableGrid")] private readonly Func<Vector3, float, float, CancellationToken, Task<(Vector2 Origin, int Size, float[] Heights)?>> WalkableGridIpc;
     [IceIPC] private readonly Func<Vector3, Vector3, bool, CancellationToken, Task<Vector3[]>> CalculatePath;
     [IceIPC] private readonly Func<Vector3, bool, Task> MoveTo;
     [IceIPC] private readonly Func<uint, Vector3, float, bool, MovementOptions?, Task> PathToArea;
@@ -64,6 +67,16 @@ public sealed class MappingTheRealmIPC
             }
         }
     }
+
+    /// <summary>Highest ground at or under a point that you can get to, null if there's none</summary>
+    public Vector3? GetFloor(Vector3 point, float radius) => FloorIpc(point, false, radius);
+
+    /// <summary>
+    /// Ground heights around a point, row by row (z * Size + x), measured in the middle of each cell. NaN where there's no ground.<br></br>
+    /// With several floors it's the one closest to the center's height. Doesn't care whether you can get there. Null when the mesh isn't ready.
+    /// </summary>
+    public Task<(Vector2 Origin, int Size, float[] Heights)?> GetWalkableGridAsync(Vector3 center, float radius, float cellSize, CancellationToken token) =>
+        WalkableGridIpc(center, radius, cellSize, token);
 
     public Task<Vector3[]> CalculatePathAsync(Vector3 from, Vector3 to, CancellationToken token = default) =>
         CalculatePath(from, to, false, token);
