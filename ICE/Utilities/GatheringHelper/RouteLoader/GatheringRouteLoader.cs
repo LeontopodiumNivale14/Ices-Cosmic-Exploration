@@ -26,93 +26,187 @@ public static class GatheringRouteLoader
 
     public static Dictionary<uint, GatheringRoute> LoadedRoutes = new();
 
+    /// <summary>Every node of a planet, by territory. The routes point to the same nodes, so editing one there changes it here too</summary>
+    public static Dictionary<uint, TerritoryNodes> LoadedNodes = new();
+
 
     // ── Loading ──────────────────────────────────────────────────────────────
 
     public static void LoadAllRoutes() => LoadAllRoutes(GetBasePath());
 
     /// <summary>
-    /// Loads the embedded routes plus any on disk under <paramref name="basePath"/>.<br></br>
+    /// Loads the embedded routes and nodes, plus any on disk under <paramref name="basePath"/>.<br></br>
     /// Safe to call off the game thread: it doesn't read the config (resolve the path on the game thread first)
-    /// and it swaps <see cref="LoadedRoutes"/> in one assignment, so readers never see a half-built dictionary.
+    /// and it only swaps in <see cref="LoadedRoutes"/> once everything is done, so readers never see a half-built dictionary.
     /// </summary>
     public static void LoadAllRoutes(string basePath)
     {
-        var _cache = new Dictionary<uint, GatheringRoute>();
+        var routes = new Dictionary<uint, GatheringRoute>();
+        var nodes = new Dictionary<uint, TerritoryNodes>();
 
-        LoadEmbeddedRoutes(_cache);
-        LoadDiskRoutes(_cache, basePath);
+        LoadEmbedded(routes, nodes);
+        LoadDisk(routes, nodes, basePath);
 
-        IceLog.Information($"Loaded {_cache.Count} gathering routes");
-        LoadedRoutes = _cache;
+        foreach (var route in routes.Values)
+            FillNodes(route, nodes);
+
+        IceLog.Information($"Loaded {routes.Count} gathering routes, {nodes.Values.Sum(x => x.Nodes.Count)} nodes");
+        LoadedNodes = nodes;
+        LoadedRoutes = routes;
     }
 
-    private static void LoadEmbeddedRoutes(Dictionary<uint, GatheringRoute> target)
+    private static void LoadEmbedded(Dictionary<uint, GatheringRoute> routes, Dictionary<uint, TerritoryNodes> nodes)
     {
         var assembly = Assembly.GetExecutingAssembly();
-        var resources = assembly.GetManifestResourceNames()
-            .Where(r => r.Contains("GatherRoutes") && r.EndsWith(".json"));
 
-        foreach (var resourceName in resources)
+        foreach (var resourceName in assembly.GetManifestResourceNames().Where(r => r.EndsWith(".json")))
         {
+            bool isRoute = resourceName.Contains(".GatherRoutes.Routes.");
+            bool isNodes = resourceName.Contains(".GatherRoutes.Nodes.");
+            if (!isRoute && !isNodes)
+                continue;
+
             try
             {
                 using var stream = assembly.GetManifestResourceStream(resourceName)!;
                 using var reader = new StreamReader(stream);
-                var route = JsonSerializer.Deserialize<GatheringRoute>(reader.ReadToEnd(), ReadOptions);
+                var json = reader.ReadToEnd();
 
-                if (route == null) continue;
-
-                if (target.ContainsKey(route.RouteId))
+                if (isNodes)
                 {
-                    IceLog.Warning($"Duplicate route_id {route.RouteId} in {resourceName}, skipping");
+                    if (JsonSerializer.Deserialize<TerritoryNodes>(json, ReadOptions) is { } territory)
+                        MergeNodes(nodes, territory);
                     continue;
                 }
 
-                target[route.RouteId] = route;
-                IceLog.Verbose($"Embedded route {route.RouteId} loaded");
+                var route = JsonSerializer.Deserialize<GatheringRoute>(json, ReadOptions);
+                if (route == null) continue;
+
+                if (!routes.TryAdd(route.RouteId, route))
+                    IceLog.Warning($"Duplicate routeId {route.RouteId} in {resourceName}, skipping");
             }
             catch (Exception ex)
             {
-                IceLog.Error($"Failed to load embedded route {resourceName}: {ex.Message}");
+                IceLog.Error($"Failed to load embedded {resourceName}: {ex.Message}");
             }
         }
     }
 
-    private static void LoadDiskRoutes(Dictionary<uint, GatheringRoute> target, string basePath)
+    private static void LoadDisk(Dictionary<uint, GatheringRoute> routes, Dictionary<uint, TerritoryNodes> nodes, string basePath)
     {
         if (!Directory.Exists(basePath))
             return;
 
-        var files = Directory.GetFiles(basePath, "*.json", SearchOption.AllDirectories);
-        int loaded = 0, overridden = 0;
+        var newRoutes = new List<GatheringRoute>();
+        var newNodes = new List<TerritoryNodes>();
+        int loaded = 0, overridden = 0, old = 0;
 
-        foreach (var file in files)
+        void AddRoute(GatheringRoute route)
+        {
+            if (routes.ContainsKey(route.RouteId)) overridden++;
+            else loaded++;
+
+            routes[route.RouteId] = route;
+        }
+
+        foreach (var file in Directory.GetFiles(basePath, "*.json", SearchOption.AllDirectories))
         {
             try
             {
-                var route = JsonSerializer.Deserialize<GatheringRoute>(
-                    File.ReadAllText(file), ReadOptions);
+                var json = File.ReadAllText(file);
 
-                if (route == null) continue;
+                // Goes by what's inside of the file, so it doesn't matter which folder it's in
+                switch (GetFileType(json))
+                {
+                    case FileType.OldRoute:
+                        var oldRoute = JsonSerializer.Deserialize<OldRouteFile>(json, ReadOptions)!;
+                        // An empty one was only waiting for nodes to be added, so it shouldn't replace a real route
+                        if (oldRoute.Nodes is not { Count: > 0 } && routes.ContainsKey(oldRoute.RouteId))
+                            break;
 
-                bool isOverride = target.ContainsKey(route.RouteId);
-                target[route.RouteId] = route;
+                        MergeNodes(nodes, oldRoute.ToNodes());
+                        AddRoute(oldRoute.ToRoute());
+                        old++;
+                        break;
 
-                if (isOverride) overridden++;
-                else loaded++;
+                    case FileType.Route:
+                        newRoutes.Add(JsonSerializer.Deserialize<GatheringRoute>(json, ReadOptions)!);
+                        break;
+
+                    case FileType.Nodes:
+                        newNodes.Add(JsonSerializer.Deserialize<TerritoryNodes>(json, ReadOptions)!);
+                        break;
+                }
             }
             catch (Exception ex)
             {
-                IceLog.Error($"Failed to load route {file}: {ex.Message}");
+                IceLog.Error($"Failed to load {file}: {ex.Message}");
             }
         }
 
-        IceLog.Information($"Loaded {loaded} disk routes, {overridden} overrides from {basePath}");
+        // These go last, so they win from an old file that's still sitting there
+        foreach (var territory in newNodes)
+            MergeNodes(nodes, territory);
+        foreach (var route in newRoutes)
+            AddRoute(route);
+
+        IceLog.Information($"Loaded {loaded} disk routes, {overridden} overrides ({old} in the old format) from {basePath}");
+    }
+
+    private enum FileType { Unknown, OldRoute, Route, Nodes }
+
+    private static FileType GetFileType(string json)
+    {
+        using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        var root = doc.RootElement;
+
+        if (root.ValueKind != JsonValueKind.Object) return FileType.Unknown;
+        if (root.TryGetProperty("route_id", out _)) return FileType.OldRoute;
+        if (root.TryGetProperty("routeId", out _)) return FileType.Route;
+        if (root.TryGetProperty("nodes", out _)) return FileType.Nodes;
+        return FileType.Unknown;
+    }
+
+    /// <summary>Goes node by node instead of replacing the whole planet, so a file you've saved can't hide nodes that got added to the plugin later</summary>
+    private static void MergeNodes(Dictionary<uint, TerritoryNodes> target, TerritoryNodes source)
+    {
+        if (!target.TryGetValue(source.TerritoryId, out var territory))
+        {
+            target[source.TerritoryId] = source;
+            return;
+        }
+
+        foreach (var node in source.Nodes)
+            SetNode(territory, node);
+    }
+
+    private static void SetNode(TerritoryNodes territory, NodeInfo node)
+    {
+        var index = territory.Nodes.FindIndex(x => x.NodeId == node.NodeId);
+        if (index >= 0)
+            territory.Nodes[index] = node;
+        else
+            territory.Nodes.Add(node);
+    }
+
+    private static void FillNodes(GatheringRoute route, Dictionary<uint, TerritoryNodes> nodes)
+    {
+        nodes.TryGetValue(route.TerritoryId, out var territory);
+        route.Nodes = new();
+
+        foreach (var id in route.NodeIds)
+        {
+            var node = territory?.Nodes.FirstOrDefault(x => x.NodeId == id);
+            if (node is { Locations.Count: > 0 })
+                route.Nodes.Add(node);
+            else
+                IceLog.Warning($"Route {route.RouteId}: no data for node {id}, skipping it");
+        }
     }
 
     // ── Saving ───────────────────────────────────────────────────────────────
 
+    /// <summary>Saves the route, and the file with all of the planet's nodes that goes with it</summary>
     public static void SaveRoute(GatheringRoute route)
     {
         if (!MoonRegistery.TryGetMoon(route.TerritoryId, out var moon))
@@ -121,14 +215,32 @@ public static class GatheringRouteLoader
             return;
         }
 
-        var dir = Path.Combine(GetBasePath(), $"{moon.TerritoryId}_{moon.DisplayName}");
-        Directory.CreateDirectory(dir);
+        var planet = $"{moon.TerritoryId} - {moon.DisplayName}";
+        var routeDir = Path.Combine(GetBasePath(), "Routes", planet);
+        var nodeDir = Path.Combine(GetBasePath(), "Nodes");
+        Directory.CreateDirectory(routeDir);
+        Directory.CreateDirectory(nodeDir);
 
-        var path = Path.Combine(dir, $"route_{route.RouteId}.json");
-        route.DateModified = DateTime.UtcNow;
+        route.ZoneName = moon.DisplayName;
+        route.NodeIds = route.Nodes.Select(x => x.NodeId).ToList();
+        route.LastUpdated = DateTime.UtcNow.ToString("O");
 
+        // Nodes first, a route without its nodes is no use
+        if (route.Nodes.Count > 0)
+        {
+            if (!LoadedNodes.TryGetValue(route.TerritoryId, out var territory))
+                LoadedNodes[route.TerritoryId] = territory = new() { TerritoryId = route.TerritoryId };
+
+            territory.ZoneName = moon.DisplayName;
+            foreach (var node in route.Nodes)
+                SetNode(territory, node);
+            territory.Nodes = territory.Nodes.OrderBy(x => x.NodeId).ToList();
+
+            File.WriteAllText(Path.Combine(nodeDir, $"{planet}.json"), JsonSerializer.Serialize(territory, WriteOptions));
+        }
+
+        var path = Path.Combine(routeDir, $"{route.RouteId}.json");
         File.WriteAllText(path, JsonSerializer.Serialize(route, WriteOptions));
-        LoadedRoutes[route.RouteId] = route;
 
         IceLog.Verbose($"Saved route {route.RouteId} -> {path}");
         LoadAllRoutes();
@@ -138,7 +250,7 @@ public static class GatheringRouteLoader
 
     /// <summary>
     /// Creates stub route files for any gathering missions in CosmicInfo.Missions
-    /// that don't already have a route file. Node is left null until captured in-mission.
+    /// that don't already have a route file. It has no nodes until they're captured in-mission.
     /// </summary>
     public static HashSet<uint> CreateMissingStubs(bool dryRun = false)
     {
@@ -162,8 +274,7 @@ public static class GatheringRouteLoader
                 RouteId = info.MapInfo.GatherKey,
                 TerritoryId = info.MapInfo.TerritoryId,
                 GatheringJobId = jobId,
-                Author = string.IsNullOrWhiteSpace(C.AuthorName) ? "Ice" : C.AuthorName,
-                Nodes = null
+                Author = string.IsNullOrWhiteSpace(C.AuthorName) ? "Ice" : C.AuthorName
             };
 
             if (!dryRun)
@@ -186,7 +297,7 @@ public static class GatheringRouteLoader
         return routes.TryGetValue(routeId, out var route) ? route : null;
     }
 
-    public static bool HasNode(uint routeId) => GetRoute(routeId)?.Nodes is { Count: > 0 };
+    public static bool HasNode(uint routeId) => GetRoute(routeId)?.Nodes.Count > 0;
 
     public static List<GatheringRoute> GetRoutesForTerritory(uint territoryId) =>
         LoadedRoutes.Values.Where(r => r.TerritoryId == territoryId).ToList();
@@ -195,25 +306,10 @@ public static class GatheringRouteLoader
         LoadedRoutes.Values.Where(r => r.GatheringJobId == jobId).ToList();
 
     public static List<GatheringRoute> GetIncompleteRoutes() =>
-        LoadedRoutes.Values.Where(r => r.Nodes is null or { Count: 0 }).ToList();
+        LoadedRoutes.Values.Where(r => r.Nodes.Count == 0).ToList();
 
-    public static List<uint> AddedNodes()
-    {
-        List<uint> nodeIds = new();
-
-        foreach (var route in LoadedRoutes)
-        {
-            if (route.Value.Nodes != null)
-            {
-                foreach (var node in route.Value.Nodes)
-                {
-                    if (!nodeIds.Contains(node.NodeId))
-                        nodeIds.Add(node.NodeId);
-                }
-            }
-        }
-        return nodeIds;
-    }
+    public static List<uint> AddedNodes() =>
+        LoadedRoutes.Values.SelectMany(r => r.Nodes).Select(n => n.NodeId).Distinct().ToList();
 
     // ── Internals ────────────────────────────────────────────────────────────
 

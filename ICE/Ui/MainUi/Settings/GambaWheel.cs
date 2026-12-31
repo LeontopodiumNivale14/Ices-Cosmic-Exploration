@@ -1,235 +1,188 @@
 ﻿using Dalamud.Interface.Utility;
+using Dalamud.Interface.Utility.Raii;
+using ICE.Ui.MainUi.MissionPages;
 using ICE.Utility_Ex;
-using Lumina.Excel.Sheets;
 using static ICE.ConfigFiles.Config;
 
-namespace ICE.Ui.MainUi.Settings
+namespace ICE.Ui.MainUi.Settings;
+
+/// <summary>Gamble tab: when it goes to the wheel, and how much you want each of the items on it</summary>
+internal static class GambaWheel
 {
-    internal class GambaWheel
+    private static GambaType? Kind;
+    private static bool HideUnlocked;
+
+    public static void Draw()
     {
-        private static bool gambaEnabled = C.GambaEnabled;
-        private static int gambaDelay = C.GambaDelay;
-        private static int gambaCreditsMinimum = C.GambaCreditsMinimum;
-        private static bool gambaPreferSmallerWheel = C.GambaPreferSmallerWheel;
-
-        public static unsafe void Draw_Old()
+        int? credits = null;
+        var unit = "planet credits";
+        if (MoonRegistery.TryGetMoon(Player.Territory.RowId, out var moon))
         {
-            if (ImGui.Checkbox("Enable Auto Gamba", ref gambaEnabled))
-            {
-                C.GambaEnabled = gambaEnabled;
-                C.Save();
-            }
-            IceGui.HelpMarker("If you want to let it auto select the wheels and gamba, enable this. If you want to not auto run when you're running the gamble wheel, disable this.");
-            ImGui.SetNextItemWidth(150);
-            if (ImGui.SliderInt("Mininum credits to keep", ref gambaCreditsMinimum, 0, 10000))
-            {
-                C.GambaCreditsMinimum = gambaCreditsMinimum;
-                C.SaveDebounced();
-            }
-            bool gambaBetween = C.GambaBetweenRuns;
-            if (ImGui.Checkbox("Gamble Between Runs", ref gambaBetween))
-            {
-                C.GambaBetweenRuns = gambaBetween;
-                C.Save();
-            }
+            PlayerHelper.GetItemCount(moon.PlanetCreditItemId, out var count);
+            credits = count;
+            unit = $"{moon.DisplayName} credits";
+        }
+
+        // Older settings can have a higher minimum than when it goes. One spin still needs to fit in there
+        var goAt = Math.Max(C.GambaAtAmount, C.GambaCreditsMinimum + Task_Gamba.SpinCost);
+        Spending.Header("Gamble between missions", C.GambaBetweenRuns, x => C.GambaBetweenRuns = x,
+            "Goes to the wheel once you have enough credits of the planet that you're on, and keeps spinning until you're down to what you want to keep",
+            credits, goAt, unit, "Goes to the wheel", credits == null ? "Every planet has its own credits, so this shows up once you're on one" : string.Empty,
+            DrawAmounts, DrawOptions);
+
+        var scale = ImGuiHelpers.GlobalScale;
+        var avail = ImGui.GetContentRegionAvail();
+        if (avail.X >= 760f * scale)
+        {
+            var wheelWidth = MathF.Min(360f * scale, avail.X * 0.36f);
+            var height = MathF.Max(avail.Y, 300f * scale);
+            DrawWeights(new Vector2(avail.X - wheelWidth - ImGui.GetStyle().ItemSpacing.X, height));
             ImGui.SameLine();
-            GambaSlider();
-            ImGui.SetNextItemWidth(150);
-            if (ImGui.SliderInt("Gamba Delay", ref gambaDelay, 50, 2000))
+            DrawWheels(new Vector2(0, height));
+        }
+        else
+        {
+            Spending.Panel("Wheels", DrawWheelInfo);
+            DrawWeights(new Vector2(0, MathF.Max(ImGui.GetContentRegionAvail().Y, 300f * scale)));
+        }
+    }
+
+    private static void DrawAmounts()
+    {
+        Spending.Slider("Go when I have", C.GambaAtAmount, 1000, 10000, 1000, x =>
+        {
+            C.GambaAtAmount = x;
+            C.GambaCreditsMinimum = Math.Min(C.GambaCreditsMinimum, x - Task_Gamba.SpinCost);
+        });
+        Spending.Slider("Always keep", C.GambaCreditsMinimum, 0, C.GambaAtAmount - Task_Gamba.SpinCost, 100, x => C.GambaCreditsMinimum = x,
+            $"It stops spinning before it goes under this. One spin is {Task_Gamba.SpinCost:N0}, so this can only go up to {Task_Gamba.SpinCost:N0} less than when it goes");
+    }
+
+    private static void DrawOptions()
+    {
+        Spending.Toggle("Also play when I open it", C.GambaEnabled, x => C.GambaEnabled = x,
+            "Starts by itself when you open the wheel yourself. Turn it off if you want to do those spins on your own");
+        Spending.Toggle("Prefer the smaller wheel", C.GambaPreferSmallerWheel, x => C.GambaPreferSmallerWheel = x,
+            "Goes by the average weight of a wheel instead of the total, so the one with less items on it wins more often");
+    }
+
+    private static void DrawWeights(Vector2 size)
+    {
+        using var child = ImRaii.Child("##Weights", size, true);
+        if (!child.Success)
+            return;
+
+        ImGui.AlignTextToFramePadding();
+        Theme_Colors.HeaderText("What do you want the most?");
+        ImGui.SameLine();
+        ImGui.TextDisabled("Higher weight = wants it more");
+
+        Spending.KindChips(ref Kind, C.GambaItemWeights.Select(x => x.Type).Distinct().OrderBy(x => x));
+
+        ImGui.Checkbox("Hide what I've already unlocked", ref HideUnlocked);
+        MissionUi.NextItem(MissionUi.ButtonWidth("Set unlocked to 0"));
+        if (Spending.CtrlButton("Set unlocked to 0", "Everything that you've unlocked goes to a weight of 0, no matter what's being shown"))
+        {
+            foreach (var item in C.GambaItemWeights.Where(x => Spending.Unlocked(x.ItemId) == true))
+                item.Weight = 0;
+            C.Save();
+        }
+        MissionUi.NextItem(MissionUi.ButtonWidth("Reset weights"));
+        if (Spending.CtrlButton("Reset weights", "Puts all of the weights back to how they were"))
+            Task_Gamba.EnsureGambaWeightsInitialized(true);
+
+        using var table = ImRaii.Table("##WeightItems", 3, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.ScrollY | ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.NoSavedSettings,
+            new Vector2(0, MathF.Max(ImGui.GetContentRegionAvail().Y, 160f * ImGuiHelpers.GlobalScale)));
+        if (!table.Success)
+            return;
+        ImGui.TableSetupColumn("Item", ImGuiTableColumnFlags.WidthStretch);
+        ImGui.TableSetupColumn("Unlocked");
+        ImGui.TableSetupColumn("Weight");
+        ImGui.TableSetupScrollFreeze(0, 1);
+        ImGui.TableHeadersRow();
+
+        foreach (var item in C.GambaItemWeights.OrderBy(x => x.Type).ThenBy(x => x.ItemId))
+        {
+            var unlocked = Spending.Unlocked(item.ItemId);
+            if ((Kind != null && item.Type != Kind) || (HideUnlocked && unlocked == true))
+                continue;
+
+            using var id = ImRaii.PushId((int)item.ItemId);
+            ImGui.TableNextRow();
+
+            ImGui.TableNextColumn();
+            Spending.ItemIcon(item.ItemId);
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(Spending.ItemName(item.ItemId));
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip(Spending.ItemName(item.ItemId));
+
+            ImGui.TableNextColumn();
+            ImGui.AlignTextToFramePadding();
+            if (unlocked == true)
+                IceGui.Text(MissionUi.Green, "Yes");
+            else
+                ImGui.TextUnformatted(unlocked == null ? "-" : "No");
+
+            ImGui.TableNextColumn();
+            ImGui.SetNextItemWidth(120f * ImGuiHelpers.GlobalScale);
+            var weight = item.Weight;
+            if (ImGui.InputInt("##weight", ref weight, 5, 25))
             {
-                C.GambaDelay = gambaDelay;
+                item.Weight = weight;
                 C.SaveDebounced();
-            }
-
-            if (ImGui.Checkbox("Prefer smaller wheel", ref gambaPreferSmallerWheel))
-            {
-                C.GambaPreferSmallerWheel = gambaPreferSmallerWheel;
-                C.Save();
-            }
-            IceGui.HelpMarker("This will make the Gamba prefer wheels with less items.");
-
-            if (PlayerHelper.IsInCosmicZone())
-            {
-                var territory = Player.Territory.RowId;
-                if (MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
-                {
-                    PlayerHelper.GetItemCount(itemId, out var credits);
-                    ImGui.Text($"Current location: {territory} | Currency Amount: {credits}");
-                }
-            }
-
-            ImGui.Separator();
-            ImGui.TextUnformatted("Configure the weights for each item in the Gamba. Higher weight = more desirable.");
-            ImGui.Spacing();
-            foreach (GambaType type in Enum.GetValues(typeof(GambaType)))
-            {
-                var itemsType = C.GambaItemWeights.Where(x => x.Type == type).OrderBy(x => x.ItemId).ToList();
-                if (itemsType.Count == 0) continue;
-                if (ImGui.TreeNodeEx($"{type} ({itemsType.Count})##gamba_type_{type}", ImGuiTreeNodeFlags.DefaultOpen))
-                {
-                    ImGui.Indent();
-                    foreach (var gamba in itemsType)
-                    {
-                        var itemName = Svc.Data.GetExcelSheet<Item>().GetRowOrDefault(gamba.ItemId)?.Name.ToString() ?? $"#{gamba.ItemId}";
-                        int weight = gamba.Weight;
-                        ImGui.SetNextItemWidth(120f);
-                        if (ImGui.InputInt($"[{gamba.ItemId}] {itemName}##gamba_weight", ref weight))
-                        {
-                            gamba.Weight = weight;
-                            C.Save();
-                        }
-                    }
-                    ImGui.Unindent();
-                    ImGui.TreePop();
-                }
-            }
-            if (ImGui.Button("Reset Weights"))
-            {
-                Task_Gamba.EnsureGambaWeightsInitialized(true);
             }
         }
+    }
 
-        public static unsafe void Draw()
+    private static void DrawWheels(Vector2 size)
+    {
+        using var child = ImRaii.Child("##Wheels", size, true);
+        if (child.Success)
+            DrawWheelInfo();
+    }
+
+    private static void DrawWheelInfo()
+    {
+        Theme_Colors.HeaderText("Which wheel it takes");
+        if (!GenericHelpers.TryGetAddonMaster<AddonMaster.WKSLottery>("WKSLottery", out var gamba) || !gamba.IsAddonReady)
         {
-            bool gambaEnabled = C.GambaEnabled;
-            if (ImGui.Checkbox("Enable Auto Gamba Wheel", ref gambaEnabled))
-            {
-                C.GambaEnabled = gambaEnabled;
-                C.Save();
-            }
-            IceGui.HelpMarker("If you want to let it auto select the wheels and gamba, enable this. If you want to not auto run when you're running the gamble wheel, disable this.");
-            ImGui.SetNextItemWidth(150);
-            if (ImGui.SliderInt("Mininum credits to keep", ref gambaCreditsMinimum, 0, 10000))
-            {
-                C.GambaCreditsMinimum = gambaCreditsMinimum;
-                C.SaveDebounced();
-            }
-            bool gambaBetween = C.GambaBetweenRuns;
-            if (ImGui.Checkbox("Gamble Between Runs", ref gambaBetween))
-            {
-                C.GambaBetweenRuns = gambaBetween;
-                C.Save();
-            }
-            GambaSlider();
-            ImGui.SetNextItemWidth(150);
-            if (ImGui.SliderInt("Gamba Delay", ref gambaDelay, 50, 2000))
-            {
-                C.GambaDelay = gambaDelay;
-                C.SaveDebounced();
-            }
-
-            if (ImGui.Checkbox("Prefer smaller wheel", ref gambaPreferSmallerWheel))
-            {
-                C.GambaPreferSmallerWheel = gambaPreferSmallerWheel;
-                C.Save();
-            }
-            IceGui.HelpMarker("This will make the Gamba prefer wheels with less items.");
-
-            if (PlayerHelper.IsInCosmicZone())
-            {
-                var territory = Player.Territory.RowId;
-                if (MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
-                {
-                    PlayerHelper.GetItemCount(itemId, out var credits);
-                    ImGui.Text($"Current location: {territory} | Currency Amount: {credits}");
-                }
-            }
-
-            ImGui.Separator();
-            ImGui.TextUnformatted("Configure the weights for each item in the Gamba. Higher weight = more desirable.");
-
-            if (ImGui.Button("Reset Weights"))
-            {
-                Task_Gamba.EnsureGambaWeightsInitialized(true);
-            }
-
-            if (ImGui.BeginTabBar("Gamba Item Tabs"))
-            {
-                foreach (GambaType type in Enum.GetValues(typeof(GambaType)))
-                {
-                    var itemsType = C.GambaItemWeights.Where(x => x.Type == type).OrderBy(x => x.ItemId).ToList();
-                    if (itemsType.Count == 0) continue;
-
-                    if (ImGui.BeginTabItem($"{type.ToString()} [{itemsType.Count}]"))
-                    {
-                        if (ImGui.BeginTable($"{type.ToString()}_GambaItems", 4, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg))
-                        {
-                            ImGui.TableSetupColumn("Icon");
-                            ImGui.TableSetupColumn("Unlocked");
-                            ImGui.TableSetupColumn("Name");
-                            ImGui.TableSetupColumn("Weight");
-
-                            ImGui.TableHeadersRow();
-
-                            foreach (var item in itemsType)
-                            {
-                                if (Svc.Data.GetExcelSheet<Item>().TryGetRow(item.ItemId, out var itemInfo))
-                                {
-                                    var iconId = itemInfo.Icon;
-                                    var name = itemInfo.Name;
-                                    var weight = item.Weight;
-
-                                    ImGui.TableNextRow();
-                                    ImGui.TableSetColumnIndex(0);
-                                    if (Svc.Texture.TryGetFromGameIcon((int)iconId, out var iconImage) && iconImage != null)
-                                    {
-                                        var scale = ImGuiHelpers.GlobalScale;
-                                        Vector2 imageSize = new Vector2(25 * scale, 25 * scale);
-
-                                        ImGui.Image(iconImage.GetWrapOrEmpty().Handle, imageSize);
-                                        if (ImGui.IsItemHovered())
-                                        {
-                                            ImGui.BeginTooltip();
-                                            ImGui.Image(iconImage.GetWrapOrEmpty().Handle, new Vector2(50, 50));
-                                            ImGui.EndTooltip();
-                                        }
-                                    }
-
-                                    ImGui.TableNextColumn();
-                                    ImGui.TextUnformatted(UnlockState.IsItemUnlockable(itemInfo) ? UnlockState.IsItemUnlocked(itemInfo) ? "Yes" : "No" : "-");
-                                    
-                                    ImGui.TableNextColumn();
-                                    ImGui.Text($"{name}");
-
-                                    ImGui.TableNextColumn();
-                                    ImGui.SetNextItemWidth(200);
-                                    if (ImGui.InputInt($"##weight_{name}_{item.ItemId}", ref weight))
-                                    {
-                                        item.Weight = weight;
-                                        C.SaveDebounced();
-                                    }
-                                }
-                            }
-
-                            ImGui.EndTable();
-                        }
-
-                        ImGui.EndTabItem();
-                    }
-                }
-
-                ImGui.EndTabBar();
-            }
+            using var wrap = ImRaii.TextWrapPos(0f);
+            ImGui.TextDisabled("Open the wheel in game, and this shows which one it would take and why");
+            return;
         }
 
-        private static int[] allowedValues = { 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000 };
-        private static void GambaSlider()
-        {
-            int currentIndex = Array.IndexOf(allowedValues, C.GambaAtAmount);
-            if (currentIndex == -1)
-            {
-                currentIndex = 0;
-                C.GambaAtAmount = allowedValues[0];
-                C.SaveDebounced();
-            }
+        var left = gamba.LeftWheelItems;
+        var right = gamba.RightWheelItems;
+        var (leftWeight, rightWeight) = Task_Gamba.GetWeights(gamba);
 
-            ImGui.SetNextItemWidth(150);
-            if (ImGui.SliderInt("Start Gambling @", ref currentIndex, 0, allowedValues.Length - 1,
-                allowedValues[currentIndex].ToString()))
-            {
-                C.GambaAtAmount = allowedValues[currentIndex];
-                C.SaveDebounced();
-            }
+        // Same as what it does when it's actually picking one: an empty one always wins
+        bool? takesLeft = left.Length == 0 ? true : right.Length == 0 ? false : leftWeight == rightWeight ? null : leftWeight > rightWeight;
+        DrawWheel("Left wheel", left, leftWeight, takesLeft == true);
+        ImGui.Spacing();
+        DrawWheel("Right wheel", right, rightWeight, takesLeft == false);
+        ImGui.Spacing();
+        IceGui.Text(MissionUi.Green, takesLeft switch
+        {
+            true => "Takes the left one",
+            false => "Takes the right one",
+            null => "They're the same, so it picks one at random",
+        });
+    }
+
+    private static void DrawWheel(string name, AddonMaster.WKSLottery.WheelItems[] items, float weight, bool picked)
+    {
+        var dim = ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+        var normal = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
+        IceGui.Text(picked ? MissionUi.Green : normal, name);
+        Spending.TextOnRight($"{(C.GambaPreferSmallerWheel ? "Average" : "Total")} {weight:0.#}", picked ? MissionUi.Green : normal);
+        ImGui.Separator();
+        foreach (var item in items)
+        {
+            Spending.ItemIcon(item.itemId);
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(item.itemAmount > 1 ? $"{item.itemName} x{item.itemAmount}" : item.itemName);
+            Spending.TextOnRight($"{Task_Gamba.GetWeight(item.itemId)}", dim);
         }
     }
 }

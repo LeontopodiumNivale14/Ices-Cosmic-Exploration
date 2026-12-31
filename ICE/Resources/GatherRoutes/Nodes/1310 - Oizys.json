@@ -1,0 +1,3730 @@
+{
+  "territoryId": 1310,
+  "zoneName": "Oizys",
+  "nodes": [
+    {
+      "nodeId": 35465,
+      "locations": [
+        {
+          "position": {
+            "x": -532.4016,
+            "y": 22.00162,
+            "z": 63.11202
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 166,
+            "fan_EndAngle": 309,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.35
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35466,
+      "locations": [
+        {
+          "position": {
+            "x": -535.2919,
+            "y": 21.22556,
+            "z": 55.46807
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 221,
+            "fan_EndAngle": 62,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35467,
+      "locations": [
+        {
+          "position": {
+            "x": -588.1569,
+            "y": 6.977231,
+            "z": 20.48423
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 38,
+            "fan_EndAngle": 158,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.72
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35468,
+      "locations": [
+        {
+          "position": {
+            "x": -591.2184,
+            "y": 8.437767,
+            "z": 23.2459
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 75,
+            "fan_EndAngle": 209,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.36
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35469,
+      "locations": [
+        {
+          "position": {
+            "x": -542.1671,
+            "y": -2.918969,
+            "z": -8.783458
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 91,
+            "fan_EndAngle": 191,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35470,
+      "locations": [
+        {
+          "position": {
+            "x": -546.8112,
+            "y": -3.5889,
+            "z": -6.915745
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 117,
+            "fan_EndAngle": 242,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35471,
+      "locations": [
+        {
+          "position": {
+            "x": -589.8229,
+            "y": 5.853155,
+            "z": 17.09613
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 312,
+            "fan_EndAngle": 134,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.21
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35472,
+      "locations": [
+        {
+          "position": {
+            "x": -595.0986,
+            "y": 6.102256,
+            "z": 15.93064
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 224,
+            "fan_EndAngle": 0,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.33
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35473,
+      "locations": [
+        {
+          "position": {
+            "x": -597.121,
+            "y": 8.682776,
+            "z": 23.1408
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 152,
+            "fan_EndAngle": 336,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.41
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35474,
+      "locations": [
+        {
+          "position": {
+            "x": -591.3498,
+            "y": 8.680666,
+            "z": 23.56502
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 101,
+            "fan_EndAngle": 228,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.26
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35475,
+      "locations": [
+        {
+          "position": {
+            "x": -540.6559,
+            "y": -3.558086,
+            "z": -9.793447
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 46,
+            "fan_EndAngle": 210,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35476,
+      "locations": [
+        {
+          "position": {
+            "x": -548.6519,
+            "y": -3.310448,
+            "z": -7.309363
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 154,
+            "fan_EndAngle": 260,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35477,
+      "locations": [
+        {
+          "position": {
+            "x": -543.5202,
+            "y": -3.318018,
+            "z": -7.556726
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 84,
+            "fan_EndAngle": 213,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.96
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35478,
+      "locations": [
+        {
+          "position": {
+            "x": -551.4335,
+            "y": -3.546804,
+            "z": -10.07722
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 187,
+            "fan_EndAngle": 328,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35479,
+      "locations": [
+        {
+          "position": {
+            "x": -612.0062,
+            "y": -34.62177,
+            "z": -200.0117
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 313,
+            "fan_EndAngle": 16,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35480,
+      "locations": [
+        {
+          "position": {
+            "x": -618.0475,
+            "y": -36.48935,
+            "z": -198.1008
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 289,
+            "fan_EndAngle": 17,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35481,
+      "locations": [
+        {
+          "position": {
+            "x": -673.038,
+            "y": -41.88042,
+            "z": -200.329
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 335,
+            "fan_EndAngle": 179,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35482,
+      "locations": [
+        {
+          "position": {
+            "x": -678.5057,
+            "y": -42.81538,
+            "z": -210.7902
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 69,
+            "fan_EndAngle": 208,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35483,
+      "locations": [
+        {
+          "position": {
+            "x": -626.3441,
+            "y": -47.93726,
+            "z": -247.1864
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 228,
+            "fan_EndAngle": 13,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35484,
+      "locations": [
+        {
+          "position": {
+            "x": -621.8876,
+            "y": -46.65569,
+            "z": -240.1345
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 89,
+            "fan_EndAngle": 227,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.57
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35485,
+      "locations": [
+        {
+          "position": {
+            "x": -618.0475,
+            "y": -36.4894,
+            "z": -198.1008
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 284,
+            "fan_EndAngle": 26,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35486,
+      "locations": [
+        {
+          "position": {
+            "x": -612.0062,
+            "y": -34.6218,
+            "z": -200.0117
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 311,
+            "fan_EndAngle": 12,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35487,
+      "locations": [
+        {
+          "position": {
+            "x": -653.9366,
+            "y": -41.53056,
+            "z": -194.4103
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 323,
+            "fan_EndAngle": 27,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35488,
+      "locations": [
+        {
+          "position": {
+            "x": -673.038,
+            "y": -41.8804,
+            "z": -200.329
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 344,
+            "fan_EndAngle": 169,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35489,
+      "locations": [
+        {
+          "position": {
+            "x": -682.6017,
+            "y": -42.1814,
+            "z": -210.1358
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 140,
+            "fan_EndAngle": 204,
+            "fan_DistanceMin": 2,
+            "fan_DistanceMax": 3,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35490,
+      "locations": [
+        {
+          "position": {
+            "x": -678.5057,
+            "y": -42.8154,
+            "z": -210.7902
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 73,
+            "fan_EndAngle": 204,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35491,
+      "locations": [
+        {
+          "position": {
+            "x": -683.1051,
+            "y": -40.97188,
+            "z": -190.9702
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 55,
+            "fan_EndAngle": 141,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35492,
+      "locations": [
+        {
+          "position": {
+            "x": -685.29,
+            "y": -41.60217,
+            "z": -195.6147
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 348,
+            "fan_EndAngle": 103,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35493,
+      "locations": [
+        {
+          "position": {
+            "x": -355.3013,
+            "y": 105.0998,
+            "z": 853.4618
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 193,
+            "fan_EndAngle": 344,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35494,
+      "locations": [
+        {
+          "position": {
+            "x": -354.2191,
+            "y": 104.229,
+            "z": 848.343
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 219,
+            "fan_EndAngle": 328,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35495,
+      "locations": [
+        {
+          "position": {
+            "x": -397.5719,
+            "y": 105.3541,
+            "z": 898.4824
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 348,
+            "fan_EndAngle": 124,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35496,
+      "locations": [
+        {
+          "position": {
+            "x": -394.7898,
+            "y": 105.635,
+            "z": 890.37
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 360,
+            "fan_EndAngle": 132,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35497,
+      "locations": [
+        {
+          "position": {
+            "x": -352.2392,
+            "y": 104.3768,
+            "z": 905.2632
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 258,
+            "fan_EndAngle": 0,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35498,
+      "locations": [
+        {
+          "position": {
+            "x": -353.4125,
+            "y": 103.6881,
+            "z": 907.7108
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 212,
+            "fan_EndAngle": 331,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35499,
+      "locations": [
+        {
+          "position": {
+            "x": -354.0542,
+            "y": 103.7601,
+            "z": 847.2593
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 222,
+            "fan_EndAngle": 299,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35500,
+      "locations": [
+        {
+          "position": {
+            "x": -354.4857,
+            "y": 103.9763,
+            "z": 849.6337
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 215,
+            "fan_EndAngle": 335,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35501,
+      "locations": [
+        {
+          "position": {
+            "x": -347.005,
+            "y": 106.2518,
+            "z": 881.722
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 269,
+            "fan_EndAngle": 26,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35502,
+      "locations": [
+        {
+          "position": {
+            "x": -344.0279,
+            "y": 106.2064,
+            "z": 879.0002
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 246,
+            "fan_EndAngle": 345,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35503,
+      "locations": [
+        {
+          "position": {
+            "x": -352.2392,
+            "y": 104.3768,
+            "z": 905.2632
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 258,
+            "fan_EndAngle": 0,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35504,
+      "locations": [
+        {
+          "position": {
+            "x": -349.1529,
+            "y": 105.4041,
+            "z": 895.3289
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 191,
+            "fan_EndAngle": 304,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35505,
+      "locations": [
+        {
+          "position": {
+            "x": -348.2318,
+            "y": 106.4207,
+            "z": 867.8638
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 143,
+            "fan_EndAngle": 251,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35506,
+      "locations": [
+        {
+          "position": {
+            "x": -354.3733,
+            "y": 104.9892,
+            "z": 856.2708
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 180,
+            "fan_EndAngle": 316,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.71
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35507,
+      "locations": [
+        {
+          "position": {
+            "x": 161.5322,
+            "y": 91.30859,
+            "z": 281.6918
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35508,
+      "locations": [
+        {
+          "position": {
+            "x": 157.4519,
+            "y": 92.35839,
+            "z": 285.9666
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35509,
+      "locations": [
+        {
+          "position": {
+            "x": 197.7882,
+            "y": 82.40736,
+            "z": 270.0631
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35510,
+      "locations": [
+        {
+          "position": {
+            "x": 201.5348,
+            "y": 81.98518,
+            "z": 269.0976
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35511,
+      "locations": [
+        {
+          "position": {
+            "x": 205.4267,
+            "y": 85.00516,
+            "z": 317.7126
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 274,
+            "fan_EndAngle": 197,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35512,
+      "locations": [
+        {
+          "position": {
+            "x": 196.1461,
+            "y": 86.3505,
+            "z": 318.5252
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 160,
+            "fan_EndAngle": 159,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35513,
+      "locations": [
+        {
+          "position": {
+            "x": 157.5818,
+            "y": 92.30286,
+            "z": 285.5829
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35514,
+      "locations": [
+        {
+          "position": {
+            "x": 199.4919,
+            "y": 82.23988,
+            "z": 268.2921
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 52,
+            "fan_EndAngle": 315,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35515,
+      "locations": [
+        {
+          "position": {
+            "x": 197.7882,
+            "y": 82.3932,
+            "z": 270.0631
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35516,
+      "locations": [
+        {
+          "position": {
+            "x": 201.5348,
+            "y": 81.97102,
+            "z": 269.0976
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35517,
+      "locations": [
+        {
+          "position": {
+            "x": 205.4872,
+            "y": 85.00516,
+            "z": 317.8487
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 284,
+            "fan_EndAngle": 203,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35518,
+      "locations": [
+        {
+          "position": {
+            "x": 195.7269,
+            "y": 86.45707,
+            "z": 319.1425
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 160,
+            "fan_EndAngle": 159,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35519,
+      "locations": [
+        {
+          "position": {
+            "x": 155.6537,
+            "y": 92.59157,
+            "z": 287.2242
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.21
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35520,
+      "locations": [
+        {
+          "position": {
+            "x": 160.864,
+            "y": 91.32876,
+            "z": 281.7613
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35521,
+      "locations": [
+        {
+          "position": {
+            "x": 173.1023,
+            "y": 90.71282,
+            "z": 317.5252
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 149,
+            "fan_EndAngle": 273,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35522,
+      "locations": [
+        {
+          "position": {
+            "x": 178.3954,
+            "y": 89.86121,
+            "z": 317.5784
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 87,
+            "fan_EndAngle": 210,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35523,
+      "locations": [
+        {
+          "position": {
+            "x": 165.2275,
+            "y": 94.34986,
+            "z": 376.1457
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 42,
+            "fan_EndAngle": 114,
+            "fan_DistanceMin": 1.2,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35524,
+      "locations": [
+        {
+          "position": {
+            "x": 160.8472,
+            "y": 94.62314,
+            "z": 371.6368
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 322,
+            "fan_EndAngle": 54,
+            "fan_DistanceMin": 1.2,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35525,
+      "locations": [
+        {
+          "position": {
+            "x": 212.0091,
+            "y": 87.57227,
+            "z": 356.4931
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 224,
+            "fan_EndAngle": 352,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35526,
+      "locations": [
+        {
+          "position": {
+            "x": 212.4823,
+            "y": 87.87325,
+            "z": 360.7228
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 149,
+            "fan_EndAngle": 280,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35527,
+      "locations": [
+        {
+          "position": {
+            "x": 213.3123,
+            "y": -49.29583,
+            "z": -321.4042
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 193,
+            "fan_EndAngle": 300,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35528,
+      "locations": [
+        {
+          "position": {
+            "x": 219.5927,
+            "y": -47.38231,
+            "z": -318.2138
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 170,
+            "fan_EndAngle": 229,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35529,
+      "locations": [
+        {
+          "position": {
+            "x": 200.6029,
+            "y": -33.70856,
+            "z": -247.3822
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 260,
+            "fan_EndAngle": 5,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.28
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35530,
+      "locations": [
+        {
+          "position": {
+            "x": 203.489,
+            "y": -33.386,
+            "z": -251.3577
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 263,
+            "fan_EndAngle": 26,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 1.2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35531,
+      "locations": [
+        {
+          "position": {
+            "x": 168.2717,
+            "y": -45.88005,
+            "z": -300.4205
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 285,
+            "fan_EndAngle": 60,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35532,
+      "locations": [
+        {
+          "position": {
+            "x": 160.0276,
+            "y": -43.94433,
+            "z": -295.5711
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 28,
+            "fan_EndAngle": 140,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.22
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35533,
+      "locations": [
+        {
+          "position": {
+            "x": 212.268,
+            "y": -17.60763,
+            "z": -172.2664
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 206,
+            "fan_EndAngle": 330,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35534,
+      "locations": [
+        {
+          "position": {
+            "x": 212.3083,
+            "y": -17.88169,
+            "z": -176.2175
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 235,
+            "fan_EndAngle": 340,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35535,
+      "locations": [
+        {
+          "position": {
+            "x": 166.5221,
+            "y": -19.20616,
+            "z": -147.4406
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 127,
+            "fan_EndAngle": 170,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35536,
+      "locations": [
+        {
+          "position": {
+            "x": 166.4327,
+            "y": -19.52046,
+            "z": -141.0537
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 61,
+            "fan_EndAngle": 175,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35537,
+      "locations": [
+        {
+          "position": {
+            "x": 186.7246,
+            "y": -31.18326,
+            "z": -219.7407
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 102,
+            "fan_EndAngle": 180,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.82
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35538,
+      "locations": [
+        {
+          "position": {
+            "x": 191.3043,
+            "y": -30.82279,
+            "z": -224.1239
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 74,
+            "fan_EndAngle": 175,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.44
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35539,
+      "locations": [
+        {
+          "position": {
+            "x": 731.1951,
+            "y": 244.2505,
+            "z": -177.7083
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35540,
+      "locations": [
+        {
+          "position": {
+            "x": 730.7067,
+            "y": 247.0405,
+            "z": -186.0706
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35541,
+      "locations": [
+        {
+          "position": {
+            "x": 674.4337,
+            "y": 232.4235,
+            "z": -180.8082
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.93
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35542,
+      "locations": [
+        {
+          "position": {
+            "x": 673.722,
+            "y": 235.2487,
+            "z": -188.6525
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.28
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35543,
+      "locations": [
+        {
+          "position": {
+            "x": 711.6652,
+            "y": 257.5421,
+            "z": -234.9417
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35544,
+      "locations": [
+        {
+          "position": {
+            "x": 718.038,
+            "y": 257.36,
+            "z": -231.6821
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35545,
+      "locations": [
+        {
+          "position": {
+            "x": -229.3355,
+            "y": -192.4683,
+            "z": -947.1088
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 93,
+            "fan_EndAngle": 191,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35546,
+      "locations": [
+        {
+          "position": {
+            "x": -221.5194,
+            "y": -192.7527,
+            "z": -947.0878
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 174,
+            "fan_EndAngle": 274,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35547,
+      "locations": [
+        {
+          "position": {
+            "x": -240.6679,
+            "y": -192.7482,
+            "z": -874.237
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.7
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35548,
+      "locations": [
+        {
+          "position": {
+            "x": -252.6781,
+            "y": -191.336,
+            "z": -867.7759
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 65,
+            "fan_EndAngle": 199,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35549,
+      "locations": [
+        {
+          "position": {
+            "x": -237.0847,
+            "y": -191.3314,
+            "z": -840.5496
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 277,
+            "fan_EndAngle": 69,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.98
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35550,
+      "locations": [
+        {
+          "position": {
+            "x": -226.7577,
+            "y": -190.835,
+            "z": -839.6055
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 239,
+            "fan_EndAngle": 34,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35551,
+      "locations": [
+        {
+          "position": {
+            "x": -271.5339,
+            "y": 104.211,
+            "z": 902.0678
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35552,
+      "locations": [
+        {
+          "position": {
+            "x": -290.0676,
+            "y": 104.398,
+            "z": 900.2715
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35553,
+      "locations": [
+        {
+          "position": {
+            "x": -275.5671,
+            "y": 105.7775,
+            "z": 884.4634
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35554,
+      "locations": [
+        {
+          "position": {
+            "x": -295.8246,
+            "y": 105.6867,
+            "z": 887.3044
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35555,
+      "locations": [
+        {
+          "position": {
+            "x": -292.4102,
+            "y": 106.1496,
+            "z": 875.63
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35556,
+      "locations": [
+        {
+          "position": {
+            "x": -277.11,
+            "y": 107.1566,
+            "z": 866.4009
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35557,
+      "locations": [
+        {
+          "position": {
+            "x": -669.0648,
+            "y": -59.07297,
+            "z": -307.0272
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.24
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35558,
+      "locations": [
+        {
+          "position": {
+            "x": -687.7641,
+            "y": -63.14006,
+            "z": -317.6215
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35559,
+      "locations": [
+        {
+          "position": {
+            "x": -694.0151,
+            "y": -66.62245,
+            "z": -344.0159
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35560,
+      "locations": [
+        {
+          "position": {
+            "x": -709.5377,
+            "y": -68.53008,
+            "z": -353.6444
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35561,
+      "locations": [
+        {
+          "position": {
+            "x": -709.692,
+            "y": -71.21554,
+            "z": -367.6719
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.23
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35562,
+      "locations": [
+        {
+          "position": {
+            "x": -729.7411,
+            "y": -72.21543,
+            "z": -375.5444
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.28
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35563,
+      "locations": [
+        {
+          "position": {
+            "x": 81.45507,
+            "y": 3.098063,
+            "z": -6.032818
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35564,
+      "locations": [
+        {
+          "position": {
+            "x": 71.06119,
+            "y": 3.784275,
+            "z": -10.24984
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35565,
+      "locations": [
+        {
+          "position": {
+            "x": 129.0146,
+            "y": 0.7351639,
+            "z": 1.728688
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35566,
+      "locations": [
+        {
+          "position": {
+            "x": 133.5245,
+            "y": 0.5608405,
+            "z": -6.494377
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35567,
+      "locations": [
+        {
+          "position": {
+            "x": 90.27059,
+            "y": 4.715101,
+            "z": -61.94178
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 89,
+            "fan_EndAngle": 69,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35568,
+      "locations": [
+        {
+          "position": {
+            "x": 99.86176,
+            "y": 3.52343,
+            "z": -64.27065
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 169,
+            "fan_EndAngle": 154,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35569,
+      "locations": [
+        {
+          "position": {
+            "x": 78.98704,
+            "y": 2.217737,
+            "z": -19.0067
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.28
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35570,
+      "locations": [
+        {
+          "position": {
+            "x": 71.66546,
+            "y": 3.174372,
+            "z": -18.98205
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 3,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35571,
+      "locations": [
+        {
+          "position": {
+            "x": 73.59333,
+            "y": 3.383231,
+            "z": -30.89845
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 3,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35572,
+      "locations": [
+        {
+          "position": {
+            "x": 74.35725,
+            "y": 4.094325,
+            "z": -39.77391
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 3,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35573,
+      "locations": [
+        {
+          "position": {
+            "x": 78.76284,
+            "y": 4.617444,
+            "z": -50.84983
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 3,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35574,
+      "locations": [
+        {
+          "position": {
+            "x": 82.02345,
+            "y": 3.950081,
+            "z": -50.24485
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 3,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35575,
+      "locations": [
+        {
+          "position": {
+            "x": 85.653,
+            "y": 4.159811,
+            "z": -56.79598
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 3,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35576,
+      "locations": [
+        {
+          "position": {
+            "x": 95.38914,
+            "y": 2.455407,
+            "z": -54.97089
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 3,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35577,
+      "locations": [
+        {
+          "position": {
+            "x": -531.3274,
+            "y": 17.93151,
+            "z": 211.0245
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 103,
+            "fan_EndAngle": 257,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35578,
+      "locations": [
+        {
+          "position": {
+            "x": -519.7155,
+            "y": 17.57546,
+            "z": 202.9321
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 39,
+            "fan_EndAngle": 174,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35579,
+      "locations": [
+        {
+          "position": {
+            "x": -474.6084,
+            "y": 18.80599,
+            "z": 223.4503
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 189,
+            "fan_EndAngle": 323,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35580,
+      "locations": [
+        {
+          "position": {
+            "x": -471.6821,
+            "y": 18.80836,
+            "z": 230.8247
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 85,
+            "fan_EndAngle": 252,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35581,
+      "locations": [
+        {
+          "position": {
+            "x": -529.9621,
+            "y": 17.5829,
+            "z": 256.3874
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 28,
+            "fan_EndAngle": 167,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35582,
+      "locations": [
+        {
+          "position": {
+            "x": -534.5691,
+            "y": 17.22783,
+            "z": 254.6064
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 337,
+            "fan_EndAngle": 161,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.48
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35583,
+      "locations": [
+        {
+          "position": {
+            "x": -531.3274,
+            "y": 17.93507,
+            "z": 211.0245
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 101,
+            "fan_EndAngle": 252,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35584,
+      "locations": [
+        {
+          "position": {
+            "x": -524.5463,
+            "y": 17.80419,
+            "z": 207.6301
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 81,
+            "fan_EndAngle": 253,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35585,
+      "locations": [
+        {
+          "position": {
+            "x": -519.7155,
+            "y": 17.57959,
+            "z": 202.9321
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 34,
+            "fan_EndAngle": 189,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35586,
+      "locations": [
+        {
+          "position": {
+            "x": -503.3053,
+            "y": 17.32745,
+            "z": 199.8766
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 106,
+            "fan_EndAngle": 274,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35587,
+      "locations": [
+        {
+          "position": {
+            "x": -484.7743,
+            "y": 17.16143,
+            "z": 202.6011
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 45,
+            "fan_EndAngle": 236,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35588,
+      "locations": [
+        {
+          "position": {
+            "x": -477.2704,
+            "y": 18.35672,
+            "z": 212.6154
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 253,
+            "fan_EndAngle": 62,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35589,
+      "locations": [
+        {
+          "position": {
+            "x": -474.6084,
+            "y": 18.79597,
+            "z": 223.4503
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 182,
+            "fan_EndAngle": 325,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35590,
+      "locations": [
+        {
+          "position": {
+            "x": -471.6821,
+            "y": 18.80836,
+            "z": 230.8247
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 90,
+            "fan_EndAngle": 241,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35591,
+      "locations": [
+        {
+          "position": {
+            "x": -21.71964,
+            "y": -62.19864,
+            "z": -472.1013
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 25,
+            "fan_EndAngle": 156,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35592,
+      "locations": [
+        {
+          "position": {
+            "x": -23.94312,
+            "y": -63.39294,
+            "z": -454.1184
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 47,
+            "fan_EndAngle": 189,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35593,
+      "locations": [
+        {
+          "position": {
+            "x": 43.32515,
+            "y": -59.42685,
+            "z": -523.3551
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 166,
+            "fan_EndAngle": 281,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35594,
+      "locations": [
+        {
+          "position": {
+            "x": 34.3171,
+            "y": -60.88343,
+            "z": -530.4457
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 105,
+            "fan_EndAngle": 280,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.28
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35595,
+      "locations": [
+        {
+          "position": {
+            "x": 21.62698,
+            "y": -60.90986,
+            "z": -419.5589
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 249,
+            "fan_EndAngle": 58,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35596,
+      "locations": [
+        {
+          "position": {
+            "x": 17.84998,
+            "y": -60.91705,
+            "z": -415.2
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 214,
+            "fan_EndAngle": 38,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35597,
+      "locations": [
+        {
+          "position": {
+            "x": -31.63417,
+            "y": -65.71073,
+            "z": -439.4599
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 263,
+            "fan_EndAngle": 102,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35598,
+      "locations": [
+        {
+          "position": {
+            "x": -25.85643,
+            "y": -62.3948,
+            "z": -473.1852
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 215,
+            "fan_EndAngle": 29,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35599,
+      "locations": [
+        {
+          "position": {
+            "x": -81.44824,
+            "y": -69.1928,
+            "z": -472.0986
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 87,
+            "fan_EndAngle": 236,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35600,
+      "locations": [
+        {
+          "position": {
+            "x": -108.4916,
+            "y": -73.09222,
+            "z": -505.3014
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 44,
+            "fan_EndAngle": 181,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35601,
+      "locations": [
+        {
+          "position": {
+            "x": -109.4181,
+            "y": -73.79029,
+            "z": -517.1798
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 30,
+            "fan_EndAngle": 180,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35602,
+      "locations": [
+        {
+          "position": {
+            "x": -118.452,
+            "y": -74.626,
+            "z": -519.9451
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 360,
+            "fan_EndAngle": 131,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35603,
+      "locations": [
+        {
+          "position": {
+            "x": -49.43185,
+            "y": -64.20293,
+            "z": -467.6208
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 152,
+            "fan_EndAngle": 305,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35604,
+      "locations": [
+        {
+          "position": {
+            "x": -30.14136,
+            "y": -63.75776,
+            "z": -457.5471
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 176,
+            "fan_EndAngle": 33,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35605,
+      "locations": [
+        {
+          "position": {
+            "x": 225.3721,
+            "y": 0.2633396,
+            "z": 70.3378
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 104,
+            "fan_EndAngle": 246,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.29
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35606,
+      "locations": [
+        {
+          "position": {
+            "x": 233.2072,
+            "y": -0.03811434,
+            "z": 65.04824
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 54,
+            "fan_EndAngle": 172,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35607,
+      "locations": [
+        {
+          "position": {
+            "x": 326.2091,
+            "y": -2.54924,
+            "z": 56.60454
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 202,
+            "fan_EndAngle": 338,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35608,
+      "locations": [
+        {
+          "position": {
+            "x": 335.197,
+            "y": -0.5924343,
+            "z": 69.81211
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 191,
+            "fan_EndAngle": 309,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35609,
+      "locations": [
+        {
+          "position": {
+            "x": 292.9472,
+            "y": 8.994603,
+            "z": 124.6942
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 330,
+            "fan_EndAngle": 89,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35610,
+      "locations": [
+        {
+          "position": {
+            "x": 288.9068,
+            "y": 8.363421,
+            "z": 119.2066
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 308,
+            "fan_EndAngle": 114,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35611,
+      "locations": [
+        {
+          "position": {
+            "x": 213.7063,
+            "y": -0.2160776,
+            "z": 68.45863
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 42,
+            "fan_EndAngle": 202,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35612,
+      "locations": [
+        {
+          "position": {
+            "x": 224.7751,
+            "y": 0.3939033,
+            "z": 70.80552
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 109,
+            "fan_EndAngle": 247,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35613,
+      "locations": [
+        {
+          "position": {
+            "x": 233.2072,
+            "y": -0.03811434,
+            "z": 65.04824
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 56,
+            "fan_EndAngle": 171,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35614,
+      "locations": [
+        {
+          "position": {
+            "x": 232.7015,
+            "y": -1.209377,
+            "z": 56.65394
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 27,
+            "fan_EndAngle": 153,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35615,
+      "locations": [
+        {
+          "position": {
+            "x": 209.4012,
+            "y": -0.1849528,
+            "z": 57.65321
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 238,
+            "fan_EndAngle": 40,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35616,
+      "locations": [
+        {
+          "position": {
+            "x": 215.1842,
+            "y": -1.003859,
+            "z": 51.22318
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 266,
+            "fan_EndAngle": 23,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35617,
+      "locations": [
+        {
+          "position": {
+            "x": 219.9737,
+            "y": -1.200638,
+            "z": 49.76108
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 304,
+            "fan_EndAngle": 80,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35618,
+      "locations": [
+        {
+          "position": {
+            "x": 227.529,
+            "y": -1.341097,
+            "z": 52.12213
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 313,
+            "fan_EndAngle": 115,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35619,
+      "locations": [
+        {
+          "position": {
+            "x": 329.2656,
+            "y": 3.177024,
+            "z": 94.01386
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 129,
+            "fan_EndAngle": 128,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35620,
+      "locations": [
+        {
+          "position": {
+            "x": 331.2879,
+            "y": 4.00073,
+            "z": 97.3361
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 159,
+            "fan_EndAngle": 325,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35621,
+      "locations": [
+        {
+          "position": {
+            "x": 253.3019,
+            "y": 7.426167,
+            "z": 119.6164
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 224,
+            "fan_EndAngle": 62,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.37
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35622,
+      "locations": [
+        {
+          "position": {
+            "x": 246.9271,
+            "y": 8.250091,
+            "z": 123.2574
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 222,
+            "fan_EndAngle": 76,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.53
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35623,
+      "locations": [
+        {
+          "position": {
+            "x": 266.2005,
+            "y": -3.165912,
+            "z": 45.50406
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 339,
+            "fan_EndAngle": 194,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.27
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35624,
+      "locations": [
+        {
+          "position": {
+            "x": 262.866,
+            "y": -2.198481,
+            "z": 50.02063
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 53,
+            "fan_EndAngle": 205,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35625,
+      "locations": [
+        {
+          "position": {
+            "x": 35.62328,
+            "y": 82.73946,
+            "z": 247.1314
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35626,
+      "locations": [
+        {
+          "position": {
+            "x": 35.55991,
+            "y": 82.21915,
+            "z": 240.9762
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35627,
+      "locations": [
+        {
+          "position": {
+            "x": 103.9355,
+            "y": 75.82129,
+            "z": 241.901
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35628,
+      "locations": [
+        {
+          "position": {
+            "x": 110.2446,
+            "y": 76.07084,
+            "z": 243.8795
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35629,
+      "locations": [
+        {
+          "position": {
+            "x": 70.50987,
+            "y": 86.98262,
+            "z": 290.8803
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.27
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35630,
+      "locations": [
+        {
+          "position": {
+            "x": 62.44464,
+            "y": 89.30389,
+            "z": 293.7759
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35631,
+      "locations": [
+        {
+          "position": {
+            "x": 56.96681,
+            "y": 98.73218,
+            "z": 389.9062
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 184,
+            "fan_EndAngle": 311,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.65
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35632,
+      "locations": [
+        {
+          "position": {
+            "x": 58.13115,
+            "y": 99.27303,
+            "z": 392.4551
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 150,
+            "fan_EndAngle": 281,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35633,
+      "locations": [
+        {
+          "position": {
+            "x": -21.77573,
+            "y": 111.1589,
+            "z": 392.0537
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 41,
+            "fan_EndAngle": 162,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35634,
+      "locations": [
+        {
+          "position": {
+            "x": -22.62179,
+            "y": 111.7707,
+            "z": 396.3598
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 81,
+            "fan_EndAngle": 205,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35635,
+      "locations": [
+        {
+          "position": {
+            "x": -0.4051638,
+            "y": 116.6477,
+            "z": 447.175
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 286,
+            "fan_EndAngle": 61,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.86
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35636,
+      "locations": [
+        {
+          "position": {
+            "x": -7.809174,
+            "y": 117.6188,
+            "z": 445.6705
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 273,
+            "fan_EndAngle": 50,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35637,
+      "locations": [
+        {
+          "position": {
+            "x": -21.32204,
+            "y": -71.49519,
+            "z": -606.8843
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 63,
+            "fan_EndAngle": 2,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.44
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35638,
+      "locations": [
+        {
+          "position": {
+            "x": -25.35947,
+            "y": -73.30643,
+            "z": -614.8289
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 146,
+            "fan_EndAngle": 95,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35639,
+      "locations": [
+        {
+          "position": {
+            "x": -99.09516,
+            "y": -75.42766,
+            "z": -628.1126
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35640,
+      "locations": [
+        {
+          "position": {
+            "x": -100.9686,
+            "y": -75.76959,
+            "z": -625.7937
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35641,
+      "locations": [
+        {
+          "position": {
+            "x": -64.09059,
+            "y": -69.63782,
+            "z": -549.9604
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 319,
+            "fan_EndAngle": 281,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.26
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35642,
+      "locations": [
+        {
+          "position": {
+            "x": -72.78347,
+            "y": -70.36595,
+            "z": -551.8762
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35643,
+      "locations": [
+        {
+          "position": {
+            "x": -225.9538,
+            "y": -189.5068,
+            "z": -953.9769
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 140,
+            "fan_EndAngle": 234,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 1.04
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35644,
+      "locations": [
+        {
+          "position": {
+            "x": -230.045,
+            "y": -190.4237,
+            "z": -953.858
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 45,
+            "fan_EndAngle": 250,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 1.14
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35645,
+      "locations": [
+        {
+          "position": {
+            "x": -224.5208,
+            "y": -190.5775,
+            "z": -839.5071
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 330,
+            "fan_EndAngle": 54,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35646,
+      "locations": [
+        {
+          "position": {
+            "x": -228.5889,
+            "y": -191.0389,
+            "z": -840.1714
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 181,
+            "fan_EndAngle": 108,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.35
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35647,
+      "locations": [
+        {
+          "position": {
+            "x": -200.1344,
+            "y": -190.7708,
+            "z": -865.629
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 195,
+            "fan_EndAngle": 308,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35648,
+      "locations": [
+        {
+          "position": {
+            "x": -200.855,
+            "y": -190.6467,
+            "z": -868.9025
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 226,
+            "fan_EndAngle": 344,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35649,
+      "locations": [
+        {
+          "position": {
+            "x": -466.4834,
+            "y": 19.46653,
+            "z": 191.0335
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35650,
+      "locations": [
+        {
+          "position": {
+            "x": -476.2216,
+            "y": 18.69198,
+            "z": 199.5147
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35651,
+      "locations": [
+        {
+          "position": {
+            "x": -478.7917,
+            "y": 19.38891,
+            "z": 184.8513
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35652,
+      "locations": [
+        {
+          "position": {
+            "x": -556.4637,
+            "y": 18.85795,
+            "z": 240.0574
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35653,
+      "locations": [
+        {
+          "position": {
+            "x": -557.345,
+            "y": 18.94832,
+            "z": 249.7686
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35654,
+      "locations": [
+        {
+          "position": {
+            "x": -550.5465,
+            "y": 18.60668,
+            "z": 245.7133
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35655,
+      "locations": [
+        {
+          "position": {
+            "x": -73.2411,
+            "y": -31.46131,
+            "z": -198.7213
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.47
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35656,
+      "locations": [
+        {
+          "position": {
+            "x": -83.61734,
+            "y": -29.17048,
+            "z": -193.8031
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35657,
+      "locations": [
+        {
+          "position": {
+            "x": -80.41546,
+            "y": -33.00369,
+            "z": -205.5157
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.52
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35658,
+      "locations": [
+        {
+          "position": {
+            "x": -83.51434,
+            "y": -32.77044,
+            "z": -205.9436
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.38
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35659,
+      "locations": [
+        {
+          "position": {
+            "x": -75.34824,
+            "y": -37.07409,
+            "z": -217.8177
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.58
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": 35660,
+      "locations": [
+        {
+          "position": {
+            "x": -77.79948,
+            "y": -37.28099,
+            "z": -219.1195
+          },
+          "gathering_FanInfo": {
+            "fan_StartAngle": 0,
+            "fan_EndAngle": 359,
+            "fan_DistanceMin": 1,
+            "fan_DistanceMax": 2,
+            "fan_Height": 0.55
+          }
+        }
+      ]
+    }
+  ]
+}

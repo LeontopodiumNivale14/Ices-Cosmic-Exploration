@@ -1,0 +1,18 @@
+{
+  "routeId": 8,
+  "territoryId": 1237,
+  "zoneName": "Sinus Ardorum",
+  "gatheringJobId": 16,
+  "nodeIds": [
+    35056,
+    35055,
+    35054,
+    35053,
+    35052,
+    35051,
+    35050,
+    35049
+  ],
+  "author": "Leontopodium Nivale",
+  "lastUpdated": "2026-06-08T14:32:20.537445Z"
+}

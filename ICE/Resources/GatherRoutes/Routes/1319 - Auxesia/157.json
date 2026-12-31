@@ -1,0 +1,16 @@
+{
+  "routeId": 157,
+  "territoryId": 1319,
+  "zoneName": "Auxesia",
+  "gatheringJobId": 16,
+  "nodeIds": [
+    35729,
+    35730,
+    35733,
+    35734,
+    35732,
+    35731
+  ],
+  "author": "Leontopodium Nivale",
+  "lastUpdated": "2026-06-09T14:01:37.3301197Z"
+}

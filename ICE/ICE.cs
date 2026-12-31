@@ -215,6 +215,10 @@ public sealed partial class ICE : IDalamudPlugin
             {
                 CosmicHelper.Task_UpdateRelicMissionInfo();
             }
+            DroneBoxLog.Tick();
+#if DEBUG
+            DroneLocations.Tick();
+#endif
             MissionHistory.Watch(); // Before the scheduler, so it still knows what we were doing when it ended
             PlayerHandlers.Tick();
             if (SchedulerMain.State != IceState.Idle)

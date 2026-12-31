@@ -155,8 +155,9 @@ public static class GatherFan
     }
     public static Vector3 RandomPosition(NodeInfo startNode)
     {
-        float node_MinAngle = startNode.RadiusStart;
-        float node_MaxAngle = startNode.RadiusEnd;
+        var fan = startNode.Fan;
+        float node_MinAngle = fan.Fan_StartAngle;
+        float node_MaxAngle = fan.Fan_EndAngle;
         float rangeSpan = GetRangeSpan(node_MinAngle, node_MaxAngle);
         float sectionSize = C.GatherFanSectionSize;
 
@@ -174,7 +175,7 @@ public static class GatherFan
             selectedAngle = RandomAngleInRange(sectionMin, sectionMax);
         }
 
-        float selectedDistance = NextFloat(startNode.MinDistance, startNode.MaxDistance);
-        return CalculateFanPosition(startNode.Position, selectedAngle, selectedDistance, startNode.FanHeight);
+        float selectedDistance = NextFloat(fan.Fan_DistanceMin, fan.Fan_DistanceMax);
+        return CalculateFanPosition(startNode.Position, selectedAngle, selectedDistance, fan.Fan_Height);
     }
 }

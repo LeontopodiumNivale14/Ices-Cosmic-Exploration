@@ -1,9 +1,34 @@
-﻿using System.Collections.Generic;
+﻿using ICE.Utility_Ex.Sheets;
+using System.Collections.Generic;
 
 namespace ICE.Utilities;
 
+/// <summary>What kind of thing it is, only used to filter the shop on the Spending page</summary>
+public enum ShopKind { Gear, Mount, Card, Cosmetic, Orchestrion, Housing, Item, Dye, Materia }
+
 public class Shop_Cosmocredits
 {
+    /// <summary>Unique = the game only lets you have a single one of it (it's the Unique tag on the item itself, so there's no list to keep up)</summary>
+    public static bool IsUnique(uint itemId)
+        => ExcelHelper.ItemSheet != null && ExcelHelper.ItemSheet.TryGetRow(itemId, out var item) && item.IsUnique;
+
+    /// <summary>
+    /// False if it's unique, and you either have it on you or used it already. <br></br>
+    /// Everything else can always be bought again, even if you unlocked it (you can still sell those)
+    /// </summary>
+    public static bool CanBuyAgain(uint itemId)
+    {
+        if (!IsUnique(itemId))
+            return true;
+
+        PlayerHelper.GetItemCount(itemId, out var count);
+        if (count > 0)
+            return false;
+
+        var item = ExcelHelper.ItemSheet!.GetRow(itemId);
+        return !UnlockState.IsItemUnlockable(item) || !UnlockState.IsItemUnlocked(item);
+    }
+
     public static Dictionary<uint, ItemInfo> Shop_MountsCards = new()
     {
         #region Armor
@@ -633,5 +658,19 @@ public class Shop_Cosmocredits
         public uint Cost { get; set; }
         public int Tab { get; set; } = 3;
         public uint Index { get; set; }
+
+        /// <summary>Goes by the name, since the tabs in the shop have a bit of everything in them</summary>
+        public ShopKind Kind => Tab switch
+        {
+            1 => ShopKind.Gear,
+            3 when Name.EndsWith("Whistle") || Name.EndsWith("Identification Key") => ShopKind.Mount,
+            3 when Name.EndsWith("Card") => ShopKind.Card,
+            3 when Name.EndsWith("Orchestrion Roll") => ShopKind.Orchestrion,
+            3 when Name.EndsWith("Framer's Kit") || Name.StartsWith("Ballroom Etiquette") || Name.StartsWith("The Faces We Wear") => ShopKind.Cosmetic,
+            3 => ShopKind.Housing,
+            _ when Name.EndsWith("Dye") => ShopKind.Dye,
+            _ when Name.Contains("Materia ") => ShopKind.Materia,
+            _ => ShopKind.Item,
+        };
     }
 }

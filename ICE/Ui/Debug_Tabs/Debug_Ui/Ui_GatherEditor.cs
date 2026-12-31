@@ -111,22 +111,19 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
         {
             void AddNode(GatheringRoute route, IGameObject target)
             {
-                route.Nodes ??= [];
-                var playerPos = Player.Position;
                 if (route.Nodes.Any(x => x.NodeId == target.BaseId))
                     return;
 
                 var newNode = new NodeInfo()
                 {
                     NodeId = target.BaseId,
-                    Position = target.Position,
-                    LandZone = playerPos  // temporary fallback
+                    Locations = [new() { Position = target.Position }]
                 };
                 route.Nodes.Add(newNode);
                 selectedNode = newNode;
 
-                // Fire-and-forget: generate fan then pick landing zone
-                _ = GenerateFanThenPickLandZone(newNode);
+                // Fire-and-forget
+                _ = GenerateFanForNode(newNode);
             }
 
             if (!GatheringUtil.GatherSpots.TryGetValue(_selectedRoute, out var mapInfo))
@@ -276,7 +273,7 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
                     if (ImGui.Button("Nav Move To"))
                     {
-                        P.TaskManager.Enqueue(() => Movement.Start(nodeInfo.LandZone));
+                        P.TaskManager.Enqueue(() => Movement.Start(GatherFan.RandomPosition(nodeInfo)));
                     }
                     ImGui.SameLine();
                     if (ImGui.Button("Move To [Fan]"))
@@ -294,16 +291,13 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                     }
 
                     ImGui.Dummy(new(0, 5));
-                    if (ImGui.Button($"Player Start: {nodeInfo.LandZone}"))
-                    {
-                        nodeInfo.LandZone = Player.Position;
-                    }
 
-                    var fanStart = nodeInfo.RadiusStart;
-                    var fanEnd = nodeInfo.RadiusEnd;
-                    var fanMin = nodeInfo.MinDistance;
-                    var fanMax = nodeInfo.MaxDistance;
-                    var height = nodeInfo.FanHeight;
+                    var fan = nodeInfo.Fan;
+                    var fanStart = fan.Fan_StartAngle;
+                    var fanEnd = fan.Fan_EndAngle;
+                    var fanMin = fan.Fan_DistanceMin;
+                    var fanMax = fan.Fan_DistanceMax;
+                    var height = fan.Fan_Height;
 
                     using (var disabled = ImRaii.Disabled(_isGeneratingFan || !ImGui.IsKeyDown(ImGuiKey.LeftShift)))
                     {
@@ -317,32 +311,32 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                     ImGui.SetNextItemWidth(100);
                     if (ImGui.DragFloat("Fan Start", ref fanStart, 1, 0, 360))
                     {
-                        nodeInfo.RadiusStart = fanStart;
+                        fan.Fan_StartAngle = fanStart;
                     }
                     ImGui.SameLine();
                     ImGui.SetNextItemWidth(100);
                     if (ImGui.DragFloat("Fan End", ref fanEnd, 1, 0, 360))
                     {
-                        nodeInfo.RadiusEnd = fanEnd;
+                        fan.Fan_EndAngle = fanEnd;
                     }
 
                     ImGui.SetNextItemWidth(100);
                     if (ImGui.DragFloat("Min Distance", ref fanMin, 1, 1, 4))
                     {
-                        nodeInfo.MinDistance = fanMin;
+                        fan.Fan_DistanceMin = fanMin;
                     }
 
                     ImGui.SameLine();
                     ImGui.SetNextItemWidth(100);
                     if (ImGui.DragFloat("Max Distance", ref fanMax, 1, 1, 4))
                     {
-                        nodeInfo.MaxDistance = fanMax;
+                        fan.Fan_DistanceMax = fanMax;
                     }
 
                     ImGui.SetNextItemWidth(100);
                     if (ImGui.DragFloat("Fan Height", ref height, 0.1f, 0, 3))
                     {
-                        nodeInfo.FanHeight = height;
+                        fan.Fan_Height = height;
                     }
                 }
 
@@ -381,55 +375,6 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
 
         private static bool _isGeneratingFan = false;
         private static string _fanGenStatus = "";
-        private static async Task GenerateFanThenPickLandZone(NodeInfo node)
-        {
-            await GenerateFanForNode(node);
-
-            // If fan gen failed or produced no arc, leave LandZone as-is
-            if (node.RadiusStart == 0 && node.RadiusEnd == 0)
-                return;
-
-            await PickLandZoneFromFan(node);
-        }
-
-        private static async Task PickLandZoneFromFan(NodeInfo node)
-        {
-            const float snapToleranceXZ = 0.5f;
-            const float snapToleranceY = 5f;
-
-            Vector3 nodePos = node.Position;
-
-            // Mid-angle of the fan arc (in degrees, FFXIV space where 0=North)
-            float arcLength = node.RadiusEnd >= node.RadiusStart
-                ? node.RadiusEnd - node.RadiusStart
-                : (360f - node.RadiusStart) + node.RadiusEnd;
-
-            float midAngleDeg = (node.RadiusStart + arcLength / 2f) % 360f;
-            float midDist = (node.MinDistance + node.MaxDistance) / 2f;
-
-            // FFXIV 0=North → standard math angle: standardAngle = 180 - ffxivAngle
-            float standardAngle = 180f - midAngleDeg;
-            float rad = standardAngle * (MathF.PI / 180f);
-
-            Vector3 candidate = new Vector3(
-                nodePos.X + midDist * MathF.Sin(rad),
-                nodePos.Y + node.FanHeight,
-                nodePos.Z + midDist * MathF.Cos(rad)
-            );
-
-            var nearest = await Task.Run(() =>
-                P.Navmesh.NearestPointReachable(candidate, snapToleranceXZ, snapToleranceY));
-
-            if (nearest.HasValue)
-            {
-                node.LandZone = nearest.Value;
-                _fanGenStatus += $" | LandZone: {nearest.Value.X:F1}, {nearest.Value.Y:F1}, {nearest.Value.Z:F1}";
-            }
-            else
-            {
-                _fanGenStatus += " | LandZone pick failed, kept player pos";
-            }
-        }
         private static async Task GenerateFanForNode(NodeInfo route)
         {
             _isGeneratingFan = true;
@@ -575,11 +520,11 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
                 if (arcMaxY != float.MinValue && arcMaxY > nodePos.Y)
                     fanHeight = MathF.Round((arcMaxY - nodePos.Y) + 0.2f, 2);
 
-                route.RadiusStart = ffxivStart;
-                route.RadiusEnd = ffxivEnd;
-                route.MinDistance = MathF.Round(allMin, 1);
-                route.MaxDistance = MathF.Round(allMax, 1);
-                route.FanHeight = fanHeight;
+                route.Fan.Fan_StartAngle = ffxivStart;
+                route.Fan.Fan_EndAngle = ffxivEnd;
+                route.Fan.Fan_DistanceMin = MathF.Round(allMin, 1);
+                route.Fan.Fan_DistanceMax = MathF.Round(allMax, 1);
+                route.Fan.Fan_Height = fanHeight;
 
                 _fanGenStatus = $"Generated! Angles: {ffxivStart}→{ffxivEnd} (arc {bestLen}°), Distance: {allMin:F1}→{allMax:F1}, Height: {fanHeight:F2}";
                 IceLogging.Info($"[FanGen] Node {route.Position}: FFXIV {ffxivStart}→{ffxivEnd}, dist {allMin:F1}→{allMax:F1}, height {fanHeight:F2}");

@@ -19,12 +19,18 @@ namespace ICE.Ui
         // Mission Setup doesn't exist anymore and the agenda is a part of My Missions now, so if you had one of those open last then you get My Missions
         protected override WindowSelection SelectedTab
         {
-            get => C.SelectedTab is WindowSelection.MissionSetup or WindowSelection.CosmicAgenda ? WindowSelection.MyMissions : C.SelectedTab;
+            get => C.SelectedTab is WindowSelection.MissionSetup or WindowSelection.CosmicAgenda ? WindowSelection.MyMissions
+                : Spending.OldPage(C.SelectedTab) != null ? WindowSelection.Spending
+                : C.SelectedTab;
             set
             {
                 if (value == WindowSelection.CosmicAgenda)
                     My_Missions.ShowGoals();
-                C.SelectedTab = value == WindowSelection.CosmicAgenda ? WindowSelection.MyMissions : value;
+                if (Spending.OldPage(value) is { } tab)
+                    C.SpendingTab = tab;
+                C.SelectedTab = value == WindowSelection.CosmicAgenda ? WindowSelection.MyMissions
+                    : Spending.OldPage(value) != null ? WindowSelection.Spending
+                    : value;
             }
         }
 
@@ -48,9 +54,9 @@ namespace ICE.Ui
             AllowPinning = true;
             AllowClickthrough = true;
 
-            // The agenda was still its own page the last time
-            if (C.SelectedTab == WindowSelection.CosmicAgenda)
-                SelectedTab = WindowSelection.CosmicAgenda;
+            // The agenda (or the shop/gamble/dronebit/mount token one) was still its own page the last time
+            if (C.SelectedTab == WindowSelection.CosmicAgenda || Spending.OldPage(C.SelectedTab) != null)
+                SelectedTab = C.SelectedTab;
 
             // Missions
             AddTab(WindowSelection.MyMissions, FontAwesomeIcon.Tasks, "My Missions", Page(My_Missions.Draw, false));
@@ -58,10 +64,7 @@ namespace ICE.Ui
             AddTab(WindowSelection.ExpeditionLogs, FontAwesomeIcon.Trophy, "Expedition Log", Page(Expedition_Log.Draw, false));
 
             // Hub Activities
-            AddTab(WindowSelection.CreditShopping, FontAwesomeIcon.ShoppingCart, "Credit Shopping", Page(Shop_Credits.Draw));
-            AddTab(WindowSelection.GambaShopping, FontAwesomeIcon.Dice, "Gambling Settings", Page(GambaWheel.Draw));
-            AddTab(WindowSelection.DroneShopping, FontAwesomeIcon.Robot, "Dronebit Settings", Page(Shop_Dronebit.Draw));
-            AddTab(WindowSelection.MountShopping, FontAwesomeIcon.Horse, "Mount Tokens", Page(Shop_Tokens.Draw));
+            AddTab(WindowSelection.Spending, FontAwesomeIcon.Coins, "Spending", Page(Spending.Draw, false));
 
             // How it runs
             AddTab(WindowSelection.StopWhen, FontAwesomeIcon.Stop, "Stop When...", Page(StopWhen.Draw));

@@ -1,0 +1,16 @@
+{
+  "routeId": 137,
+  "territoryId": 1310,
+  "zoneName": "Oizys",
+  "gatheringJobId": 17,
+  "nodeIds": [
+    35640,
+    35642,
+    35641,
+    35637,
+    35638,
+    35639
+  ],
+  "author": "Leontopodium Nivale",
+  "lastUpdated": "2026-06-06T13:09:25.1361448Z"
+}

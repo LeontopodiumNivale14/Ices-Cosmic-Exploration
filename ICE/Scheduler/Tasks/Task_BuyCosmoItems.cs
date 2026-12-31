@@ -15,7 +15,10 @@ namespace ICE.Scheduler.Tasks
         {
             P.TaskManager.Enqueue(() => Task_NavmeshMove.Task_NavToNpc(NpcData.NpcType.Credit, 6), "Pathing to the credit vendor");
 
-            if (CanPurchaseFromShop(C.CosmoShoppingOrder_Gear, Shop_Cosmocredits.Shop_MountsCards))
+            // We could just be here for the booklets/mount, and then the shopping list needs to stay alone
+            var shoppingList = WantsShoppingList();
+
+            if (shoppingList && CanPurchaseFromShop(C.CosmoShoppingOrder_Gear, Shop_Cosmocredits.Shop_MountsCards))
             {
                 P.TaskManager.EnqueueMulti
                     (
@@ -27,7 +30,7 @@ namespace ICE.Scheduler.Tasks
                     );
             }
 
-            if (CanPurchaseFromShop(C.CosmoShoppingOrder, Shop_Cosmocredits.Shop_MateriaDye))
+            if (shoppingList && CanPurchaseFromShop(C.CosmoShoppingOrder, Shop_Cosmocredits.Shop_MateriaDye))
             {
                 P.TaskManager.EnqueueMulti
                     (
@@ -53,6 +56,12 @@ namespace ICE.Scheduler.Tasks
             }
         }
 
+        /// <summary>If the shopping list is on, you have enough to go for it, and there's something on it to buy</summary>
+        public static bool WantsShoppingList()
+            => C.BuyItems
+            && PlayerHelper.GetItemCount(CosmicHelper.CosmoCreditItemId, out var credits) && credits >= C.CosmoBuyAtAmount
+            && CanPurchaseAnyItem();
+
         private static bool CanPurchaseFromShop(List<uint> shoppingOrder, Dictionary<uint, Shop_Cosmocredits.ItemInfo> shopData)
         {
             PlayerHelper.GetItemCount(CosmicHelper.CosmoCreditItemId, out var currencyAmount);
@@ -63,7 +72,7 @@ namespace ICE.Scheduler.Tasks
                 if (!C.CosmoShopping.TryGetValue(itemId, out var item))
                     continue;
 
-                if (!shopData.TryGetValue(itemId, out var shopItem))
+                if (!shopData.TryGetValue(itemId, out var shopItem) || !Shop_Cosmocredits.CanBuyAgain(itemId))
                     continue;
 
                 // Check BuyAmount
@@ -108,7 +117,8 @@ namespace ICE.Scheduler.Tasks
             {
                 if (PlayerHelper.GetItemCount(tokenInfo.bookletId, out var bookletCount))
                 {
-                    return bookletCount >= mountAmount && bookletCount >= mountBuyAmount && C.PlanetMount_Enable;
+                    return bookletCount >= mountAmount && bookletCount >= mountBuyAmount && C.PlanetMount_Enable
+                        && Shop_Cosmocredits.CanBuyAgain(tokenInfo.mountId);
                 }
             }
 
@@ -270,6 +280,9 @@ namespace ICE.Scheduler.Tasks
                 {
                     if (C.CosmoShopping.TryGetValue(itemId, out var config))
                     {
+                        if (!Shop_Cosmocredits.CanBuyAgain(itemId))
+                            continue;
+
                         PlayerHelper.GetItemCount(itemId, out var currentCount);
                         var itemInfo = Shop_Cosmocredits.Shop_MountsCards[itemId];
 
@@ -361,7 +374,7 @@ namespace ICE.Scheduler.Tasks
             {
                 foreach (var itemId in C.CosmoShoppingOrder)
                 {
-                    if (!C.CosmoShopping.TryGetValue(itemId, out var item))
+                    if (!C.CosmoShopping.TryGetValue(itemId, out var item) || !Shop_Cosmocredits.CanBuyAgain(itemId))
                         continue;
 
                     int targetAmount = getTargetAmount(item, itemId);
@@ -602,7 +615,7 @@ namespace ICE.Scheduler.Tasks
                     if (IceThrottler.Throttle($"Token Report"))
                         IceLogging.Verbose($"Current Token Count: {mountCount}");
 
-                    if (mountCount >= 60)
+                    if (mountCount >= 60 && Shop_Cosmocredits.CanBuyAgain(tokenInfo.mountId))
                     {
                         int maxExchange = 1;
 
@@ -675,7 +688,7 @@ namespace ICE.Scheduler.Tasks
         {
             foreach (var GearItemId in C.CosmoShoppingOrder_Gear)
             {
-                if (!C.CosmoShopping.TryGetValue(GearItemId, out var item))
+                if (!C.CosmoShopping.TryGetValue(GearItemId, out var item) || !Shop_Cosmocredits.CanBuyAgain(GearItemId))
                     continue;
 
                 int targetAmount = getTargetAmount(item, GearItemId);
@@ -704,7 +717,7 @@ namespace ICE.Scheduler.Tasks
                     continue;
 
                 // Check if item exists in the cosmocredit shop dictionary
-                if (!Shop_Cosmocredits.Shop_MateriaDye.TryGetValue(itemId, out var shopItem))
+                if (!Shop_Cosmocredits.CanBuyAgain(itemId) || !Shop_Cosmocredits.Shop_MateriaDye.TryGetValue(itemId, out var shopItem))
                     continue;
 
                 int maxAffordable = (int)(currencyAmount / shopItem.Cost);

@@ -442,19 +442,9 @@ namespace ICE.Scheduler.Tasks
             if (MoonRegistery.TryGetPlanetCreditItemId(territoryId, out var gambaCredits) && PlayerHelper.GetItemCount(gambaCredits, out var gambaAmount))
             {
                 IceLogging.Verbose($"{C.GambaAtAmount} >= {gambaAmount} && Gamba between runs {C.GambaBetweenRuns}");
-                GambaWheel = C.GambaAtAmount <= gambaAmount && C.GambaBetweenRuns;
+                GambaWheel = C.GambaBetweenRuns && Task_Gamba.HasEnoughCredits(gambaAmount);
             }
-            if (C.BuyItems)
-            {
-                if (PlayerHelper.GetItemCount(CosmicHelper.CosmoCreditItemId, out var creditAmount))
-                {
-                    BuyItems = creditAmount >= C.CosmoBuyAtAmount && Task_BuyCosmoItems.CanPurchaseAnyItem();
-                }
-            }
-            if (Task_BuyCosmoItems.CanExchangeTokens() || Task_BuyCosmoItems.CanExchangeMount())
-            {
-                BuyItems = true;
-            }
+            BuyItems = Task_BuyCosmoItems.WantsShoppingList() || Task_BuyCosmoItems.CanExchangeTokens() || Task_BuyCosmoItems.CanExchangeMount();
             var goalJob = Mission_Settings.SelectedJob;
             if (Task_Goals.Running ? Task_Goals.ShouldTurnin(goalJob, relicProgress[goalJob].Stage_Current) : C.TurninRelic || Mission_Settings.RelicRun != null)
             {

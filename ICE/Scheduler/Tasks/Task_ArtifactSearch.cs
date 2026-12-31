@@ -286,6 +286,7 @@ namespace ICE.Scheduler.Tasks
 
                     if (!Svc.Condition[ConditionFlag.OccupiedInQuestEvent])
                     {
+                        DroneBoxLog.Looting();
                         Utils.TargetgameObject(artifact);
                         Utils.InteractWithObject(artifact);
                         IceLogging.Verbose($"Drone has been found! Interacting with it", tag);
@@ -294,6 +295,7 @@ namespace ICE.Scheduler.Tasks
             }
             else
             {
+                DroneBoxLog.Looted();
                 P.TaskManager.Tasks.Clear();
                 return true;
             }
@@ -412,6 +414,7 @@ namespace ICE.Scheduler.Tasks
                         // Use the item from inventory
                         if (IceThrottler.Throttle("Using item"))
                             IceLogging.Verbose($"Use Item: {itemId} | Inventory Type: {invType.ToString()} | Slot: {i}");
+                        DroneBoxLog.Opening();
                         AgentInventoryContext.Instance()->UseItem(item->ItemId, invType, (uint)i, 0);
                         return;
                     }

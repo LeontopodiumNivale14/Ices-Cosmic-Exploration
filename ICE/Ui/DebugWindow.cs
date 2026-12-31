@@ -82,6 +82,9 @@ internal class DebugWindow : Window
             ["NPC Box Viewer"] = () => Ui_NpcViewer.Draw(),
             ["Oizyr Map Stuff"] = () => Ui_OyzinMap.Draw(),
             ["Aethernet Test"] = () => Ui_Aethernet.Draw(),
+#if DEBUG
+            ["Drone Locations"] = () => Ui_DroneLocations.Draw(),
+#endif
         },
         ["Misc"] = new()
         {

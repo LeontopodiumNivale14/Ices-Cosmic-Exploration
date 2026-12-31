@@ -1,131 +1,93 @@
-﻿using Dalamud.Interface;
-using ICE.Utilities.ImGuiTools;
+﻿using Dalamud.Interface.Utility;
+using Dalamud.Interface.Utility.Raii;
+using ICE.Ui.MainUi.MissionPages;
 using ICE.Utility_Ex;
-using ICE.Utility_Ex.Sheets;
-using System;
-using System.Collections.Generic;
-using System.Reflection;
-using System.Text;
 
-namespace ICE.Ui.MainUi.Settings
+namespace ICE.Ui.MainUi.Settings;
+
+/// <summary>Mount Tokens tab: tokens turn into booklets, and the booklets turn into the mount of that planet</summary>
+internal static class Shop_Tokens
 {
-    internal class Shop_Tokens
+    private const int TokensPerBooklet = 100;
+    private const int BookletsPerMount = 60;
+
+    public static void Draw()
     {
-        public static void Draw()
+        Spending.Panel("Header", DrawSettings);
+
+        var moons = MoonRegistery.All.Where(x => x.TokenId != null && x.BookletId != null && x.MountId != null).ToList();
+        var width = ImGui.GetContentRegionAvail().X;
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+        var perRow = Math.Clamp((int)(width / (230f * ImGuiHelpers.GlobalScale)), 1, moons.Count);
+        for (var i = 0; i < moons.Count; i++)
         {
-            var enableBooklet = C.BookletBuy_Enable;
-            var bookletAmount = C.BookletBuy_Amount;
-
-            var enableMountBuy = C.PlanetMount_Enable;
-            var mountBuyAmount = C.PlanetMount_Amount;
-
-            if (ImGui.Checkbox("Buy Booklets", ref enableBooklet))
-            {
-                C.BookletBuy_Enable = enableBooklet;
-                C.SaveDebounced();
-            }
-            ImGui.SetNextItemWidth(200);
-            if (ImGui.InputInt("Buy Booklets @", ref bookletAmount))
-            {
-                if (bookletAmount > 99)
-                {
-                    C.BookletBuy_Amount = bookletAmount;
-                    C.SaveDebounced();
-                }
-            }
-
-            if (ImGui.Checkbox("Buy Mounts", ref enableMountBuy))
-            {
-                C.PlanetMount_Enable = enableMountBuy;
-                C.SaveDebounced();
-            }
-            ImGui.SetNextItemWidth(200);
-            if (ImGui.InputInt("Buy Mount @", ref mountBuyAmount))
-            {
-                if (mountBuyAmount > 59)
-                {
-                    C.PlanetMount_Amount = mountBuyAmount;
-                    C.SaveDebounced();
-                }
-            }
-
-            if (ImGui.BeginTable("Mount Token Info", 5, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.Borders))
-            {
-                ImGui.TableSetupColumn("Planet");
-                ImGui.TableSetupColumn("Tokens");
-                ImGui.TableSetupColumn("Booklets");
-                ImGui.TableSetupColumn("Mount");
-                ImGui.TableSetupColumn("Unlocked");
-
-                ImGui.TableHeadersRow();
-
-                foreach (var entry in MoonRegistery.TokenIds)
-                {
-                    var planet = MoonRegistery.ByTerritoryId[entry.Key];
-                    var planetIcon = Svc.Texture.GetFromManifestResource(Assembly.GetExecutingAssembly(), planet.IconResource).GetWrapOrEmpty();
-
-                    ImGui.TableNextRow();
-                    ImGui.TableSetColumnIndex(0);
-                    IceGui.ImageButtonWithText(planetIcon, planet.DisplayName, planet.DisplayName, new(24, 24));
-
-                    ImGui.TableNextColumn();
-                    if (ExcelHelper.ItemSheet.TryGetRow(entry.Value.tokenId, out var tokenSheet))
-                    {
-                        if (Svc.Texture.TryGetFromGameIcon((int)tokenSheet.Icon, out var icon) && PlayerHelper.GetItemCount(entry.Value.tokenId, out var count))
-                        {
-                            IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{count:N0}", $"{tokenSheet.Name}", new(24));
-                            if (ImGui.IsItemHovered())
-                            {
-                                ImGui.BeginTooltip();
-                                ImGui.Text($"Item ID: {entry.Value.tokenId}");
-                                ImGui.Text($"Name: {tokenSheet.Name}");
-                                ImGui.EndTooltip();
-                            }
-                        }
-                    }
-
-                    ImGui.TableNextColumn();
-                    if (ExcelHelper.ItemSheet.TryGetRow(entry.Value.bookletId, out var bookletSheet))
-                    {
-                        if (Svc.Texture.TryGetFromGameIcon((int)bookletSheet.Icon, out var icon) && PlayerHelper.GetItemCount(entry.Value.bookletId, out var count))
-                        {
-                            IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{count:N0}", $"{bookletSheet.Name}", new(24));
-                            if (ImGui.IsItemHovered())
-                            {
-                                ImGui.BeginTooltip();
-                                ImGui.Text($"Item ID: {entry.Value.bookletId}");
-                                ImGui.Text($"Name: {bookletSheet.Name}");
-                                ImGui.EndTooltip();
-                            }
-                        }
-                    }
-
-                    ImGui.TableNextColumn();
-                    if (ExcelHelper.ItemSheet.TryGetRow(entry.Value.mountId, out var mountSheet))
-                    {
-                        if (Svc.Texture.TryGetFromGameIcon((int)mountSheet.Icon, out var icon) && PlayerHelper.GetItemCount(entry.Value.mountId, out var count))
-                        {
-                            IceGui.ImageButtonWithText(icon.GetWrapOrEmpty(), $"{count:N0}", $"{mountSheet.Name}", new(24));
-                            if (ImGui.IsItemHovered())
-                            {
-                                ImGui.BeginTooltip();
-                                ImGui.Text($"Item ID: {entry.Value.mountId}");
-                                ImGui.Text($"Name: {mountSheet.Name}");
-                                ImGui.EndTooltip();
-                            }
-                        }
-                    }
-
-                    ImGui.TableNextColumn();
-                    bool unlocked = UnlockState.IsItemUnlocked(mountSheet);
-                    var fontIcon = unlocked ? FontAwesomeIcon.Check : FontAwesomeIcon.Times;
-                    var color = unlocked ? IceColor.Green : IceColor.Red;
-                    IceGui.Icon(color, fontIcon);
-                }
-
-                ImGui.EndTable();
-            }
-
+            if (i % perRow != 0)
+                ImGui.SameLine();
+            var moon = moons[i];
+            Spending.Panel($"Mount{moon.TerritoryId}", () => DrawPlanet(moon), (width - spacing * (perRow - 1)) / perRow);
         }
+    }
+
+    private static void DrawSettings()
+    {
+        var columns = ImGui.GetContentRegionAvail().X < 460f * ImGuiHelpers.GlobalScale ? 1 : 2;
+        using var table = ImRaii.Table($"##TokenSettings{columns}", columns, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.PadOuterX | ImGuiTableFlags.NoSavedSettings);
+        if (!table.Success)
+            return;
+
+        ImGui.TableNextColumn();
+        Spending.Toggle("Trade tokens for booklets", C.BookletBuy_Enable, x => C.BookletBuy_Enable = x,
+            "Leave the mount one off if you only want to turn your tokens into booklets");
+        Amount("Go when I have this many tokens", C.BookletBuy_Amount, TokensPerBooklet, x => C.BookletBuy_Amount = x);
+
+        ImGui.TableNextColumn();
+        Spending.Toggle("Trade booklets for the mount", C.PlanetMount_Enable, x => C.PlanetMount_Enable = x,
+            "The tokens that you have get turned into booklets on this trip too, since the mount needs those");
+        Amount("Go when I have this many booklets", C.PlanetMount_Amount, BookletsPerMount, x => C.PlanetMount_Amount = x);
+    }
+
+    private static void Amount(string label, int value, int min, Action<int> set)
+    {
+        ImGui.TextUnformatted(label);
+        ImGui.SetNextItemWidth(MathF.Min(140f * ImGuiHelpers.GlobalScale, ImGui.GetContentRegionAvail().X));
+        if (ImGui.InputInt($"##{label}", ref value, min, min))
+        {
+            set(Math.Max(min, value));
+            C.SaveDebounced();
+        }
+    }
+
+    private static void DrawPlanet(CosmicMoonDefinition moon)
+    {
+        var dim = ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+        var normal = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
+        var mountId = moon.MountId!.Value;
+        var unlocked = Spending.Unlocked(mountId) == true;
+        PlayerHelper.GetItemCount(moon.TokenId!.Value, out var tokens);
+        PlayerHelper.GetItemCount(moon.BookletId!.Value, out var booklets);
+
+        Spending.ItemIcon(mountId);
+        ImGui.AlignTextToFramePadding();
+        Theme_Colors.HeaderText(moon.DisplayName);
+        Spending.TextOnRight(unlocked ? "Unlocked" : "Not unlocked", unlocked ? MissionUi.Green : dim);
+
+        Spending.ItemIcon(moon.BookletId.Value);
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Booklets");
+        Spending.TextOnRight($"{booklets:N0} / {BookletsPerMount}", normal);
+        Spending.Bar(booklets / (float)BookletsPerMount);
+
+        Spending.ItemIcon(moon.TokenId.Value);
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Tokens");
+        Spending.TextOnRight($"{tokens:N0}", normal);
+
+        // Only full booklets count, but the tokens still get you closer to one
+        var left = (BookletsPerMount - booklets) * TokensPerBooklet - tokens;
+        using var wrap = ImRaii.TextWrapPos(0f);
+        if (!Shop_Cosmocredits.CanBuyAgain(mountId))
+            IceGui.Text(dim, "You can only have one of this mount, so it doesn't buy another one");
+        else
+            IceGui.Text(left > 0 ? dim : MissionUi.Green, left > 0 ? $"{left:N0} more tokens for {(unlocked ? "another one" : "the mount")}" : "You have enough for the mount");
     }
 }

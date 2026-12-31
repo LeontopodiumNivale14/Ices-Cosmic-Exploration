@@ -204,7 +204,7 @@ namespace ICE.Scheduler.Tasks
 
                 if (GenericHelpers.TryGetAddonMaster<SelectYesno>("SelectYesno", out var select) && select.IsAddonReady)
                 {
-                    if (credits >= 1000 + C.GambaCreditsMinimum)
+                    if (credits >= SpinCost + C.GambaCreditsMinimum)
                         select.Yes();
                     else
                         select.No();
@@ -213,20 +213,7 @@ namespace ICE.Scheduler.Tasks
                     gamba.ConfirmButton();
                 else if (leftWheelEnabled || rightWheelEnabled)
                 {
-                    float leftWeight = gamba.LeftWheelItems.Sum(item => C.GambaItemWeights.FirstOrDefault(x => x.ItemId == item.itemId)?.Weight ?? 0);
-                    float rightWeight = gamba.RightWheelItems.Sum(item => C.GambaItemWeights.FirstOrDefault(x => x.ItemId == item.itemId)?.Weight ?? 0);
-
-                    if (C.GambaPreferSmallerWheel)
-                    {
-                        leftWeight = gamba.LeftWheelItems.Length > 0 ? leftWeight / gamba.LeftWheelItems.Length : 0;
-                        rightWeight = gamba.RightWheelItems.Length > 0 ? rightWeight / gamba.RightWheelItems.Length : 0;
-
-                        if (leftWeight == rightWeight && leftWeight > 0)
-                        {
-                            leftWeight += 1.0f / Math.Max(1, gamba.LeftWheelItems.Length);
-                            rightWeight += 1.0f / Math.Max(1, gamba.RightWheelItems.Length);
-                        }
-                    }
+                    var (leftWeight, rightWeight) = GetWeights(gamba);
 
                     if (gamba.LeftWheelItems.Length == 0)
                     {
@@ -266,15 +253,38 @@ namespace ICE.Scheduler.Tasks
             }
 
         }
-        private static unsafe bool HasEnoughCredits()
-        {
-            var territory = Player.Territory.RowId;
-            if (!MoonRegistery.TryGetPlanetCreditItemId(territory, out var itemId))
-                return false;
+        /// <summary>What one spin costs</summary>
+        public const int SpinCost = 1000;
 
-            PlayerHelper.GetItemCount(itemId, out var credits);
-            return credits >= 1000;
+        /// <summary>Enough to go to the wheel, and to actually spin it without going under what you want to keep</summary>
+        public static bool HasEnoughCredits(int credits)
+            => credits >= C.GambaAtAmount && credits >= SpinCost + C.GambaCreditsMinimum;
+
+        /// <summary>How much you want each of the wheels, the higher one is the one that it picks</summary>
+        public static (float Left, float Right) GetWeights(AddonMaster.WKSLottery gamba)
+        {
+            var left = gamba.LeftWheelItems;
+            var right = gamba.RightWheelItems;
+            float leftWeight = left.Sum(item => GetWeight(item.itemId));
+            float rightWeight = right.Sum(item => GetWeight(item.itemId));
+
+            if (C.GambaPreferSmallerWheel)
+            {
+                leftWeight = left.Length > 0 ? leftWeight / left.Length : 0;
+                rightWeight = right.Length > 0 ? rightWeight / right.Length : 0;
+
+                if (leftWeight == rightWeight && leftWeight > 0)
+                {
+                    leftWeight += 1.0f / Math.Max(1, left.Length);
+                    rightWeight += 1.0f / Math.Max(1, right.Length);
+                }
+            }
+
+            return (leftWeight, rightWeight);
         }
+
+        public static int GetWeight(uint itemId) => C.GambaItemWeights.FirstOrDefault(x => x.ItemId == itemId)?.Weight ?? 0;
+
         private static bool? CloseTalk()
         {
             if (GenericHelpers.TryGetAddonMaster<Talk>("Talk", out var talk) && talk.IsAddonReady)

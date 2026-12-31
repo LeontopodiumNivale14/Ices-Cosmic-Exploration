@@ -17,6 +17,7 @@ namespace ICE.Enums
         MiscSettings,
         TravelSettings,
 
+        // These are all tabs on the Spending page now, opening one of them still gets you to the right tab
         CreditShopping,
         GambaShopping,
         DroneShopping,
@@ -25,10 +26,14 @@ namespace ICE.Enums
         Plugin_Logs,
         Plugin_Tips,
 
-        MountShopping,
+        MountShopping, // Same for this one
 
         // New ones go at the end, the selected tab is saved as a number
         AllMissions,
         MyMissions,
+        Spending,
     }
+
+    /// <summary>In the same order as they show up on the page</summary>
+    public enum SpendingTab { Cosmocredits, Gamble, Dronebits, MountTokens }
 }

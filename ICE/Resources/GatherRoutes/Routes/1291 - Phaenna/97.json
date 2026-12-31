@@ -1,0 +1,16 @@
+{
+  "routeId": 97,
+  "territoryId": 1291,
+  "zoneName": "Phaenna",
+  "gatheringJobId": 16,
+  "nodeIds": [
+    35364,
+    35363,
+    35366,
+    35365,
+    35367,
+    35368
+  ],
+  "author": "Leontopodium Nivale",
+  "lastUpdated": "2026-06-08T14:16:33.8706471Z"
+}

@@ -483,15 +483,8 @@ public sealed partial class ICE
             if (mission.Value.Jobs.Contains(16) || mission.Value.Jobs.Contains(17))
             {
                 var key = mission.Value.MapInfo.GatherKey;
-                if (GatheringRouteLoader.LoadedRoutes.TryGetValue(key, out var routeInfo))
-                {
-                    if (routeInfo.Nodes is null)
-                        UnsupportedMissions.Ids.Add(mission.Key);
-                }
-                else
-                {
+                if (!GatheringRouteLoader.HasNode(key))
                     UnsupportedMissions.Ids.Add(mission.Key);
-                }
             }
         }
     }
