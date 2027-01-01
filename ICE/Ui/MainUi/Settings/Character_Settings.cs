@@ -286,15 +286,21 @@ namespace ICE.Ui.MainUi.Settings
             void Option(string label, CraftingPlugin plugin, string? tooltip = null)
             {
                 ImGui.SameLine();
-                if (ImGui.RadioButton(label, C.CraftingPlugin == plugin))
+                var missing = plugin == CraftingPlugin.Artisan && !PluginList.Installed("Artisan");
+                using (ImRaii.Disabled(missing))
                 {
-                    C.CraftingPlugin = plugin;
-                    C.Save();
+                    if (ImGui.RadioButton(label, CraftHandler.InUse == plugin))
+                    {
+                        C.CraftingPlugin = plugin;
+                        C.Save();
+                    }
                 }
                 if (!ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
                     return;
                 if (SchedulerMain.State != IceState.Idle)
                     ImGui.SetTooltip("Stop ICE first to swap this");
+                else if (missing)
+                    ImGui.SetTooltip("Artisan isn't installed");
                 else if (tooltip != null)
                     ImGui.SetTooltip(tooltip);
             }

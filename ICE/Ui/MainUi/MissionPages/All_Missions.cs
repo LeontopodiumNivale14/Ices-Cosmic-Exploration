@@ -2,6 +2,7 @@
 using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
+using ICE.Ui.MainUi.Settings;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
@@ -64,10 +65,9 @@ internal static class All_Missions
 
     private enum Tab { All, Best, History }
     private static Tab Current;
-    private static bool OpenList;
 
     /// <summary>Goes back to the list, in case you were on one of the other tabs</summary>
-    public static void ShowList() => OpenList = true;
+    public static void ShowList() => Current = Tab.All;
 
     /// <summary>The list with only what you still need to do for this class on this planet</summary>
     /// <param name="completed">Leaves out everything that you've done at least once, instead of only the golds</param>
@@ -102,10 +102,10 @@ internal static class All_Missions
             return;
         }
 
+        Spending.Panel("AllMissionsTabs", DrawTabs);
 #if DEBUG
-        MissionPreview.DrawBar();
+        MissionPreview.DrawBanner();
 #endif
-        DrawTabs();
         switch (Current)
         {
             case Tab.Best:
@@ -122,24 +122,14 @@ internal static class All_Missions
         }
     }
 
-    // Only the tabs themselves. What's in them gets drawn after, otherwise the ids change and everyone loses their saved column widths
+    private static string TabLabel(Tab tab) => tab == Tab.Best ? "Best missions" : tab.ToString();
+
     private static void DrawTabs()
     {
-        using var tabs = ImRaii.TabBar("##AllMissionsTabs");
-        if (!tabs.Success)
-            return;
-
-        DrawTab(Tab.All, "All", OpenList);
-        DrawTab(Tab.Best, "Best missions");
-        DrawTab(Tab.History, "History");
-        OpenList = false;
-
-        static void DrawTab(Tab tab, string name, bool open = false)
-        {
-            using var item = ImRaii.TabItem($"{name}###{tab}", open ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);
-            if (item.Success)
-                Current = tab;
-        }
+        IceGui.SegmentedControl("##AllMissionsTabs", ref Current, TabLabel);
+#if DEBUG
+        MissionPreview.DrawButton();
+#endif
     }
 
     #region Filtering + sorting

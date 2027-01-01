@@ -12,7 +12,7 @@ namespace ICE.Enums
 
         StopWhen,
         GatheringProfiles,
-        MissionPriority,
+        MissionPriority, // And this one, the orders are all on My Missions
         CharacterSettings,
         MiscSettings,
         TravelSettings,
@@ -22,7 +22,7 @@ namespace ICE.Enums
         GambaShopping,
         DroneShopping,
 
-        Plugin_Install,
+        Plugin_Install, // Part of the Welcome page now
         Plugin_Logs,
         Plugin_Tips,
 
@@ -32,6 +32,7 @@ namespace ICE.Enums
         AllMissions,
         MyMissions,
         Spending,
+        Welcome,
     }
 
     /// <summary>In the same order as they show up on the page</summary>

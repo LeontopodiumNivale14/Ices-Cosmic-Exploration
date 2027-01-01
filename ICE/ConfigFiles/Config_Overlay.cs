@@ -5,6 +5,7 @@ namespace ICE.ConfigFiles;
 public partial class Config
 {
     public bool ShowOverlay { get; set; } = false;
+    public bool ShowStatusWindow { get; set; } = true; // Same as if it's open, closing it turns this off
     public bool ShowSeconds { get; set; } = false;
     public bool ShowCurrentScore { get; set; } = true;
     public bool ShowTotalScore { get; set; } = true;

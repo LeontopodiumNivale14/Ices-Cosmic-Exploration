@@ -20,6 +20,9 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
     {
         private const string DragId = "ICE_GoalOrder";
 
+        private enum Tab { Goals, Saved }
+        private static Tab Current;
+
         private static AgendaGoal? Selected;
         private static AgendaProfileInfo? SelectedProfile;
         private static string profileName = "";
@@ -32,20 +35,11 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
         public static void Draw()
         {
             GoalView.Refresh();
-            using var tabs = ImRaii.TabBar("Agenda Mode: Tabs");
-            if (!tabs.Success)
-                return;
-
-            using (var tab = ImRaii.TabItem("Current goals"))
-            {
-                if (tab.Success)
-                    DrawGoals();
-            }
-            using (var tab = ImRaii.TabItem("Saved agendas"))
-            {
-                if (tab.Success)
-                    DrawSaved();
-            }
+            IceGui.SegmentedControl("##GoalTabs", ref Current, x => x == Tab.Saved ? "Saved agendas" : "Current goals");
+            if (Current == Tab.Saved)
+                DrawSaved();
+            else
+                DrawGoals();
         }
 
         private static void Changed()
@@ -565,11 +559,15 @@ namespace ICE.Ui.MainUi.ModeSelect_Modes
 
             using (ImRaii.PushColor(ImGuiCol.Text, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]))
             {
-                ImGui.TextWrapped(perClass ? "One at a time, going by your class order (that's in Mission Priority). Once a class is done, it doesn't get picked for this goal anymore."
+                ImGui.TextWrapped(perClass ? "One at a time, going by your class order (down here). Once a class is done, it doesn't get picked for this goal anymore."
                     : goal.Type == GoalType.MissionTimes ? "Uses the first one of these that still has something to time. With none of them picked it can be any class."
                     : goal.Jobs.Count > 0 ? "Only uses these. With none of them picked, it goes with whatever class the goals below it need."
                     : "It goes with whatever class the goals below it need, otherwise the one that you started on.");
             }
+
+            if ((perClass || goal.Type == GoalType.MissionTimes)
+                && My_Missions.DrawClassOrder("Which class goes first. This is the same order for all of your goals, and the one that's in Provisional on the Missions tab", true))
+                Changed();
 
             foreach (var part in status?.Parts ?? [])
             {

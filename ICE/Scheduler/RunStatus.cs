@@ -3,7 +3,7 @@
 namespace ICE.Scheduler
 {
     /// <summary>
-    /// What the run is doing right now + why, for the line on top of the main window. The tasks set this themselves whenever they decide on something. <br></br>
+    /// What the run is doing right now + why, for the status window. The tasks set this themselves whenever they decide on something. <br></br>
     /// It only counts for the state that it got set in, and goes away once the queue starts over. So if a task gets aborted or times out, the old text goes with it
     /// </summary>
     internal static class RunStatus

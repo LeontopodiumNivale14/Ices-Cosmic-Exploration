@@ -3,6 +3,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using ICE.Scheduler;
 using ICE.Scheduler.Tasks;
+using ICE.Ui.MainUi.Settings;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
@@ -48,16 +49,17 @@ internal static class MissionPreview
         return tool;
     }
 
-    /// <summary>Button + the banner, goes at the top of the page</summary>
-    public static void DrawBar()
+    /// <summary>Goes on the right side of the tabs</summary>
+    public static void DrawButton()
     {
-        if (ImGui.SmallButton("Preview as..."))
+        const string label = "Preview as...";
+        Spending.NextOnRight(MissionUi.ButtonWidth(label));
+        if (ImGui.Button(label))
             OpenSettings();
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Debug build only. Pretend that you're a different class/level on the mission pages");
 
         DrawPopup();
-        DrawBanner();
     }
 
     /// <summary>Only there while it's on, so you don't forget that you're not looking at your real character</summary>

@@ -4,6 +4,7 @@ using Dalamud.Interface.Utility.Raii;
 using ICE.Scheduler;
 using ICE.Scheduler.Tasks;
 using ICE.Ui.MainUi.ModeSelect_Modes;
+using ICE.Ui.MainUi.Settings;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
@@ -49,10 +50,10 @@ internal static class My_Missions
         }
         MissionPlan.Refresh();
 
+        Spending.Panel("MyMissionsTabs", DrawTabs);
 #if DEBUG
         MissionPreview.DrawBanner();
 #endif
-        DrawTabs();
         AutoHeightPanel("##MyMissionsTop", ref topHeight, DrawTop);
         if (Current != Active)
             AutoHeightPanel("##MyMissionsTabNote", ref tabNoteHeight, DrawTabNote);
@@ -66,7 +67,8 @@ internal static class My_Missions
         DrawBody();
     }
 
-    // Only the tabs themselves. What's in them gets drawn after, otherwise the ids change and everyone loses their saved column widths
+    private static string TabLabel(Tab tab) => $"{tab}{(SchedulerMain.State != IceState.Idle && Active == tab ? " (running)" : "")}";
+
     private static void DrawTabs()
     {
         // Goes to the tab of the mode that you're on when you open the page, or when something else changed the mode
@@ -76,36 +78,26 @@ internal static class My_Missions
         LastFrame = frame;
         LastActive = Active;
 
-        using var tabs = ImRaii.TabBar("##MyMissionsTabs");
-        if (!tabs.Success)
-            return;
-
-        Tab? shown = null;
-        DrawTab(Tab.Missions);
-        DrawTab(Tab.Goals);
-
         if (OpenNext is { } wanted)
         {
-            // It can take a frame to get there, and that's not you clicking on the old one
             Current = wanted;
-            if (shown == wanted)
-                OpenNext = null;
-        }
-        else if (shown is { } clicked && clicked != Current)
-        {
-            // While it's running you're only looking at it
-            Current = clicked;
-            if (SchedulerMain.State == IceState.Idle)
-                UseTab(clicked);
+            OpenNext = null;
         }
 
-        void DrawTab(Tab tab)
-        {
-            var running = SchedulerMain.State != IceState.Idle && Active == tab;
-            using var item = ImRaii.TabItem($"{tab}{(running ? " (running)" : "")}###{tab}", OpenNext == tab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);
-            if (item.Success)
-                shown = tab;
-        }
+        // While it's running you're only looking at it
+        if (IceGui.SegmentedControl("##MyMissionsTabs", ref Current, TabLabel) && SchedulerMain.State == IceState.Idle)
+            UseTab(Current);
+
+        if (Current == Tab.Missions && MissionPlan.AddedCount > 0)
+            DrawClearAll();
+    }
+
+    private static void DrawClearAll()
+    {
+        var label = $"Clear all enabled ({MissionPlan.AddedCount:N0})";
+        Spending.NextOnRight(MissionUi.ButtonWidth(label));
+        if (Spending.CtrlButton($"{label}###ClearAll", "Takes every mission off your list, for all classes and planets. Your presets and the settings of each mission stay"))
+            MissionData.SetOnlyAdded([]);
     }
 
     private static void UseTab(Tab tab)
@@ -249,9 +241,9 @@ internal static class My_Missions
     private static void DrawTopRight()
     {
 #if DEBUG
-        const int count = 3;
+        const int count = 4;
 #else
-        const int count = 2;
+        const int count = 3;
 #endif
         var width = MissionUi.IconSize.X * count + ImGui.GetStyle().ItemSpacing.X * (count - 1);
         MissionUi.NextItem(width);
@@ -264,6 +256,10 @@ internal static class My_Missions
         ImGui.SameLine();
         if (MissionUi.IconButton(FontAwesomeIcon.ExchangeAlt, "Job swap settings", "Opens Character Settings, for what to swap to during the relic turnin"))
             P.mainWindow.OpenTab(WindowSelection.CharacterSettings);
+
+        ImGui.SameLine();
+        if (MissionUi.IconButton(FontAwesomeIcon.InfoCircle, "Status window", "Shows/hides the small window that says what it's doing and why.\nIt's only there while you're on one of the planets"))
+            P.statusWindow.Show(!P.statusWindow.IsOpen);
 
 #if DEBUG
         ImGui.SameLine();
@@ -453,7 +449,11 @@ internal static class My_Missions
                 All_Missions.ShowList();
                 P.mainWindow.OpenTab(WindowSelection.AllMissions);
             }
-            return;
+            if (MissionPlan.Mode == ModeSelect.AgendaMode)
+                return;
+
+            // The drone search doesn't need any missions, and this is the only spot for the orders
+            ImGui.Separator();
         }
 
         // Something to look at when you first open the page
@@ -655,22 +655,29 @@ internal static class My_Missions
             });
 
         // Goes next to the type order if the entire thing fits
-        MissionUi.NextItem(ImGui.CalcTextSize("Class order").X + C.JobPrio.Count * (ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.X));
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextDisabled("Class order");
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Which class goes first when there's multiple of the same type up.\nThe other sections sort by this too, but for the normal missions the class you start on always goes first");
-
-        changed |= MissionUi.OrderStrip("ICE_ClassOrder", C.JobPrio, CosmicHelper.GetJobName, _ => ImGui.GetFrameHeight(), (draw, job, pos, size) =>
-        {
-            if (CosmicHelper.ClassInfoDict.TryGetValue(job, out var info))
-                draw.AddImage(info.JobIcon.GetWrapOrEmpty().Handle, pos, pos + size, Vector2.Zero, Vector2.One, ImGui.GetColorU32(Vector4.One));
-        });
+        changed |= DrawClassOrder("Which class goes first when there's multiple of the same type up.\nThe other sections sort by this too, but for the normal missions the class you start on always goes first");
         if (changed)
         {
             C.SaveDebounced();
             MissionPlan.SetDirty();
         }
+    }
+
+    /// <summary>The agenda goals go by this too. You need to save it yourself if it changed</summary>
+    internal static bool DrawClassOrder(string tooltip, bool newLine = false)
+    {
+        if (!newLine)
+            MissionUi.NextItem(ImGui.CalcTextSize("Class order").X + C.JobPrio.Count * (ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.X));
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextDisabled("Class order");
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(tooltip);
+
+        return MissionUi.OrderStrip("ICE_ClassOrder", C.JobPrio, CosmicHelper.GetJobName, _ => ImGui.GetFrameHeight(), (draw, job, pos, size) =>
+        {
+            if (CosmicHelper.ClassInfoDict.TryGetValue(job, out var info))
+                draw.AddImage(info.JobIcon.GetWrapOrEmpty().Handle, pos, pos + size, Vector2.Zero, Vector2.One, ImGui.GetColorU32(Vector4.One));
+        });
     }
 
     private static void DrawOtherPlanetSettings()
@@ -790,7 +797,6 @@ internal static class My_Missions
             ImGui.SetTooltip(tooltip);
     }
 
-    // Same order that's on the Mission Priority page
     private static void Swap(int from, int to)
     {
         (C.MissionTypePrio[from], C.MissionTypePrio[to]) = (C.MissionTypePrio[to], C.MissionTypePrio[from]);

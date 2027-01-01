@@ -5,7 +5,7 @@ namespace ICE.ConfigFiles;
 
 public partial class Config
 {
-    public WindowSelection SelectedTab { get; set; } = WindowSelection.MyMissions;
+    public WindowSelection SelectedTab { get; set; } = WindowSelection.Welcome; // Only for new users, everyone else opens on the last one they had
     public SpendingTab SpendingTab { get; set; } = SpendingTab.Cosmocredits;
     public Dictionary<string, bool> Mission_Tabs { get; set; } = new();
 

@@ -16,10 +16,11 @@ namespace ICE.Ui
     // The sidebar, theme, and animations all come from ChillCore. This is just the tabs + the icon on top of the sidebar
     internal class MainWindow : IceTabWindow<WindowSelection>
     {
-        // Mission Setup doesn't exist anymore and the agenda is a part of My Missions now, so if you had one of those open last then you get My Missions
+        // Mission Setup doesn't exist anymore and the agenda is a part of My Missions now, so if you had one of those open last then you get My Missions. Same for Mission Priority, all of the orders are on there
         protected override WindowSelection SelectedTab
         {
-            get => C.SelectedTab is WindowSelection.MissionSetup or WindowSelection.CosmicAgenda ? WindowSelection.MyMissions
+            get => C.SelectedTab == WindowSelection.Plugin_Install ? WindowSelection.Welcome
+                : C.SelectedTab is WindowSelection.MissionSetup or WindowSelection.CosmicAgenda or WindowSelection.MissionPriority ? WindowSelection.MyMissions
                 : Spending.OldPage(C.SelectedTab) != null ? WindowSelection.Spending
                 : C.SelectedTab;
             set
@@ -58,6 +59,8 @@ namespace ICE.Ui
             if (C.SelectedTab == WindowSelection.CosmicAgenda || Spending.OldPage(C.SelectedTab) != null)
                 SelectedTab = C.SelectedTab;
 
+            UpdateWelcomeTab();
+
             // Missions
             AddTab(WindowSelection.MyMissions, FontAwesomeIcon.Tasks, "My Missions", Page(My_Missions.Draw, false));
             AddTab(WindowSelection.AllMissions, FontAwesomeIcon.Search, "All Missions", Page(All_Missions.Draw, false));
@@ -69,19 +72,17 @@ namespace ICE.Ui
             // How it runs
             AddTab(WindowSelection.StopWhen, FontAwesomeIcon.Stop, "Stop When...", Page(StopWhen.Draw));
             AddTab(WindowSelection.GatheringProfiles, FontAwesomeIcon.Leaf, "Gathering Profile", Page(GatherSettings.Draw));
-            AddTab(WindowSelection.MissionPriority, FontAwesomeIcon.SortAmountUp, "Mission Priority", Page(Priority_Settings.Draw));
             AddTab(WindowSelection.TravelSettings, FontAwesomeIcon.Route, "Travel & Pathfinding", Page(TravelSettings.Draw));
             AddTab(WindowSelection.CharacterSettings, FontAwesomeIcon.PersonBurst, "Character Settings", Page(Character_Settings.Draw));
 
             // Help
-            AddTab(WindowSelection.Plugin_Install, FontAwesomeIcon.Wrench, "Plugin Requirements", Page(helpSelect_Required.Draw));
             AddTab(WindowSelection.Plugin_Logs, FontAwesomeIcon.Clipboard, "Plugin Logs", helpSelect_Logs.Draw_Helper);
 
             SetFooterTab(WindowSelection.MiscSettings, new()
             {
                 Icon = FontAwesomeIcon.Cog,
                 Label = "Settings",
-                Draw = WithRunStatus(SettingsUi.Draw, false),
+                Draw = Grouped(SettingsUi.Draw),
             });
         }
 
@@ -91,84 +92,14 @@ namespace ICE.Ui
         }
 
         private void AddTab(WindowSelection id, FontAwesomeIcon icon, string label, Action draw)
-            => Tabs[id] = new() { Icon = icon, Label = label, Draw = WithRunStatus(draw, id == WindowSelection.MyMissions) };
+            => Tabs[id] = new() { Icon = icon, Label = label, Draw = Grouped(draw) };
 
         // The sidebar only puts the very first thing next to it, so without the group the page ends up below the entire sidebar
-        private static Action WithRunStatus(Action draw, bool onMyMissions) => () =>
+        private static Action Grouped(Action draw) => () =>
         {
             using var group = ImRaii.Group();
-            DrawRunStatus(onMyMissions);
             draw();
         };
-
-        // Only gets cut down again if the text or the size changes
-        private static (string Text, float Width, string Shown) trimmedWhy = (string.Empty, 0f, string.Empty);
-
-        /// <summary>One line on top of every tab: what it's doing, when the next weather/timed one is, and why. All of it is in the tooltip in case it doesn't fit</summary>
-        private static void DrawRunStatus(bool onMyMissions)
-        {
-            var status = RunStatus.Current;
-            var idle = SchedulerMain.State == IceState.Idle;
-            var dim = ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
-            var color = idle ? (status.Why == string.Empty ? dim : MissionUi.Orange)
-                : SchedulerMain.State == IceState.Waiting ? MissionUi.Orange : MissionUi.Green;
-
-            var next = string.Empty;
-            if (status.Next is { } upcoming)
-            {
-                var left = upcoming.At - DateTime.UtcNow;
-                next = $"Next weather/timed one: \"{upcoming.Name}\" on {upcoming.Planet} {(left > TimeSpan.Zero ? $"in {MissionUi.FormatTime(left)}" : "any moment now")}";
-            }
-
-            // Up next already says why on My Missions, so no need to have it twice
-            var why = onMyMissions && status.MissionId != 0 && MissionPlan.Next.MissionId == status.MissionId ? string.Empty : status.Why;
-
-            using (ImRaii.Group())
-            {
-                var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
-                Part(status.Text, color, right, true);
-                Part(next, null, right, false);
-                Part(why, dim, right, false);
-            }
-
-            if (!ImGui.IsItemHovered() || (status.Why == string.Empty && next == string.Empty))
-                return;
-
-            using var tip = ImRaii.Tooltip();
-            using var wrap = ImRaii.TextWrapPos(400f * ImGuiHelpers.GlobalScale);
-            ImGui.TextUnformatted(string.Join("\n", new[] { status.Text, next, status.Why }.Where(x => x != string.Empty)));
-        }
-
-        private static void Part(string text, Vector4? color, float right, bool first)
-        {
-            if (text == string.Empty)
-                return;
-
-            // No point in only having a letter or two of it
-            var gap = 12f * ImGuiHelpers.GlobalScale;
-            var room = right - (first ? ImGui.GetCursorScreenPos().X : ImGui.GetItemRectMax().X + gap);
-            if (!first && room < 60f * ImGuiHelpers.GlobalScale)
-                return;
-            if (!first)
-                ImGui.SameLine(0, gap);
-
-            if (ImGui.CalcTextSize(text).X > room)
-                text = Trim(text, room);
-            using var push = ImRaii.PushColor(ImGuiCol.Text, color ?? Vector4.One, color != null);
-            ImGui.TextUnformatted(text);
-        }
-
-        private static string Trim(string text, float room)
-        {
-            if (trimmedWhy.Text == text && trimmedWhy.Width == room)
-                return trimmedWhy.Shown;
-
-            var length = text.Length;
-            while (length > 0 && ImGui.CalcTextSize($"{text[..length].TrimEnd()}...").X > room)
-                length--;
-            trimmedWhy = (text, room, length > 0 ? $"{text[..length].TrimEnd()}..." : string.Empty);
-            return trimmedWhy.Shown;
-        }
 
         // Gives the page its own spot to scroll in. Border is off for the ones that already have their own boxes in them
         // Don't rename the child, the saved column order/widths of the mission tables are tied to it
@@ -185,8 +116,29 @@ namespace ICE.Ui
             MissionAutoSelect.AutoSelectMoon(C.AutoSelectMoon);
             MissionAutoSelect.AutoSelectClass(C.AutoPickCurrentJob);
             UpdateSelectedJob();
+            UpdateWelcomeTab();
 
             base.Draw();
+        }
+
+        private string? welcomeNotReady; // What the tab is showing right now
+
+        /// <summary>The icon turns into a warning while there's a plugin missing, and hovering it says what for</summary>
+        private void UpdateWelcomeTab()
+        {
+            var notReady = helpSelect_Required.NotReady;
+            if (welcomeNotReady == notReady)
+                return;
+
+            // Swapping one that's in there already keeps its spot, so it stays the first tab
+            welcomeNotReady = notReady;
+            Tabs[WindowSelection.Welcome] = new()
+            {
+                Icon = notReady == "" ? FontAwesomeIcon.Home : FontAwesomeIcon.ExclamationTriangle,
+                Label = "Welcome",
+                HoverHint = notReady == "" ? "" : $"Still needs a plugin: {notReady}",
+                Draw = Grouped(Page(Welcome_Page.Draw)),
+            };
         }
 
         private static void UpdateSelectedJob()
@@ -264,7 +216,7 @@ namespace ICE.Ui
                     "-> Used to select which missions you want to grind. It'll priortize in the following order by default:\n" +
                     "-> Critical -> Provisional [Sequence/Timed/Weather] -> Standard [A->D] -> Mastery (if applicable)\n" +
                     "-> Select which missions you want to do, and go at it. That's for all of your classes, and on the other planets too if you have MappingTheRealm\n" +
-                    "-> If you would like to change the priority, set it in Settings -> Mission Priority",
+                    "-> If you would like to change the priority, use the arrows on the sections of My Missions",
                 ModeSelect.LevelMode =>
                     "Leveling Grind\n" +
                     "-> Will automatically select which mission is the best for leveling your current class based on what level bracket you're in\n" +

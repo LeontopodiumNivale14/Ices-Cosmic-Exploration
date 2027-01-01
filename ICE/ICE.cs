@@ -34,6 +34,7 @@ public sealed partial class ICE : IDalamudPlugin
     internal WindowSystem windowSystem;
     internal MainWindow mainWindow;
     internal OverlayWindow overlayWindow;
+    internal StatusWindow statusWindow;
     internal DebugWindow debugWindow;
     internal InfoWindow infoWindow;
     internal NodeEditorWindow nodeEditorWindow;
@@ -172,6 +173,7 @@ public sealed partial class ICE : IDalamudPlugin
         windowSystem = new();
         mainWindow = new();
         overlayWindow = new();
+        statusWindow = new();
         debugWindow = new();
         infoWindow = new();
         nodeEditorWindow = new();
@@ -183,6 +185,7 @@ public sealed partial class ICE : IDalamudPlugin
             /ice clear - removes all missions
             /ice stop - stops ICE
             /ice start - Starts ICE
+            /ice status - Shows/hides the status window
             /ice add | remove | toggle | only 
             /ice flag [id] - Opens the map and marks where the area of gathering is.
             """);
@@ -443,6 +446,7 @@ public sealed partial class ICE : IDalamudPlugin
                                  $"/ice help - show all available commands\n" +
                                  $"/ice -> opens the main settings\n" +
                                  $"/ice s -> opens the settings menu\n" +
+                                 $"/ice status -> shows/hides the status window\n" +
                                  $" - - - Mission specific - - - \n" +
                                  $"/ice stop - Stops ICE\n" +
                                  $"/ice start - starts ICE \n" +
@@ -454,6 +458,10 @@ public sealed partial class ICE : IDalamudPlugin
                                  $"/ice only (ids) - makes only select missions enabled" +
                                  $"/ice flag (id) - opens the map and flags the mission (if it has one).\n";
             Svc.Chat.Print(helpMessage);
+        }
+        else if (firstArg.ToLower() == "status")
+        {
+            statusWindow.Show(!statusWindow.IsOpen);
         }
         else if (firstArg.ToLower() == "overlay")
         {

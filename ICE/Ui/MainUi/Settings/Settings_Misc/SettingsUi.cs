@@ -12,6 +12,7 @@ public static partial class SettingsUi
 
         // Overlay Window
         Overlay_AutoOpen,
+        Status_Show,
         Overlay_CogsIcon,
         Overlay_ShowSeconds,
         Overlay_ExpBars,

@@ -47,6 +47,13 @@ public static partial class SettingsUi
         }
     };
 
+    private static readonly SettingEntry Status_Show = Toggle(
+        "Show Status Window", OverlayCategory,
+        new[] { "Status", "Window", "Why", "Doing", "Next" },
+        () => C.ShowStatusWindow,
+        v => P.statusWindow.Show(v),
+        "Small window that says what it's doing and why.\nOnly there while you're on one of the planets. Same as /ice status");
+
     // Same planets that All Missions filters by
     private static readonly SettingEntry Overlay_Planets = new()
     {

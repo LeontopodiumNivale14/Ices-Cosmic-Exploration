@@ -10,14 +10,14 @@ namespace ICE.Scheduler.Handlers
         private static CraftingPlugin? runningWith;
 
         /// <summary>
-        /// Which one is actually being used. If you have Craft Pivot picked but it's not installed then this is Artisan, <br></br>
+        /// Which one is actually being used. If the one that you picked isn't installed but the other one is, then it's that one, <br></br>
         /// and what you picked stays saved so it goes right back to it once it's installed again
         /// </summary>
         public static CraftingPlugin InUse => runningWith ?? Pick();
         public static bool UsingCraftPivot => InUse == CraftingPlugin.CraftPivot;
 
         private static CraftingPlugin Pick()
-            => C.CraftingPlugin == CraftingPlugin.CraftPivot && !P.CraftPivot.Installed ? CraftingPlugin.Artisan : C.CraftingPlugin;
+            => P.CraftPivot.Installed && (C.CraftingPlugin == CraftingPlugin.CraftPivot || !PluginList.Installed("Artisan")) ? CraftingPlugin.CraftPivot : CraftingPlugin.Artisan;
 
         /// <summary>It stays on the same one for the entire run, swapping in the middle of a craft would just break things</summary>
         public static void Tick()
