@@ -192,16 +192,6 @@ namespace ICE.Ui.Debug_Tabs.Debug_Ui
             ImGui.InputInt("How long (ms)", ref pandoraTime);
             if (ImGui.Button("Pause Feature"))
                 P.Pandora.PauseFeature(pandoraFeature, pandoraTime);
-
-            DebugWindow.Header("Glamourer");
-            if (ImGui.Button("Test Glamour"))
-                P.GlamourIpc.SetClownHead();
-            ImGui.SameLine();
-            if (ImGui.Button("Test Hat"))
-                P.GlamourIpc.SetHat();
-            ImGui.SameLine();
-            if (ImGui.Button("Test Visor"))
-                P.GlamourIpc.SetVisor();
         }
 
         #endregion

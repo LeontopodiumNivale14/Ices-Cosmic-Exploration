@@ -176,9 +176,6 @@
       "chillcore": {
         "type": "Project"
       },
-      "glamourer.api": {
-        "type": "Project"
-      },
       "notificationmasterapi": {
         "type": "Project"
       }

@@ -66,7 +66,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\ChillCore\ChillCore\ChillCore.csproj" />
-		<ProjectReference Include="..\Glamourer.Api\Glamourer.Api.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -82,11 +81,6 @@
 	<!-- Shared UI/utilities live in the ChillCore submodule -->
 	<Target Name="EnsureChillCoreSubmodule" BeforeTargets="BeforeBuild" Condition="!Exists('$(MSBuildThisFileDirectory)..\ChillCore\ChillCore\ChillCore.csproj')">
 		<Exec Command="git submodule update --init ChillCore" WorkingDirectory="$(MSBuildThisFileDirectory).." />
-	</Target>
-
-	<!-- Glamourer IPC types live in the Glamourer.Api submodule -->
-	<Target Name="EnsureGlamourerApiSubmodule" BeforeTargets="BeforeBuild" Condition="!Exists('$(MSBuildThisFileDirectory)..\Glamourer.Api\Glamourer.Api.csproj')">
-		<Exec Command="git submodule update --init Glamourer.Api" WorkingDirectory="$(MSBuildThisFileDirectory).." />
 	</Target>
 
 	<ItemGroup>

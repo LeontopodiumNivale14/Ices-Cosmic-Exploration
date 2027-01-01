@@ -1,6 +1,3 @@
-[submodule "Glamourer.Api"]
-	path = Glamourer.Api
-	url = https://github.com/Ottermandias/Glamourer.Api
 [submodule "NotificationMasterAPI"]
 	path = NotificationMasterAPI
 	url = https://github.com/NightmareXIV/NotificationMasterAPI

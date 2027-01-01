@@ -68,7 +68,7 @@ public static class FanSource
 
     /// <summary>
     /// All the ground around the node from MappingTheRealm's walkable grid, minus the parts inside rocks.<br></br>
-    /// Null when MappingTheRealm isn't there, or is too old to have that grid.
+    /// Null when MappingTheRealm isn't there, or is too old to have that grid (needs 2.0.0.7).
     /// </summary>
     private static Task<WalkableArea>? LoadGround(Vector3 position)
     {
@@ -88,7 +88,7 @@ public static class FanSource
             requests = GridHeights.Select(height =>
                 P.MappingTheRealm.GetWalkableGridAsync(position + new Vector3(0, height, 0), GridRadius, GridCell, timeout.Token)).ToList();
         }
-        catch (IpcNotReadyError)
+        catch (Exception ex) when (ex is IpcNotReadyError or IpcLengthMismatchError) // Before 2.0.0.7 the grid took one value less
         {
             timeout.Dispose();
             return null;

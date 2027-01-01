@@ -102,7 +102,7 @@ internal class DebugWindow : ThemedWindow
                 new("WahTools", Ipc_WahTools.Draw, "ipc fishing feesh"),
                 new("AutoHook", Ui_IPCTesting.DrawAutoHook, "ipc bait preset import swap"),
                 new("ICE's Own", Ui_IPCTesting.DrawIce, "ipc only missions change setting gamba"),
-                new("The Rest", Ui_IPCTesting.DrawOthers, "ipc pandora glamourer clown hat visor")),
+                new("The Rest", Ui_IPCTesting.DrawOthers, "ipc pandora")),
             new("Drawing", FontAwesomeIcon.PaintBrush,
                 new("Shapes & Bars", Ui_Drawing.Draw, "xp bar picto icon toast world marker"),
                 new("Game Font Icons", Ui_Drawing.DrawFont, "square custom font test se unicode dictionary", Fills: true),

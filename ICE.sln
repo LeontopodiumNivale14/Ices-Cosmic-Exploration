@@ -10,8 +10,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ICE", "ICE\ICE.csproj", "{A9C47FC4-AF93-4DEC-AE2A-BEF4184CC17C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Glamourer.Api", "Glamourer.Api\Glamourer.Api.csproj", "{8C7FE3F5-06BE-8D99-EA44-47B7A8097CF8}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationMasterAPI", "NotificationMasterAPI\NotificationMasterAPI\NotificationMasterAPI.csproj", "{9804E776-FA8B-4871-ED49-FAB8E7332BE0}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChillCore", "ChillCore\ChillCore\ChillCore.csproj", "{3B7C1D52-6E0F-4A83-9C15-7D2E48F0A6B1}"
@@ -26,10 +24,6 @@ Global
 		{A9C47FC4-AF93-4DEC-AE2A-BEF4184CC17C}.Debug|x64.Build.0 = Debug|x64
 		{A9C47FC4-AF93-4DEC-AE2A-BEF4184CC17C}.Release|x64.ActiveCfg = Release|x64
 		{A9C47FC4-AF93-4DEC-AE2A-BEF4184CC17C}.Release|x64.Build.0 = Release|x64
-		{8C7FE3F5-06BE-8D99-EA44-47B7A8097CF8}.Debug|x64.ActiveCfg = Debug|x64
-		{8C7FE3F5-06BE-8D99-EA44-47B7A8097CF8}.Debug|x64.Build.0 = Debug|x64
-		{8C7FE3F5-06BE-8D99-EA44-47B7A8097CF8}.Release|x64.ActiveCfg = Release|x64
-		{8C7FE3F5-06BE-8D99-EA44-47B7A8097CF8}.Release|x64.Build.0 = Release|x64
 		{9804E776-FA8B-4871-ED49-FAB8E7332BE0}.Debug|x64.ActiveCfg = Debug|x64
 		{9804E776-FA8B-4871-ED49-FAB8E7332BE0}.Debug|x64.Build.0 = Debug|x64
 		{9804E776-FA8B-4871-ED49-FAB8E7332BE0}.Release|x64.ActiveCfg = Release|x64

@@ -29,7 +29,6 @@ public partial class Config
     public bool UseAethernet { get; set; } = true;
     public bool UseRedAlertNpc { get; set; } = false;
     public bool HideRewardWindow { get; set; } = true;
-    public bool FakeIncreaseFisher { get; set; } = false;
 
     public class MissionCommand
     {

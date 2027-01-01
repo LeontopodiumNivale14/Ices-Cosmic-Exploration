@@ -52,7 +52,6 @@ public static partial class SettingsUi
         // Dev Favorites
         Fun_CrazyTaxi,
         Fun_Placebo,
-        Fun_FakeFisher,
 
 #if DEBUG
         // Debug

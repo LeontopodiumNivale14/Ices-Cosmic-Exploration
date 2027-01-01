@@ -232,27 +232,6 @@ public static partial class SettingsUi
         }
     };
 
-    private static readonly SettingEntry Fun_FakeFisher = new()
-    {
-        Label = "Increase Fishing Speed",
-        Category = FunCategory,
-        Keywords = new[] { "Fishing", "Speed", "Clown", "Glamourer", "Fun", "Joke" },
-        Draw = () =>
-        {
-            var fakeFishing = C.FakeIncreaseFisher;
-            if (ImGui.Checkbox("Increase Fishing Speed", ref fakeFishing))
-            {
-                C.FakeIncreaseFisher = fakeFishing;
-                C.SaveDebounced();
-            }
-
-            ImGui.SameLine();
-            IceGui.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
-                "This is your warning, this will just apply a clown head to you every minute or so from glamourer.\n" +
-                "100% a joke setting, don't take it seriously. I don't have the technology for this", false);
-        }
-    };
-
     #endregion
 
     #region Notification Master IPC

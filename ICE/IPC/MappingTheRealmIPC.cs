@@ -40,7 +40,7 @@ public sealed class MappingTheRealmIPC
 
     [IceIPC("Stop")] private readonly Action StopIpc;
     [IceIPC("GetFloor")] private readonly Func<Vector3, bool, float, Vector3?> FloorIpc;
-    [IceIPC("GetWalkableGrid")] private readonly Func<Vector3, float, float, CancellationToken, Task<(Vector2 Origin, int Size, float[] Heights)?>> WalkableGridIpc;
+    [IceIPC("GetWalkableGrid")] private readonly Func<Vector3, float, float, float, CancellationToken, Task<(Vector2 Origin, int Size, float[] Heights)?>> WalkableGridIpc;
     [IceIPC] private readonly Func<Vector3, Vector3, bool, CancellationToken, Task<Vector3[]>> CalculatePath;
     [IceIPC] private readonly Func<Vector3, bool, Task> MoveTo;
     [IceIPC] private readonly Func<uint, Vector3, float, bool, MovementOptions?, Task> PathToArea;
@@ -76,7 +76,8 @@ public sealed class MappingTheRealmIPC
     /// With several floors it's the one closest to the center's height. Doesn't care whether you can get there. Null when the mesh isn't ready.
     /// </summary>
     public Task<(Vector2 Origin, int Size, float[] Heights)?> GetWalkableGridAsync(Vector3 center, float radius, float cellSize, CancellationToken token) =>
-        WalkableGridIpc(center, radius, cellSize, token);
+        // The 0 is how far the grid is rotated (new in 2.0.0.7), so ours stays lined up with the world
+        WalkableGridIpc(center, radius, cellSize, 0f, token);
 
     public Task<Vector3[]> CalculatePathAsync(Vector3 from, Vector3 to, CancellationToken token = default) =>
         CalculatePath(from, to, false, token);

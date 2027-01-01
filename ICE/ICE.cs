@@ -56,7 +56,6 @@ public sealed partial class ICE : IDalamudPlugin
     internal WahToolsIPC WahTools;
     internal GatherChillIPC GatherChill;
     internal IceCosmicExplorationIPC IceIpc;
-    internal GlamourerIPC GlamourIpc;
     internal NotificationMasterIPC NotificationIPC;
 
     public ICE(IDalamudPluginInterface pi)
@@ -92,7 +91,6 @@ public sealed partial class ICE : IDalamudPlugin
         AutoHook = new();
         WahTools = new();
         GatherChill = new();
-        GlamourIpc = new(Svc.PluginInterface);
         NotificationIPC = new();
 
         TaskManager = new(new(showDebug: false, timeLimitMS: 10 * 60 * 3000));
@@ -235,11 +233,6 @@ public sealed partial class ICE : IDalamudPlugin
             if (SchedulerMain.State != IceState.Idle)
                 SchedulerMain.Tick();
             WeatherForecastHandler.Tick();
-
-            if (C.FakeIncreaseFisher)
-            {
-                GlamourIpc.SetClownHead();
-            }
         }
         else if (!Player.Available && !Task_Travel.ChangingPlanet)
         {
