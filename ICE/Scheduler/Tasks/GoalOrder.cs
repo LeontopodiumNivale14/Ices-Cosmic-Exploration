@@ -407,7 +407,7 @@ namespace ICE.Scheduler.Tasks
                 return "The tool is ready, but the job that it swaps to for the turnin doesn't have a usable gearset";
 
             return memory.TurninKeepsFailing(job, player.Tool(job).Stage_Current)
-                ? $"Turning in the {CosmicHelper.GetJobName(job)} tool didn't work. You can't have it equipped for that, so turn on the job swap in Character Settings"
+                ? $"Turning in the {CosmicHelper.GetJobName(job)} tool didn't work. You can't have it equipped for that, so turn on the job swap in Settings > Gear & Repair"
                 : null;
         }
 

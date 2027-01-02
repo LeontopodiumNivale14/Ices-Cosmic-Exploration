@@ -15,13 +15,11 @@ namespace ICE.Scheduler.Tasks
     {
         private const float navmeshTolerance = 0.25f;
         private const float distanceToBeStuck = 1.0f;
-        private const int mountGiveUpMs = 5000;
 
         private static Vector3 lastPosition = Vector3.Zero;
         private static DateTime whenStarted = DateTime.Now;
         private static DateTime lastTimeTracked = DateTime.Now;
         private static bool isJumpInProgress = false;
-        private static long mountGiveUpAt = 0;
 
         /// <summary>
         /// Walks to a spot. Call it every tick, true once we're there
@@ -52,7 +50,7 @@ namespace ICE.Scheduler.Tasks
 
             CloseExtraWindows();
 
-            // MappingTheRealm handles the whole trip itself then, mounting included
+            // MappingTheRealm picks the whole trip itself then, aethernet and all
             bool handsOff = travel && Movement.UsesMappingTheRealm;
 
             var target = npcLoc ?? pos;
@@ -103,13 +101,10 @@ namespace ICE.Scheduler.Tasks
                 return false;
             }
 
-            if (!handsOff && NeedsMountFirst(distanceToTarget))
-                return false;
-
             if (IceThrottler.Throttle("Telling navmesh to start"))
             {
                 IceLogging.Debug("Telling navmesh to start pathfinding", tag);
-                if (handsOff ? Movement.StartTravel(pos) : Movement.Start(pos, navmeshTolerance))
+                if (handsOff ? Movement.StartTravel(pos) : Movement.StartWalk(pos, navmeshTolerance))
                 {
                     whenStarted = DateTime.Now;
                     ResetInfo();
@@ -179,8 +174,7 @@ namespace ICE.Scheduler.Tasks
             if (IceThrottler.Throttle("Logging last position", 500))
                 lastPosition = Player.Position;
 
-            // MappingTheRealm notices it's stuck and re-paths by itself, and stopping or jumping would only get in its way.
-            // Mounting up halfway can end its route early too, so that's done before it starts (NeedsMountFirst)
+            // MappingTheRealm mounts up and gets itself unstuck, and doing either for it would only get in its way
             if (!Movement.UsesMappingTheRealm)
             {
                 CheckIfIsStuck();
@@ -198,29 +192,6 @@ namespace ICE.Scheduler.Tasks
                     IceLogging.Debug("We're within stopping distance, so stopping navmesh", "Navmesh: Walk To");
                 Movement.Stop();
             }
-        }
-
-        // True while we should hold off on the route to get on the mount
-        private static bool NeedsMountFirst(float distanceToTarget)
-        {
-            // vnavmesh is fine with mounting on the way
-            if (!Movement.UsesMappingTheRealm || Player.Mounted || !Movement.UseMount)
-                return false;
-
-            if (distanceToTarget <= C.MountRadius || distanceToTarget <= C.DismountRadius)
-                return false;
-
-            // Gives up after a bit, so we walk if mounting isn't working
-            if (mountGiveUpAt == 0)
-                mountGiveUpAt = Environment.TickCount64 + mountGiveUpMs;
-
-            if (Environment.TickCount64 >= mountGiveUpAt)
-                return false;
-
-            if (IceThrottler.Throttle("Using mount"))
-                Utils.MountAction();
-
-            return true;
         }
 
         private static bool HasArrived(bool stayMounted, float distanceToTarget, float requiredDistance)
@@ -244,7 +215,6 @@ namespace ICE.Scheduler.Tasks
             lastPosition = Vector3.Zero;
             lastTimeTracked = DateTime.Now;
             isJumpInProgress = false;
-            mountGiveUpAt = 0;
         }
 
         private static unsafe void CheckIfIsStuck()

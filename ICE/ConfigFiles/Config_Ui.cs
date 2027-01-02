@@ -7,6 +7,7 @@ public partial class Config
 {
     public WindowSelection SelectedTab { get; set; } = WindowSelection.Welcome; // Only for new users, everyone else opens on the last one they had
     public SpendingTab SpendingTab { get; set; } = SpendingTab.Cosmocredits;
+    public string SettingsPage { get; set; } = ""; // Name of the last one that was open
     public Dictionary<string, bool> Mission_Tabs { get; set; } = new();
 
     // How wide the list is on All Missions + My Missions (before ui scaling). 0 = you haven't changed it

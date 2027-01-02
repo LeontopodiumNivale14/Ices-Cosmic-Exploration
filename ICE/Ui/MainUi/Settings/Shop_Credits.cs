@@ -31,7 +31,7 @@ internal static class Shop_Credits
                 C.StopOnceHitCosmoCredits = false;
             },
             "Goes to the vendor once you have enough cosmocredits, and buys what it can from your list.\n" +
-            "Changing this turns off stopping at a cosmocredit amount (in Stop When...), since those two would fight each other",
+            "Changing this turns off stopping at a cosmocredit amount (in Settings > Stop When), since those two would fight each other",
             credits, C.CosmoBuyAtAmount, "cosmocredits", "Goes shopping", WhyNot(credits),
             DrawAmounts);
 

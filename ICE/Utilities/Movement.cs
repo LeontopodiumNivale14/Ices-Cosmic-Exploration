@@ -66,7 +66,8 @@ public static class Movement
     }
 
     /// <summary>
-    /// Starts walking to a spot. False when it couldn't start yet, so try again on a later tick.
+    /// Starts walking to a spot. False when it couldn't start yet, so try again on a later tick.<br></br>
+    /// Nothing here gets you on or off a mount, use <see cref="StartWalk"/> for that.
     /// </summary>
     public static bool Start(Vector3 pos, float tolerance = 0.25f)
     {
@@ -81,6 +82,29 @@ public static class Movement
         P.Navmesh.SetTolerance(tolerance);
         P.Navmesh.PathfindAndMoveTo(pos, false);
         return true;
+    }
+
+    /// <summary>
+    /// Like <see cref="Start"/>, but MappingTheRealm gets on the mount by itself, with our mount settings. No aethernet or teleports.<br></br>
+    /// Getting off the mount again is up to whoever calls this.
+    /// </summary>
+    public static bool StartWalk(Vector3 pos, float tolerance = 0.25f)
+    {
+        if (!UsesMappingTheRealm)
+            return Start(pos, tolerance);
+
+        UpdateRoute();
+        var territory = Player.Territory.RowId;
+        var options = TravelOptions() with
+        {
+            // No point in mounting for something that's close enough to get off the mount again
+            MinMountDistance = (uint)Math.Max(0, Math.Max(C.MountRadius, C.DismountRadius)),
+            UseAetherytes = false,
+            UseAethernet = false,
+            UseWarps = false,
+            UseChocoboPorter = false,
+        };
+        return StartRoute(pos, token => P.MappingTheRealm.PathToAsync(territory, pos, token, options));
     }
 
     /// <summary>

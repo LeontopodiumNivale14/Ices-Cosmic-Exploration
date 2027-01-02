@@ -28,7 +28,6 @@ namespace ICE.Ui.MainUi.Settings
             "Greater Reach [Chain]",
             "Greater Reach [Boon + Chain]",
         ];
-        private static readonly string[] RankLabels = ["All Missions", "D and above", "C and above", "B and above", "A and above", "EX and above", "EX+ only"];
         private static MissionKinds _selectedMission = MissionKinds.LimitedNodes;
 
         private static readonly string PROFILE_PREFIX = "IceGatherProfile_";
@@ -95,168 +94,10 @@ namespace ICE.Ui.MainUi.Settings
                 return false;
             }
         }
-        private static Dictionary<uint, string> Foods = new();
 
         public static void Draw()
         {
             int maxGp = 1200;
-
-            bool SelfSpiritbondGather = C.SelfSpiritbondGather;
-            if (ImGui.Checkbox("Extract Spiritbond on Gather", ref SelfSpiritbondGather))
-            {
-                if (C.SelfSpiritbondGather != SelfSpiritbondGather)
-                {
-                    C.SelfSpiritbondGather = SelfSpiritbondGather;
-                    C.Save();
-                }
-            }
-            IceGui.HelpMarker("Enabling this will make it to where pandora's cordial feature won't be auto-paused.");
-
-            bool AutoCordial = C.AutoCordial;
-            if (ImGui.Checkbox("Auto Cordial", ref AutoCordial))
-            {
-                C.AutoCordial = AutoCordial;
-                C.Save();
-            }
-            IceGui.HelpMarker("Will only work while using ICE and not manual mode\n" +
-                               "Will also pause pandora cordial usage while on the moon");
-            if (ImGui.CollapsingHeader("Cordial Settings"))
-            {
-                int cordialMinRank = C.CordialMinRank;
-                ImGui.SetNextItemWidth(150);
-                if (ImGui.Combo("Min mission rank for cordials", ref cordialMinRank, RankLabels, RankLabels.Length))
-                {
-                    C.CordialMinRank = cordialMinRank;
-                    C.Save();
-                }
-
-                bool InverseCordialPrio = C.inverseCordialPrio;
-                bool PreventOvercap = C.PreventOvercap;
-                int CordialMinGp = C.CordialMinGp;
-
-                if (ImGui.Checkbox("Inverse Priority (Watered -> Regular -> Hi)", ref InverseCordialPrio))
-                {
-                    C.inverseCordialPrio = InverseCordialPrio;
-                    C.Save();
-                }
-                if (ImGui.Checkbox("Prevent Overcap", ref PreventOvercap))
-                {
-                    C.PreventOvercap = PreventOvercap;
-                    C.Save();
-                }
-                ImGui.SetNextItemWidth(200);
-                if (ImGui.SliderInt("Use cordial when below the following GP", ref CordialMinGp, 0, maxGp))
-                {
-                    C.CordialMinGp = CordialMinGp;
-                    C.SaveDebounced();
-                }
-                ImGui.SameLine();
-                IceGui.HelpMarker("What's the minimum gp you can have before it uses a cordial.\n" +
-                                   "If set to 0, it'll never use a cordial even with it enabled (because... you'll never have 0 gp)");
-            }
-
-            if (ImGui.CollapsingHeader("Food Settings"))
-            {
-                int foodMinRank = C.FoodMinRank;
-                ImGui.SetNextItemWidth(150);
-                if (ImGui.Combo("Min mission rank for food", ref foodMinRank, RankLabels, RankLabels.Length))
-                {
-                    C.FoodMinRank = foodMinRank;
-                    C.Save();
-                }
-
-                bool useFood = C.UseGatheringFood;
-                if (ImGui.Checkbox("Use food on gathering missions", ref useFood))
-                {
-                    C.UseGatheringFood = useFood;
-                    C.Save();
-                }
-
-                if (ImGui.Button("Select Gathering Food"))
-                {
-                    foreach (var item in ConsumableInfo.GatherFood)
-                    {
-                        if (PlayerHelper.GetItemCount(item.Id, out var count) && count > 0)
-                            Foods[item.Id] = item.Name;
-                    }
-
-                    ImGui.OpenPopup("Food Selection");
-                }
-                ImGui.SameLine();
-                if (C.GatheringFood == 0)
-                {
-                    ImGui.Text("No Food Selected");
-                }
-                else
-                {
-                    var itemName = Svc.Data.GetExcelSheet<Item>().Where(x => x.RowId == C.GatheringFood).FirstOrDefault().Name.ToString();
-                    ImGui.Text($"{itemName}");
-                }
-
-                if (ImGui.BeginPopup("Food Selection"))
-                {
-                    if (ImGui.BeginTable("Food Item Selection", 2, ImGuiTableFlags.RowBg))
-                    {
-                        ImGui.TableSetupColumn("Food Item");
-                        ImGui.TableSetupColumn("Amount");
-
-                        // First Column, pretty much giving an option for "None" if they want none
-                        ImGui.TableNextRow();
-                        ImGui.TableSetColumnIndex(0);
-                        if (ImGui.Selectable("Use no gathering food"))
-                        {
-                            C.GatheringFood = 0;
-                            C.Save();
-                            ImGui.CloseCurrentPopup();
-                        }
-
-                        foreach (var item in Foods)
-                        {
-                            ImGui.TableNextRow();
-                            ImGui.PushID(item.Key);
-
-                            ImGui.TableSetColumnIndex(0);
-                            if (ImGui.Selectable($"{item.Value}"))
-                            {
-                                C.GatheringFood = item.Key;
-                                C.Save();
-
-                                ImGui.CloseCurrentPopup();
-                            }
-
-                            ImGui.TableNextColumn();
-                            PlayerHelper.GetItemCount(item.Key, out var count);
-                            if (ImGui.Selectable($"x {count}"))
-                            {
-                                C.GatheringFood = item.Key;
-                                C.Save();
-
-                                ImGui.CloseCurrentPopup();
-                            }
-                        }
-
-                        ImGui.EndTable();
-                    }
-
-                    ImGui.EndPopup();
-                }
-            }
-
-            bool selfGather = C.Gather_NoNav;
-            if (ImGui.Checkbox("Disable Pathfinding Between Gathering Nodes", ref selfGather))
-            {
-                C.Gather_NoNav = selfGather;
-                C.SaveDebounced();
-            }
-            ImGui.SameLine();
-            IceGui.IconWithTooltip(FontAwesomeIcon.QuestionCircle,
-                "This will disable the pathfinding between the nodes WHILE in the mission\n" +
-                "But still allow the automation of skills/gathering actions/desynth between missions\n" +
-                "This is VERY testing beta, so there might be issues\n" +
-                "I swear on cuthulu's name if you enable this then ask \"Why it don't work\"" +
-                "You'll be banned by the shadow realm");
-
-            ImGui.Separator();
 
             if (ImGui.BeginTable("Gathering Profile Settings", 2, ImGuiTableFlags.SizingFixedFit))
             {
@@ -412,35 +253,6 @@ namespace ICE.Ui.MainUi.Settings
             IceGui.HelpMarker("Puts every mission on the profile that I would suggest for it.\n" +
                                "Your own profiles stay in the list, the missions just stop using them.\n" +
                                "Hold Left Shift to allow applying");
-
-            using (ImRaii.Disabled(!ImGui.IsKeyDown(ImGuiKey.LeftShift)))
-            {
-                if (ImGui.Button("Reset Fishing Presets"))
-                {
-                    ResetAllFisherProfiles();
-                }
-            }
-            IceGui.HelpMarker("Will reset all fishing presets to their default internal settings\n" +
-                "Hold Left Shift to allow applying");
-
-            ImGui.Dummy(new Vector2(0, 10));
-
-            var autoUpdate = C.AutoUpdateFishingPresets;
-            if (ImGui.Checkbox("Keep the built in fishing presets up to date", ref autoUpdate))
-            {
-                C.AutoUpdateFishingPresets = autoUpdate;
-                C.SaveDebounced();
-            }
-            IceGui.HelpMarker("Checks GitHub for newer autohook presets when the plugin loads, and every few hours after that.\n" +
-                "Presets that you set up yourself in autohook don't get touched.");
-
-            using (ImRaii.Disabled(FishingPresets.IsChecking))
-            {
-                if (ImGui.Button("Update now"))
-                    FishingPresets.CheckNow();
-            }
-            ImGui.SameLine();
-            ImGui.TextDisabled(FishingPresets.IsChecking ? "Checking..." : FishingPresets.Status);
         }
 
         private static void AddProfile(GatherProfile profile)
@@ -1073,7 +885,7 @@ namespace ICE.Ui.MainUi.Settings
 
         #endregion
 
-        private static void ResetAllFisherProfiles()
+        internal static void ResetAllFisherProfiles()
         {
             IceLogging.Verbose("User has selected to reset all fishing presets, respecting request", "Gathering Settings");
             foreach (var config in C.MissionConfig)

@@ -8,7 +8,6 @@ using ICE.Ui.MainUi.MissionPages;
 using ICE.Ui.MainUi.ModeSelect_Modes;
 using ICE.Ui.MainUi.Settings;
 using ICE.Ui.MainUi.Settings.Settings_Misc;
-using ICE.Ui.MainUi.Settings.Settings_Table;
 using ICE.Utilities.Cosmic_Helper;
 
 namespace ICE.Ui
@@ -22,6 +21,7 @@ namespace ICE.Ui
             get => C.SelectedTab == WindowSelection.Plugin_Install ? WindowSelection.Welcome
                 : C.SelectedTab is WindowSelection.MissionSetup or WindowSelection.CosmicAgenda or WindowSelection.MissionPriority ? WindowSelection.MyMissions
                 : Spending.OldPage(C.SelectedTab) != null ? WindowSelection.Spending
+                : SettingsUi.OldPage(C.SelectedTab) != null ? WindowSelection.MiscSettings
                 : C.SelectedTab;
             set
             {
@@ -29,8 +29,11 @@ namespace ICE.Ui
                     My_Missions.ShowGoals();
                 if (Spending.OldPage(value) is { } tab)
                     C.SpendingTab = tab;
+                if (SettingsUi.OldPage(value) is { } page)
+                    SettingsUi.Select(page);
                 C.SelectedTab = value == WindowSelection.CosmicAgenda ? WindowSelection.MyMissions
                     : Spending.OldPage(value) != null ? WindowSelection.Spending
+                    : SettingsUi.OldPage(value) != null ? WindowSelection.MiscSettings
                     : value;
             }
         }
@@ -55,8 +58,8 @@ namespace ICE.Ui
             AllowPinning = true;
             AllowClickthrough = true;
 
-            // The agenda (or the shop/gamble/dronebit/mount token one) was still its own page the last time
-            if (C.SelectedTab == WindowSelection.CosmicAgenda || Spending.OldPage(C.SelectedTab) != null)
+            // It was on a page that's a part of another one now (agenda, shops, stop when, travel, character settings)
+            if (C.SelectedTab == WindowSelection.CosmicAgenda || Spending.OldPage(C.SelectedTab) != null || SettingsUi.OldPage(C.SelectedTab) != null)
                 SelectedTab = C.SelectedTab;
 
             UpdateWelcomeTab();
@@ -70,10 +73,7 @@ namespace ICE.Ui
             AddTab(WindowSelection.Spending, FontAwesomeIcon.Coins, "Spending", Page(Spending.Draw, false));
 
             // How it runs
-            AddTab(WindowSelection.StopWhen, FontAwesomeIcon.Stop, "Stop When...", Page(StopWhen.Draw));
             AddTab(WindowSelection.GatheringProfiles, FontAwesomeIcon.Leaf, "Gathering Profile", Page(GatherSettings.Draw));
-            AddTab(WindowSelection.TravelSettings, FontAwesomeIcon.Route, "Travel & Pathfinding", Page(TravelSettings.Draw));
-            AddTab(WindowSelection.CharacterSettings, FontAwesomeIcon.PersonBurst, "Character Settings", Page(Character_Settings.Draw));
 
             // Help
             AddTab(WindowSelection.Plugin_Logs, FontAwesomeIcon.Clipboard, "Plugin Logs", helpSelect_Logs.Draw_Helper);

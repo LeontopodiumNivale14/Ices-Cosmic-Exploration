@@ -10,7 +10,7 @@ namespace ICE.Enums
         CosmicAgenda, // Same for this one, it's the Goals tab on My Missions now
         ExpeditionLogs,
 
-        StopWhen,
+        StopWhen, // Part of the settings now, same for travel and character settings
         GatheringProfiles,
         MissionPriority, // And this one, the orders are all on My Missions
         CharacterSettings,

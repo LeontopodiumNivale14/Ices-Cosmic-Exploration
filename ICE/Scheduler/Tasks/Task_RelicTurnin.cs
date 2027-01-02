@@ -180,7 +180,7 @@ namespace ICE.Scheduler.Tasks
                 if (Char_Info.Relic_SwapJob)
                 {
                     // A relic run only swaps to take the tool off; Stylist stays the user's choice for their own runs.
-                    if (C.Relic_Stylist && Mission_Settings.RelicRun == null)
+                    if (Char_Info.Relic_Stylist && Mission_Settings.RelicRun == null)
                     {
                         P.TaskManager.Enqueue(() => StylistCheck(), "Doing a stylist check", Utils.TaskConfig);
                     }

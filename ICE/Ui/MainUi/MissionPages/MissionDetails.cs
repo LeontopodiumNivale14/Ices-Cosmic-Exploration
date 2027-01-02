@@ -529,7 +529,7 @@ internal static class MissionDetails
             config.Use_BuildinPreset = builtIn;
             C.SaveDebounced();
         }
-        IceGui.HelpMarker("On = uses the autohook preset that comes with ICE. It gets kept up to date on its own, you can change that on the Gathering Profile page.\nIf you want to use one of your own from autohook, turn this off and type the name of it in below");
+        IceGui.HelpMarker("On = uses the autohook preset that comes with ICE. It gets kept up to date on its own, you can change that in Settings > Fishing.\nIf you want to use one of your own from autohook, turn this off and type the name of it in below");
 
         using var disabled = ImRaii.Disabled(builtIn);
         var name = config.AutoHookPresetName;

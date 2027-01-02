@@ -5,6 +5,7 @@ using ICE.Scheduler;
 using ICE.Scheduler.Tasks;
 using ICE.Ui.MainUi.ModeSelect_Modes;
 using ICE.Ui.MainUi.Settings;
+using ICE.Ui.MainUi.Settings.Settings_Misc;
 using ICE.Utilities.Cosmic_Helper;
 using ICE.Utility_Ex;
 using System.Collections.Generic;
@@ -254,8 +255,8 @@ internal static class My_Missions
         DrawPopup("##PresetPopup", DrawPresets);
 
         ImGui.SameLine();
-        if (MissionUi.IconButton(FontAwesomeIcon.ExchangeAlt, "Job swap settings", "Opens Character Settings, for what to swap to during the relic turnin"))
-            P.mainWindow.OpenTab(WindowSelection.CharacterSettings);
+        if (MissionUi.IconButton(FontAwesomeIcon.ExchangeAlt, "Job swap settings", "Opens the Gear & Repair settings, for what to swap to during the relic turnin"))
+            SettingsUi.Open(SettingsUi.GearPage);
 
         ImGui.SameLine();
         if (MissionUi.IconButton(FontAwesomeIcon.InfoCircle, "Status window", "Shows/hides the small window that says what it's doing and why.\nIt's only there while you're on one of the planets"))

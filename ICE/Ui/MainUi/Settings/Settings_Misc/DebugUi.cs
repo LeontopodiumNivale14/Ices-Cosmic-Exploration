@@ -2,51 +2,30 @@
 using Dalamud.Game.Text;
 using Dalamud.Interface.Utility.Raii;
 using ICE.Utility_Ex;
-using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace ICE.Ui.MainUi.Settings.Settings_Misc;
 
 public static partial class SettingsUi
 {
-    private const string DebugCategory = "Debug";
-
-    private static readonly SettingEntry Debug_Forecast = new()
-    {
-        Label = "Weather Forecast",
-        Category = DebugCategory,
-        Keywords = new[] { "Weather", "Forecast", "Hub", "Refresh", "Echo", "Chat" },
-        Draw = () =>
-        {
-            if (ImGui.Button("Get current hub forecast"))
-                PrintHubForecast();
-
-            using (ImRaii.Disabled(!PlayerHelper.IsInCosmicZone()))
+    private static SettingsPage DebugOptions() => new(Other, "Debug",
+        new("Weather",
+            SettingEntry.Custom("Weather forecast", () =>
             {
-                if (ImGui.Button("Refresh Forecast"))
-                    WeatherForecastHandler.GetForecast();
-            }
-        }
-    };
+                if (ImGui.Button("Get current hub forecast"))
+                    PrintHubForecast();
 
-    private static readonly SettingEntry Debug_GatherInfo = Toggle(
-        "Show Gather Debug Info", DebugCategory,
-        new[] { "Gather", "Debug", "Info" },
-        () => C.ShowDebugGatherInfo,
-        v => C.ShowDebugGatherInfo = v);
-
-    private static readonly SettingEntry Debug_HighlightMissions = Toggle(
-        "Highlight Visible Missions", DebugCategory,
-        new[] { "Highlight", "Visible", "Missions", "Table" },
-        () => C.HighlightVisibleMissions,
-        v => C.HighlightVisibleMissions = v);
-
-    private static readonly SettingEntry Debug_OnlyGrab = Toggle(
-        "Only grab mission", DebugCategory,
-        new[] { "Only", "Grab", "Mission" },
-        () => C.OnlyGrabMission_Debug,
-        v => C.OnlyGrabMission_Debug = v);
+                ImGui.SameLine();
+                using (ImRaii.Disabled(!PlayerHelper.IsInCosmicZone()))
+                {
+                    if (ImGui.Button("Refresh forecast"))
+                        WeatherForecastHandler.GetForecast();
+                }
+            }, "", "hub", "echo", "chat")),
+        new("Missions",
+            Toggle("Only grab the mission", () => C.OnlyGrabMission_Debug, v => C.OnlyGrabMission_Debug = v),
+            Toggle("Highlight visible missions", () => C.HighlightVisibleMissions, v => C.HighlightVisibleMissions = v, "", "table"),
+            Toggle("Show gather debug info", () => C.ShowDebugGatherInfo, v => C.ShowDebugGatherInfo = v)));
 
     private static void PrintHubForecast()
     {

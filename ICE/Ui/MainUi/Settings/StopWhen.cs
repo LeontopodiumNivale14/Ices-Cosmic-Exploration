@@ -1,206 +1,61 @@
-﻿using ICE.Sounds;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using ChillCore.Gui.Settings;
+using Dalamud.Interface.Utility.Raii;
 
-namespace ICE.Ui.MainUi.Settings
+namespace ICE.Ui.MainUi.Settings.Settings_Misc;
+
+public static partial class SettingsUi
 {
-    internal class StopWhen
+    private static SettingsPage StopWhen() => new(Running, StopWhenPage,
+        new("This run",
+            SettingEntry.Toggle("Stop after the current mission", () => Mission_Settings.StopAfterCurrent, v => Mission_Settings.StopAfterCurrent = v)),
+        new("Credits and score",
+            SettingEntry.ToggleWith("Cosmocredits", () => C.StopOnceHitCosmoCredits, v =>
+                {
+                    C.StopOnceHitCosmoCredits = v;
+                    if (v)
+                        C.BuyItems = false; // Those two would fight each other, turning on the shopping list does the same thing to this one
+                    C.Save();
+                },
+                AmountSlider(() => C.CosmoCreditsCap, v => C.CosmoCreditsCap = v, 0, 30_000),
+                "Turning this on turns off buying your cosmocredit list", "stop at", "cosmic credits"),
+            SettingEntry.ToggleWith("Planet credits", () => C.StopOnceHitLunarCredits, v => { C.StopOnceHitLunarCredits = v; C.Save(); },
+                AmountSlider(() => C.LunarCreditsCap, v => C.LunarCreditsCap = v, 0, 10_000), "", "stop at", "lunar", "planetary"),
+            SettingEntry.ToggleWith("Cosmic score", () => C.StopOnceHitCosmicScore, v => { C.StopOnceHitCosmicScore = v; C.Save(); },
+                () =>
+                {
+                    var score = C.CosmicScoreCap;
+                    if (ImGui.InputInt("##amount", ref score, 10_000, 500_000))
+                    {
+                        C.CosmicScoreCap = Math.Max(score, 0);
+                        C.SaveDebounced();
+                    }
+                }, "", "stop at")),
+        new("Class and tool",
+            SettingEntry.ToggleWith("Class level", () => C.StopWhenLevel, v => { C.StopWhenLevel = v; C.Save(); },
+                AmountSlider(() => C.TargetLevel, v => C.TargetLevel = v, 10, 100), "", "stop at"),
+            Toggle("Relic is complete", () => C.StopOnceRelicFinished, v => C.StopOnceRelicFinished = v, "", "stop at", "tool"),
+            SettingEntry.ToggleWith("Relic level", () => C.StopAtRelicLv, v => { C.StopAtRelicLv = v; C.Save(); },
+                AmountSlider(() => C.RelicLv, v => C.RelicLv = v, 1, 20), "", "stop at", "tool stage"),
+            SettingEntry.ToggleWith("Mastery score", () => C.StopWhenMasteryComplete, v => { C.StopWhenMasteryComplete = v; C.Save(); },
+                AmountSlider(() => C.MasteryCap, v => C.MasteryCap = v, 0, 500_000), "", "stop at", "complete")),
+        new("Missions",
+            Toggle("All standard missions are gold", () => C.StopOnceStandardMissionsGolded, v => C.StopOnceStandardMissionsGolded = v,
+                "For your selected job on the planet you're on. Timed, weather, sequence and red alert missions don't count", "stop when", "golded")))
     {
-        public static bool AnyStop => 
-           C.StopOnceHitCosmicScore
-        || C.StopWhenLevel
-        || C.StopOnceHitCosmoCredits
-        || C.StopOnceHitLunarCredits
-        || C.StopOnceRelicFinished
-        || C.StopOnceStandardMissionsGolded
-        || C.StopWhenMasteryComplete;
-
-        public static void Draw()
+        Top = () =>
         {
-            ImGui.Checkbox("Stop after current mission", ref Mission_Settings.StopAfterCurrent);
-            ImGui.TextDisabled("Cosmic Agenda stops by itself once your goals are done, so nothing below this counts for that mode.");
+            using var wrap = ImRaii.TextWrapPos(0f);
+            ImGui.TextDisabled("Cosmic Agenda stops by itself once your goals are done, so only \"Stop after the current mission\" counts for that mode.");
+        },
+    };
 
-            #region CosmoCredits
+    private static Action AmountSlider(Func<int> get, Action<int> set, int min, int max) => () =>
+    {
+        var value = get();
+        if (!ImGui.SliderInt("##amount", ref value, min, max))
+            return;
 
-            bool stopCosmic = C.StopOnceHitCosmoCredits;
-            if (ImGui.Checkbox($"Stop at Cosmic Credits", ref stopCosmic))
-            {
-                C.StopOnceHitCosmoCredits = stopCosmic;
-                C.Save();
-            }
-
-            ImGui.SameLine();
-            int cosmicCap = C.CosmoCreditsCap;
-            ImGui.SetNextItemWidth(200);
-            if (ImGui.SliderInt("##CosmicStop", ref cosmicCap, 0, 30_000))
-            {
-                if (cosmicCap > 30000)
-                    cosmicCap = 30000;
-                else if (cosmicCap < 0)
-                    cosmicCap = 0;
-
-                C.CosmoCreditsCap = cosmicCap;
-                C.SaveDebounced();
-            }
-
-            #endregion
-
-            #region Planet Credits
-
-            bool stopLunar = C.StopOnceHitLunarCredits;
-            if (ImGui.Checkbox($"Stop at Planetary Credit Amount", ref stopLunar))
-            {
-                C.StopOnceHitLunarCredits = stopLunar;
-                C.Save();
-            }
-
-            ImGui.SameLine();
-
-            int lunarCap = C.LunarCreditsCap;
-            ImGui.SetNextItemWidth(200);
-            if (ImGui.SliderInt("##LunarStop", ref lunarCap, 0, 10_000))
-            {
-                C.LunarCreditsCap = lunarCap;
-                C.SaveDebounced();
-            }
-
-            #endregion
-
-            #region Cosmic Score
-
-            bool stopScore = C.StopOnceHitCosmicScore;
-            if (ImGui.Checkbox($"Stop at Cosmic Score", ref stopScore))
-            {
-                C.StopOnceHitCosmicScore = stopScore;
-                C.BuyItems = false;
-                C.Save();
-            }
-
-            ImGui.SameLine();
-
-            int scoreCap = C.CosmicScoreCap;
-            ImGui.SetNextItemWidth(200);
-            if (ImGui.InputInt("###ScoreStop", ref scoreCap, 10_000, 500_000))
-            {
-                C.CosmicScoreCap = scoreCap >= 0 ? scoreCap : 0;
-                C.Save();
-            }
-
-            #endregion
-
-            #region Level
-
-            bool stopWhenLevel = C.StopWhenLevel;
-            if (ImGui.Checkbox($"Stop at Level", ref stopWhenLevel))
-            {
-                C.StopWhenLevel = stopWhenLevel;
-                C.Save();
-            }
-
-            ImGui.SameLine();
-
-            int targetLevel = C.TargetLevel;
-            ImGui.SetNextItemWidth(200);
-            if (ImGui.SliderInt("##Level", ref targetLevel, 10, 100))
-            {
-                C.TargetLevel = targetLevel;
-                C.SaveDebounced();
-            }
-
-            #endregion
-
-            #region Relic Completed
-
-            bool relicStop = C.StopOnceRelicFinished;
-            if (ImGui.Checkbox($"Stop @ Relic Complete", ref relicStop))
-            {
-                C.StopOnceRelicFinished = relicStop;
-                C.Save();
-            }
-
-            #endregion
-
-            #region Relic Level
-
-            bool stopWhen = C.StopAtRelicLv;
-            if (ImGui.Checkbox("Stop At Relic Lv.", ref stopWhen))
-            {
-                C.StopAtRelicLv = stopWhen;
-                C.Save();
-            }
-            ImGui.SameLine();
-            int relicLv = C.RelicLv;
-            ImGui.SetNextItemWidth(150);
-            if (ImGui.SliderInt("##RelicLvSlider", ref relicLv, 1, 20))
-            {
-                C.RelicLv = relicLv;
-                C.SaveDebounced();
-            }
-
-            #endregion
-
-            #region Mastery Score
-
-            bool stopMastery = C.StopWhenMasteryComplete;
-            if (ImGui.Checkbox("Stop When Mastery Complete", ref stopMastery))
-            {
-                C.StopWhenMasteryComplete = stopMastery;
-                C.SaveDebounced();
-            }
-            ImGui.SameLine();
-            int masteryScore = C.MasteryCap;
-            ImGui.SetNextItemWidth(150);
-            if (ImGui.SliderInt("##MasteryCapSlider", ref masteryScore, 0, 500_000))
-            {
-                C.MasteryCap = masteryScore;
-                C.SaveDebounced();
-            }
-
-
-            #endregion
-
-            #region Standard Missions Golded
-
-            bool standardGoldStop = C.StopOnceStandardMissionsGolded;
-            if (ImGui.Checkbox("Stop when all standard missions are golded", ref standardGoldStop))
-            {
-                C.StopOnceStandardMissionsGolded = standardGoldStop;
-                C.Save();
-            }
-            IceGui.HelpMarker(
-                "Stops when every non-provisional, non-critical mission for your selected job on the current moon is gold.\n" +
-                "Timed, weather, sequence, and red alert missions are not counted.");
-
-            #endregion
-
-            #region Sound Alert
-
-            bool playSoundAlert = C.PlaySoundAlert;
-            if (ImGui.Checkbox("Play Sound Alert on Stop", ref playSoundAlert))
-            {
-                C.PlaySoundAlert = playSoundAlert;
-                C.Save();
-            }
-            if (playSoundAlert)
-            {
-                var soundVolume = C.SoundVolume;
-                ImGui.Text("Sound Volume");
-                ImGui.SetNextItemWidth(200);
-                if (ImGui.SliderFloat("##Sound Volume", ref soundVolume, 0f, 1f, "%.2f"))
-                {
-                    C.SoundVolume = soundVolume;
-                    C.SaveDebounced();
-                }
-                if (ImGui.Button("Test Sound Alert"))
-                {
-                    _ = SoundPlayer.PlaySoundAsync();
-                }
-            }
-
-            #endregion
-        }
-    }
+        set(Math.Clamp(value, min, max));
+        C.SaveDebounced();
+    };
 }
